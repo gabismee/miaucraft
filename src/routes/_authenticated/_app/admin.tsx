@@ -86,7 +86,10 @@ function Members({ myId }: { myId: string }) {
       }));
     },
   });
-  const refresh = () => qc.invalidateQueries({ queryKey: ["admin-members"] });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["admin-members"] });
+    qc.invalidateQueries({ queryKey: ["pending-count"] });
+  };
 
   const setStatus = useMutation({
     mutationFn: async (v: { id: string; status: string }) => {
@@ -123,6 +126,11 @@ function Members({ myId }: { myId: string }) {
 
   return (
     <ul className="space-y-2">
+      {sorted.some((m) => m.status === "pending") && (
+        <li className="rounded-sm bg-accent p-3 text-sm font-semibold text-accent-foreground">
+          Há pedidos de entrada esperando você aceitar ou recusar.
+        </li>
+      )}
       {members.isLoading && <li className="text-muted-foreground">Carregando…</li>}
       {sorted.map((m) => (
         <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card p-3">

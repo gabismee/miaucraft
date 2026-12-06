@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { Hourglass, LogOut, ShieldAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useBlockedIds, useMe } from "@/lib/me";
-import { canModerate, ROLE_LABEL } from "@/lib/permissions";
+import { canManageMembers, canModerate, ROLE_LABEL } from "@/lib/permissions";
 import { useUnread } from "@/lib/unread";
 
 export const Route = createFileRoute("/_authenticated/_app")({
@@ -57,6 +57,21 @@ function AppShell() {
   useMessageNotifications(me?.id, approved);
   const unread = useUnread();
   const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
+  // ADMs see how many people are waiting to be accepted.
+  const isAdmin = approved && !!me && canManageMembers(me.role);
+  const pending = useQuery({
+    queryKey: ["pending-count"],
+    enabled: isAdmin,
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending");
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -92,7 +107,7 @@ function AppShell() {
     { to: "/forum", label: "Fórum" },
     { to: "/comunidades", label: "Comunidades", badge: totalUnread },
     { to: "/suporte", label: "Suporte" },
-    ...(canModerate(me.role) ? [{ to: "/admin", label: "Administração" }] : []),
+    ...(canModerate(me.role) ? [{ to: "/admin", label: "Administração", badge: pending.data ?? 0 }] : []),
   ] as const;
 
   return (
@@ -126,7 +141,7 @@ function AppShell() {
               {l.label}
               {"badge" in l && l.badge > 0 ? (
                 <span
-                  aria-label={`${l.badge} mensagens não lidas`}
+                  aria-label={`${l.badge} ${l.to === "/admin" ? "pedidos de entrada" : "mensagens não lidas"}`}
                   className="rounded-sm bg-destructive px-1.5 text-xs font-bold text-destructive-foreground"
                 >
                   {l.badge > 99 ? "99+" : l.badge}
