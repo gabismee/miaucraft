@@ -77,8 +77,8 @@ function Profile() {
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <h1 className="text-3xl font-bold">Meu perfil</h1>
-      <section className="space-y-5 rounded-sm border border-border bg-card p-5 shadow-block">
+      <h1 className="title-marker text-3xl font-bold">Meu perfil</h1>
+      <section className="space-y-5 rounded-sm border-2 border-border bg-card p-5 shadow-block">
         <div className="flex items-center gap-4">
           <UserAvatar name={current} path={me.profile?.avatar_url ?? null} className="size-24 text-3xl" />
           <div className="space-y-2">
@@ -121,7 +121,7 @@ function Profile() {
         </form>
       </section>
 
-      <section className="space-y-3 rounded-sm border border-border bg-card p-5">
+      <section className="space-y-3 rounded-sm border-2 border-border bg-card p-5">
         <h2 className="text-xl font-semibold">Usuários bloqueados</h2>
         {blocks.data?.length === 0 && <p className="text-sm text-muted-foreground">Você não bloqueou ninguém.</p>}
         {blocks.data?.map((b) => (

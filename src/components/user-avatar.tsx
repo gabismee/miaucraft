@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -36,15 +37,36 @@ export function AuthorLine({ author, at }: { author: Author; at: string }) {
     <div className="flex items-center gap-2">
       <UserAvatar name={name} path={author?.avatar_url ?? null} />
       <div className="min-w-0 leading-tight">
-        <p className="truncate text-sm font-semibold">{name}</p>
+        {author ? (
+          <Link
+            to="/membro/$userId"
+            params={{ userId: author.id }}
+            className="block truncate text-sm font-bold hover:text-primary hover:underline"
+          >
+            {name}
+          </Link>
+        ) : (
+          <p className="truncate text-sm font-bold">{name}</p>
+        )}
         <p className="text-xs text-muted-foreground">{timeAgo(at)}</p>
       </div>
     </div>
   );
 }
 
-export function StoredImage({ path, alt }: { path: string; alt: string }) {
+export function StoredImage({ path, alt, small = false }: { path: string; alt: string; small?: boolean }) {
   const url = useSignedUrl(path);
-  if (!url) return <div className="h-48 w-full animate-pulse rounded-sm bg-muted" />;
-  return <img src={url} alt={alt} className="max-h-[32rem] w-full rounded-sm border border-border object-contain" />;
+  if (!url) return <div className={cn("animate-pulse rounded-sm bg-muted", small ? "h-40 w-56" : "h-48 w-full")} />;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="block w-fit max-w-full">
+      <img
+        src={url}
+        alt={alt}
+        className={cn(
+          "rounded-sm border-2 border-border object-contain",
+          small ? "max-h-64 max-w-full" : "max-h-[32rem] w-full",
+        )}
+      />
+    </a>
+  );
 }

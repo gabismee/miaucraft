@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import mascote from "@/assets/smiaup-mascote.webp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -91,8 +92,9 @@ function AuthPage() {
   const asking = mode === "pedir";
   return (
     <main className="bg-blocks flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm rounded-sm border border-border bg-card p-6 shadow-block">
-        <Link to="/" className="font-display text-3xl font-bold text-primary">
+      <div className="w-full max-w-sm rounded-sm border-2 border-border bg-card p-6 shadow-block">
+        <Link to="/" className="flex items-center gap-3 font-display text-3xl font-bold text-primary">
+          <img src={mascote} alt="" width={56} height={56} className="size-14 rounded-full border-2 border-border" />
           SmiauP
         </Link>
         <h1 className="mt-4 text-xl font-semibold">

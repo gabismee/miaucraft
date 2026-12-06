@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          active: boolean
+          author_id: string | null
+          content: string
+          created_at: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          author_id?: string | null
+          content: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          active?: boolean
+          author_id?: string | null
+          content?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "announcements_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       communities: {
         Row: {
           created_at: string
@@ -21,6 +54,7 @@ export type Database = {
           description: string
           id: string
           name: string
+          rules: string
           topic: string
         }
         ComputedFields: never
@@ -30,6 +64,7 @@ export type Database = {
           description?: string
           id?: string
           name: string
+          rules?: string
           topic?: string
         }
         Update: {
@@ -38,6 +73,7 @@ export type Database = {
           description?: string
           id?: string
           name?: string
+          rules?: string
           topic?: string
         }
         Relationships: [
@@ -261,6 +297,8 @@ export type Database = {
           deleted: boolean
           edited_at: string | null
           id: string
+          image_url: string | null
+          pinned: boolean
         }
         ComputedFields: never
         Insert: {
@@ -271,6 +309,8 @@ export type Database = {
           deleted?: boolean
           edited_at?: string | null
           id?: string
+          image_url?: string | null
+          pinned?: boolean
         }
         Update: {
           author_id?: string
@@ -280,6 +320,8 @@ export type Database = {
           deleted?: boolean
           edited_at?: string | null
           id?: string
+          image_url?: string | null
+          pinned?: boolean
         }
         Relationships: [
           {
@@ -334,6 +376,40 @@ export type Database = {
             columns: ["post_id"]
             isOneToOne: false
             referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_likes: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -522,6 +598,14 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      set_community_rules: {
+        Args: { _id: string; _rules: string }
+        Returns: undefined
+      }
+      set_message_pinned: {
+        Args: { _id: string; _pinned: boolean }
+        Returns: undefined
+      }
       signup_check: {
         Args: { _code: string; _username: string }
         Returns: string

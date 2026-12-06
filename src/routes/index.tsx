@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Hammer, MessagesSquare, Pickaxe, ShieldCheck } from "lucide-react";
+import { Hammer, MessagesSquare, PawPrint, Pickaxe, ShieldCheck } from "lucide-react";
+import mascote from "@/assets/smiaup-mascote.webp";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -32,37 +33,46 @@ const features = [
 
 function Index() {
   return (
-    <main className="bg-blocks flex min-h-screen flex-col items-center justify-center px-4 py-16">
-      <div className="w-full max-w-3xl text-center">
-        <p className="text-sm font-bold uppercase tracking-widest text-secondary-foreground">Comunidade de Minecraft</p>
-        <h1 className="mt-3 text-6xl font-bold text-primary sm:text-8xl">
-          SmiauP
-        </h1>
-        <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground">
-          Publicações, fórum e chats por assunto — um cantinho fechado, só para quem a administração aceitar.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Button asChild size="lg">
-            <Link to="/auth">Entrar</Link>
-          </Button>
-          <Button asChild size="lg" variant="gold">
-            <Link to="/auth" search={{ modo: "pedir" }}>
-              Pedir permissão
-            </Link>
-          </Button>
+    <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center px-4 py-12">
+      <div className="grid items-center gap-8 md:grid-cols-2">
+        <div className="text-center md:text-left">
+          <p className="inline-flex items-center gap-2 rounded-full bg-secondary px-4 py-1.5 text-sm font-bold text-secondary-foreground">
+            <PawPrint className="size-4" /> Comunidade de Minecraft
+          </p>
+          <h1 className="mt-4 text-6xl font-bold text-primary sm:text-8xl">SmiauP</h1>
+          <p className="mt-4 text-lg text-muted-foreground">
+            Publicações, fórum e chats por assunto — um cantinho fechado, só para quem a administração aceitar.
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3 md:justify-start">
+            <Button asChild size="lg">
+              <Link to="/auth">Entrar</Link>
+            </Button>
+            <Button asChild size="lg" variant="gold">
+              <Link to="/auth" search={{ modo: "pedir" }}>
+                Pedir permissão
+              </Link>
+            </Button>
+          </div>
         </div>
-        <ul className="mt-14 grid gap-4 text-left sm:grid-cols-2">
-          {features.map((f) => (
-            <li key={f.title} className="flex gap-3 rounded-sm border border-border bg-card p-4 shadow-block">
-              <f.icon className="mt-0.5 size-6 shrink-0 text-gold" />
-              <div>
-                <h2 className="text-lg font-semibold">{f.title}</h2>
-                <p className="text-sm text-muted-foreground">{f.text}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <img
+          src={mascote}
+          alt="Mascote do SmiauP: um gatinho minerador sentado em um bloco de grama"
+          width={720}
+          height={720}
+          className="mx-auto w-full max-w-sm rounded-[2.5rem] border-2 border-border shadow-block"
+        />
       </div>
+      <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {features.map((f) => (
+          <li key={f.title} className="rounded-sm border-2 border-border bg-card p-4 shadow-block">
+            <span className="icon-blob">
+              <f.icon className="size-5" />
+            </span>
+            <h2 className="mt-3 text-lg font-semibold">{f.title}</h2>
+            <p className="text-sm text-muted-foreground">{f.text}</p>
+          </li>
+        ))}
+      </ul>
     </main>
   );
 }

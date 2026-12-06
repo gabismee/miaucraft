@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -67,12 +67,14 @@ function Communities() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Comunidades</h1>
-        <Button onClick={() => setOpen((o) => !o)}>{open ? "Cancelar" : "Criar comunidade"}</Button>
+        <h1 className="title-marker text-3xl font-bold">Comunidades</h1>
+        <Button variant={open ? "outline" : "gold"} onClick={() => setOpen((o) => !o)}>
+          {open ? "Cancelar" : (<><Plus /> Criar comunidade</>)}
+        </Button>
       </div>
       {open && (
         <form
-          className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block"
+          className="space-y-3 rounded-sm border-2 border-border bg-card p-4 shadow-block"
           onSubmit={(e) => {
             e.preventDefault();
             create.mutate();
@@ -100,7 +102,7 @@ function Communities() {
         {list.data?.map((c) => {
           const n = unread[c.id] ?? 0;
           return (
-            <li key={c.id} className="relative rounded-sm border border-border bg-card shadow-block hover:border-primary">
+            <li key={c.id} className="relative rounded-sm border-2 border-border bg-card shadow-block hover:border-primary">
               <Link to="/comunidades/$communityId" params={{ communityId: c.id }} className="block p-4 pr-12">
                 <div className="flex items-center gap-2">
                   <h2 className="text-xl font-semibold">{c.name}</h2>

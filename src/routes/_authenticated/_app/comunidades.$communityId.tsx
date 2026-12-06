@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Ban, Flag, MoreVertical, Pencil, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, Ban, Flag, ImagePlus, MoreVertical, Pencil, Pin, PinOff, ScrollText, Send, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { timeAgo, UserAvatar } from "@/components/user-avatar";
+import { Textarea } from "@/components/ui/textarea";
+import { StoredImage, timeAgo, UserAvatar } from "@/components/user-avatar";
+import { uploadImage } from "@/lib/media";
 import { supabase } from "@/integrations/supabase/client";
 import { useBlockedIds, useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
@@ -28,6 +30,9 @@ function Chat() {
   const blocked = useBlockedIds();
   const [text, setText] = useState("");
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [rulesDraft, setRulesDraft] = useState<string | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const key = ["messages", communityId];
 
@@ -45,12 +50,28 @@ function Chat() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("messages")
-        .select("id, content, deleted, edited_at, created_at, author_id, author:profiles(id, display_name, avatar_url)")
+        .select("id, content, image_url, pinned, deleted, edited_at, created_at, author_id, author:profiles(id, display_name, avatar_url)")
         .eq("community_id", communityId)
         .order("created_at", { ascending: false })
         .limit(150);
       if (error) throw error;
       return data.reverse();
+    },
+  });
+
+  const pinned = useQuery({
+    queryKey: ["messages", communityId, "pinned"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("messages")
+        .select("id, content, image_url, author:profiles(display_name)")
+        .eq("community_id", communityId)
+        .eq("pinned", true)
+        .eq("deleted", false)
+        .order("created_at")
+        .limit(20);
+      if (error) throw error;
+      return data;
     },
   });
 
@@ -85,14 +106,19 @@ function Chat() {
 
   const send = useMutation({
     mutationFn: async () => {
-      if (!me || !text.trim()) return;
-      const { error } = await supabase
-        .from("messages")
-        .insert({ community_id: communityId, author_id: me.id, content: text.trim().slice(0, 2000) });
+      if (!me || (!text.trim() && !file)) return;
+      const image_url = file ? await uploadImage(me.id, file) : null;
+      const { error } = await supabase.from("messages").insert({
+        community_id: communityId,
+        author_id: me.id,
+        content: text.trim().slice(0, 2000),
+        image_url,
+      });
       if (error) throw error;
     },
     onSuccess: () => {
       setText("");
+      setFile(null);
       refresh();
     },
     onError,
@@ -117,6 +143,28 @@ function Chat() {
       if (error) throw error;
     },
     onSuccess: refresh,
+    onError,
+  });
+
+  const pin = useMutation({
+    mutationFn: async (v: { id: string; pinned: boolean }) => {
+      const { error } = await supabase.rpc("set_message_pinned", { _id: v.id, _pinned: v.pinned });
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+    onError,
+  });
+
+  const saveRules = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc("set_community_rules", { _id: communityId, _rules: rulesDraft ?? "" });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setRulesDraft(null);
+      qc.invalidateQueries({ queryKey: ["community", communityId] });
+      toast.success("Regras salvas.");
+    },
     onError,
   });
 
@@ -149,10 +197,13 @@ function Chat() {
   });
 
   const visible = messages.data?.filter((m) => !blocked.includes(m.author_id)) ?? [];
+  const staff = !!me && canModerate(me.role);
+  const canEditRules = staff || (!!me && community.data?.created_by === me.id);
+  const rules = community.data?.rules ?? "";
 
   return (
-    <div className="flex h-[calc(100dvh-9.5rem)] flex-col rounded-sm border border-border bg-card shadow-block">
-      <div className="flex items-center gap-3 border-b border-border p-3">
+    <div className="flex h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-sm border-2 border-border bg-card shadow-block">
+      <div className="flex items-center gap-3 border-b-2 border-border p-3">
         <Link to="/comunidades" aria-label="Voltar às comunidades" className="text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-5" />
         </Link>
@@ -164,7 +215,65 @@ function Chat() {
             </p>
           )}
         </div>
+        <Button variant="outline" size="sm" className="ml-auto shrink-0" onClick={() => setRulesOpen((o) => !o)}>
+          <ScrollText /> Regras
+        </Button>
       </div>
+
+      {rulesOpen && (
+        <div className="space-y-2 border-b-2 border-border bg-secondary/50 p-3 text-sm">
+          {rulesDraft !== null ? (
+            <>
+              <Textarea
+                value={rulesDraft}
+                onChange={(e) => setRulesDraft(e.target.value)}
+                rows={4}
+                maxLength={2000}
+                placeholder="Escreva as regras desta comunidade…"
+                className="bg-card"
+              />
+              <div className="flex gap-2">
+                <Button size="sm" disabled={saveRules.isPending} onClick={() => saveRules.mutate()}>
+                  Salvar regras
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setRulesDraft(null)}>
+                  Cancelar
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="whitespace-pre-wrap break-words">
+                {rules || "Esta comunidade ainda não tem regras escritas."}
+              </p>
+              {canEditRules && (
+                <Button size="sm" variant="outline" onClick={() => setRulesDraft(rules)}>
+                  <Pencil /> Editar regras
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {(pinned.data?.length ?? 0) > 0 && (
+        <ul className="max-h-32 space-y-1 overflow-y-auto border-b-2 border-border bg-accent/60 p-2 text-sm">
+          {pinned.data?.map((p) => (
+            <li key={p.id} className="flex items-start gap-2">
+              <Pin className="mt-0.5 size-4 shrink-0 text-primary" />
+              <p className="min-w-0 flex-1 break-words">
+                <span className="font-bold">{p.author?.display_name ?? "Jogador"}: </span>
+                {p.content || (p.image_url ? "📷 imagem" : "")}
+              </p>
+              {staff && (
+                <button aria-label="Desafixar mensagem" onClick={() => pin.mutate({ id: p.id, pinned: false })}>
+                  <PinOff className="size-4 text-muted-foreground hover:text-destructive" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="flex-1 space-y-3 overflow-y-auto p-3">
         {messages.isLoading && <p className="text-muted-foreground">Carregando…</p>}
@@ -173,7 +282,6 @@ function Chat() {
         )}
         {visible.map((m) => {
           const mine = m.author_id === me?.id;
-          const staff = !!me && canModerate(me.role);
           const authorName = m.author?.display_name ?? "Jogador";
           return (
             <div key={m.id} className="group flex gap-2">
@@ -208,7 +316,14 @@ function Chat() {
                     </Button>
                   </form>
                 ) : (
-                  <p className="whitespace-pre-wrap break-words text-sm">{m.content}</p>
+                  <>
+                    {m.content && <p className="whitespace-pre-wrap break-words text-sm">{m.content}</p>}
+                    {m.image_url && (
+                      <div className="mt-1">
+                        <StoredImage path={m.image_url} alt={`Imagem enviada por ${authorName}`} small />
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
               {!m.deleted && (
@@ -222,6 +337,11 @@ function Chat() {
                     {mine && (
                       <DropdownMenuItem onSelect={() => setEditing({ id: m.id, text: m.content })}>
                         <Pencil /> Editar
+                      </DropdownMenuItem>
+                    )}
+                    {staff && (
+                      <DropdownMenuItem onSelect={() => pin.mutate({ id: m.id, pinned: !m.pinned })}>
+                        {m.pinned ? <PinOff /> : <Pin />} {m.pinned ? "Desafixar" : "Fixar"}
                       </DropdownMenuItem>
                     )}
                     {(mine || staff) && (
@@ -248,20 +368,43 @@ function Chat() {
         <div ref={bottom} />
       </div>
 
+      {file && (
+        <p className="flex items-center gap-2 border-t border-border px-3 pt-2 text-xs text-muted-foreground">
+          Imagem: {file.name}
+          <button type="button" onClick={() => setFile(null)} aria-label="Remover imagem">
+            <X className="size-3" />
+          </button>
+        </p>
+      )}
       <form
-        className="flex gap-2 border-t border-border p-3"
+        className="flex items-center gap-2 border-t border-border p-3"
         onSubmit={(e) => {
           e.preventDefault();
           send.mutate();
         }}
       >
+        <label
+          aria-label="Enviar imagem"
+          className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-input hover:bg-muted"
+        >
+          <ImagePlus className="size-4" />
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              e.target.value = "";
+            }}
+          />
+        </label>
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={community.data ? `Mensagem sobre ${community.data.topic.toLowerCase()}…` : "Mensagem…"}
           maxLength={2000}
         />
-        <Button type="submit" disabled={send.isPending || !text.trim()} aria-label="Enviar mensagem">
+        <Button type="submit" disabled={send.isPending || (!text.trim() && !file)} aria-label="Enviar mensagem">
           <Send />
         </Button>
       </form>

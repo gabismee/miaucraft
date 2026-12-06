@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { Hourglass, LogOut, ShieldAlert } from "lucide-react";
+import { Hourglass, LifeBuoy, LogOut, MessagesSquare, Newspaper, PawPrint, Shield, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
+import { AnnouncementBanner } from "@/components/announcement-banner";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
@@ -89,7 +90,7 @@ function AppShell() {
     const Icon = me.profile?.status === "pending" || !me.profile ? Hourglass : ShieldAlert;
     return (
       <main className="bg-blocks flex min-h-screen items-center justify-center px-4">
-        <div className="w-full max-w-md rounded-sm border border-border bg-card p-8 text-center shadow-block">
+        <div className="w-full max-w-md rounded-sm border-2 border-border bg-card p-8 text-center shadow-block">
           <Icon className="mx-auto size-10 text-gold" />
           <h1 className="mt-4 text-2xl font-semibold">{info.title}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{info.text}</p>
@@ -103,26 +104,32 @@ function AppShell() {
 
   const name = me.profile?.display_name ?? "Jogador";
   const links = [
-    { to: "/feed", label: "Publicações" },
-    { to: "/forum", label: "Fórum" },
-    { to: "/comunidades", label: "Comunidades", badge: totalUnread },
-    { to: "/suporte", label: "Suporte" },
-    ...(canModerate(me.role) ? [{ to: "/admin", label: "Administração", badge: pending.data ?? 0 }] : []),
+    { to: "/feed", label: "Publicações", icon: Newspaper },
+    { to: "/forum", label: "Fórum", icon: MessagesSquare },
+    { to: "/comunidades", label: "Comunidades", icon: Users, badge: totalUnread },
+    { to: "/suporte", label: "Suporte", icon: LifeBuoy },
+    ...(canModerate(me.role) ? [{ to: "/admin", label: "Administração", icon: Shield, badge: pending.data ?? 0 }] : []),
   ] as const;
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-border bg-card">
-        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-2">
-          <Link to="/feed" className="font-display text-2xl font-bold text-primary">
+      <header className="sticky top-0 z-30 border-b-2 border-border bg-card/90 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 pt-3 pb-2">
+          <Link to="/feed" className="flex items-center gap-2 font-display text-2xl font-bold text-primary">
+            <span className="icon-blob size-9 bg-primary text-primary-foreground">
+              <PawPrint className="size-5" />
+            </span>
             SmiauP
           </Link>
           <div className="ml-auto flex items-center gap-2">
-            <Link to="/perfil" className="flex items-center gap-2 rounded-sm px-2 py-1 hover:bg-muted">
-              <UserAvatar name={name} path={me.profile?.avatar_url ?? null} className="size-8" />
+            <Link
+              to="/perfil"
+              className="flex items-center gap-2 rounded-full border-2 border-border bg-background py-1 pr-3 pl-1 hover:border-primary"
+            >
+              <UserAvatar name={name} path={me.profile?.avatar_url ?? null} className="size-8 rounded-full" />
               <span className="hidden text-sm sm:block">
-                <span className="font-semibold">{name}</span>{" "}
-                <span className="text-xs text-gold">{ROLE_LABEL[me.role]}</span>
+                <span className="font-bold">{name}</span>{" "}
+                <span className="text-xs font-bold text-gold">{ROLE_LABEL[me.role]}</span>
               </span>
             </Link>
             <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sair">
@@ -130,19 +137,20 @@ function AppShell() {
             </Button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 pb-2">
+        <nav className="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-3 pt-1 pb-3">
           {links.map((l) => (
             <Link
               key={l.to}
               to={l.to}
-              className="flex shrink-0 items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-              activeProps={{ className: "bg-muted text-foreground shadow-block-sm" }}
+              className="flex shrink-0 items-center gap-2 rounded-full bg-muted px-4 py-2 text-sm font-bold text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              activeProps={{ className: "!bg-primary !text-primary-foreground shadow-block-sm" }}
             >
+              <l.icon className="size-4" />
               {l.label}
               {"badge" in l && l.badge > 0 ? (
                 <span
                   aria-label={`${l.badge} ${l.to === "/admin" ? "pedidos de entrada" : "mensagens não lidas"}`}
-                  className="rounded-sm bg-destructive px-1.5 text-xs font-bold text-destructive-foreground"
+                  className="rounded-full bg-gold px-1.5 text-xs font-bold text-gold-foreground"
                 >
                   {l.badge > 99 ? "99+" : l.badge}
                 </span>
@@ -152,6 +160,7 @@ function AppShell() {
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
+        <AnnouncementBanner />
         <Outlet />
       </main>
     </div>

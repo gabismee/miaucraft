@@ -35,10 +35,11 @@ function Admin() {
   const admin = canManageMembers(me.role);
   return (
     <div className="space-y-5">
-      <h1 className="text-3xl font-bold">Administração</h1>
+      <h1 className="title-marker text-3xl font-bold">Administração</h1>
       <Tabs defaultValue={admin ? "membros" : "denuncias"}>
         <TabsList className="h-auto flex-wrap">
           {admin && <TabsTrigger value="membros">Membros</TabsTrigger>}
+          <TabsTrigger value="avisos">Avisos</TabsTrigger>
           <TabsTrigger value="denuncias">Denúncias</TabsTrigger>
           <TabsTrigger value="suporte">Suporte</TabsTrigger>
         </TabsList>
@@ -47,6 +48,9 @@ function Admin() {
             <Members myId={me.id} />
           </TabsContent>
         )}
+        <TabsContent value="avisos">
+          <Announcements myId={me.id} />
+        </TabsContent>
         <TabsContent value="denuncias">
           <Reports />
         </TabsContent>
@@ -123,7 +127,7 @@ function Members({ myId }: { myId: string }) {
       )}
       {members.isLoading && <li className="text-muted-foreground">Carregando…</li>}
       {sorted.map((m) => (
-        <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card p-3">
+        <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-sm border-2 border-border bg-card p-3">
           <UserAvatar name={m.display_name} path={m.avatar_url} />
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold">
@@ -190,6 +194,102 @@ function Members({ myId }: { myId: string }) {
   );
 }
 
+function Announcements({ myId }: { myId: string }) {
+  const qc = useQueryClient();
+  const [text, setText] = useState("");
+
+  const list = useQuery({
+    queryKey: ["announcements-all"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("announcements")
+        .select("id, content, active, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return data;
+    },
+  });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["announcements-all"] });
+    qc.invalidateQueries({ queryKey: ["announcements"] });
+  };
+
+  const create = useMutation({
+    mutationFn: async () => {
+      if (text.trim().length < 3) throw new Error("Escreva o aviso.");
+      const { error } = await supabase.from("announcements").insert({ author_id: myId, content: text.trim() });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setText("");
+      refresh();
+    },
+    onError,
+  });
+
+  const toggle = useMutation({
+    mutationFn: async (v: { id: string; active: boolean }) => {
+      const { error } = await supabase.from("announcements").update({ active: v.active }).eq("id", v.id);
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+    onError,
+  });
+
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("announcements").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+    onError,
+  });
+
+  return (
+    <div className="space-y-4">
+      <form
+        className="space-y-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          create.mutate();
+        }}
+      >
+        <Textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Recado que todos vão ver em destaque ao entrar…"
+          rows={2}
+          maxLength={500}
+          className="bg-card"
+        />
+        <Button type="submit" disabled={create.isPending}>
+          Publicar aviso
+        </Button>
+      </form>
+      <ul className="space-y-2">
+        {list.data?.length === 0 && <li className="text-muted-foreground">Nenhum aviso ainda.</li>}
+        {list.data?.map((a) => (
+          <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-sm border-2 border-border bg-card p-3">
+            <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">
+              {a.content}
+              <span className="block text-xs text-muted-foreground">
+                {a.active ? "Aparecendo para todos" : "Desativado"} · {timeAgo(a.created_at)}
+              </span>
+            </p>
+            <Button size="sm" variant="outline" onClick={() => toggle.mutate({ id: a.id, active: !a.active })}>
+              {a.active ? "Desativar" : "Reativar"}
+            </Button>
+            <Button size="icon" variant="ghost" aria-label="Apagar aviso" onClick={() => remove.mutate(a.id)}>
+              <Trash2 />
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Reports() {
   const qc = useQueryClient();
   const reports = useQuery({
@@ -225,7 +325,7 @@ function Reports() {
     <ul className="space-y-2">
       {reports.data?.length === 0 && <li className="text-muted-foreground">Nenhuma denúncia.</li>}
       {reports.data?.map((r) => (
-        <li key={r.id} className="space-y-2 rounded-sm border border-border bg-card p-3">
+        <li key={r.id} className="space-y-2 rounded-sm border-2 border-border bg-card p-3">
           <p className="text-xs text-muted-foreground">
             <span className={r.status === "pendente" ? "font-semibold text-gold" : ""}>
               {r.status === "pendente" ? "Pendente" : "Resolvida"}
@@ -314,7 +414,7 @@ function TicketRow({
   const [status, setStatus] = useState(ticket.status);
   const [response, setResponse] = useState(ticket.staff_response);
   return (
-    <li className="space-y-2 rounded-sm border border-border bg-card p-3">
+    <li className="space-y-2 rounded-sm border-2 border-border bg-card p-3">
       <p className="text-xs text-muted-foreground">
         <span className="font-semibold text-secondary-foreground">{ticket.kind === "erro" ? "Erro" : "Suporte"}</span> ·{" "}
         {ticket.author?.display_name ?? "Jogador"} · {timeAgo(ticket.created_at)}

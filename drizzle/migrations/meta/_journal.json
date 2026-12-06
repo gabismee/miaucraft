@@ -29,6 +29,13 @@
       "when": 1796516405207,
       "tag": "0003_join_request_without_invite",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796516851775,
+      "tag": "0004_likes_announcements_pins_rules_chat_images",
+      "breakpoints": true
     }
   ]
 }

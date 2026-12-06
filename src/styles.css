@@ -34,8 +34,10 @@
   --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
   --color-gold: var(--gold);
   --color-gold-foreground: var(--gold-foreground);
-  --shadow-block: 0 10px 28px -14px var(--shadow-color);
-  --shadow-block-sm: 0 4px 10px -6px var(--shadow-color);
+  --shadow-block: 0 5px 0 0 var(--ledge), 0 14px 28px -18px var(--shadow-color);
+  --shadow-block-sm: 0 3px 0 0 var(--primary-deep);
+  --shadow-gold: 0 3px 0 0 var(--gold-deep);
+  --color-primary-deep: var(--primary-deep);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -79,7 +81,7 @@
 }
 
 :root {
-  --radius: 1rem;
+  --radius: 1.25rem;
   /* Warm cream paper with rose, mint and honey */
   --background: oklch(0.975 0.018 80);
   --foreground: oklch(0.3 0.035 30);
@@ -97,6 +99,9 @@
   --accent-foreground: oklch(0.4 0.1 15);
   --destructive: oklch(0.58 0.2 27);
   --destructive-foreground: oklch(0.99 0.01 27);
+  --primary-deep: oklch(0.54 0.15 15);
+  --ledge: oklch(0.91 0.045 20);
+  --gold-deep: oklch(0.5 0.12 65);
   --gold: oklch(0.62 0.13 65);
   --gold-foreground: oklch(0.99 0.01 80);
   --border: oklch(0.9 0.025 70);
@@ -137,6 +142,19 @@
 @layer base {
   body {
     font-family: var(--font-sans);
+    /* soft confetti dots over pastel glows */
+    background-image:
+      radial-gradient(oklch(0.88 0.06 15 / 0.55) 1.5px, transparent 1.6px),
+      radial-gradient(oklch(0.86 0.07 170 / 0.55) 1.5px, transparent 1.6px), var(--gradient-sky);
+    background-size:
+      44px 44px,
+      44px 44px,
+      100% 100%;
+    background-position:
+      0 0,
+      22px 22px,
+      0 0;
+    background-attachment: fixed;
   }
   h1,
   h2,
@@ -159,6 +177,26 @@
 
 /* Soft pastel glow backdrop for the landing and entry pages */
 @utility bg-blocks {
-  background-image: var(--gradient-sky);
-  background-color: var(--background);
+  background-color: transparent;
+}
+
+/* Page titles look like they were highlighted with a marker */
+@utility title-marker {
+  width: fit-content;
+  padding: 0 0.35em;
+  background-image: linear-gradient(transparent 58%, var(--secondary) 58%, var(--secondary) 92%, transparent 92%);
+  border-radius: 0.3em;
+}
+
+/* Icon inside a soft colored blob */
+@utility icon-blob {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 40% 60% 55% 45% / 55% 45% 60% 40%;
+  background-color: var(--accent);
+  color: var(--accent-foreground);
 }

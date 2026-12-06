@@ -97,7 +97,7 @@ function Topic() {
       {!topic.isLoading && !topic.data && <p className="text-muted-foreground">Tópico não encontrado.</p>}
       {topic.data && (
         <>
-          <article className="space-y-3 rounded-sm border border-border bg-card p-5 shadow-block">
+          <article className="space-y-3 rounded-sm border-2 border-border bg-card p-5 shadow-block">
             <div className="flex items-start justify-between gap-2">
               <h1 className="text-2xl font-bold">{topic.data.title}</h1>
               {canDelete(topic.data.author_id) && (
@@ -113,7 +113,7 @@ function Topic() {
           <h2 className="text-lg font-semibold">Respostas</h2>
           {replies.data?.length === 0 && <p className="text-sm text-muted-foreground">Ninguém respondeu ainda.</p>}
           {replies.data?.map((r) => (
-            <div key={r.id} className="rounded-sm border border-border bg-card p-4">
+            <div key={r.id} className="rounded-sm border-2 border-border bg-card p-4">
               <div className="flex items-start justify-between gap-2">
                 <AuthorLine author={r.author} at={r.created_at} />
                 {canDelete(r.author_id) && (

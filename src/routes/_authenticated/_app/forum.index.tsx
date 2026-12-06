@@ -62,13 +62,13 @@ function Forum() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Fórum</h1>
+        <h1 className="title-marker text-3xl font-bold">Fórum</h1>
         <Button onClick={() => setOpen((o) => !o)}>{open ? "Cancelar" : "Novo tópico"}</Button>
       </div>
 
       {open && (
         <form
-          className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block"
+          className="space-y-3 rounded-sm border-2 border-border bg-card p-4 shadow-block"
           onSubmit={(e) => {
             e.preventDefault();
             create.mutate();
@@ -114,7 +114,7 @@ function Forum() {
             <Link
               to="/forum/$topicId"
               params={{ topicId: t.id }}
-              className="block rounded-sm border border-border bg-card p-4 hover:border-primary"
+              className="block rounded-sm border-2 border-border bg-card p-4 hover:border-primary"
             >
               <span className="rounded-sm bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
                 {CATEGORIES[t.category as Category] ?? "Geral"}
