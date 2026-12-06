@@ -77,3 +77,16 @@
 - [x] Escolha do trecho da música estilo Instagram (com tempo total)
 - [x] Bandeiras dos estados do Brasil e demissexual
 - [x] Status ("pensamento") no perfil
+
+## Pedido quiz + wiki + membros + mural + eventos
+- [ ] 1 Música inteira (link do YouTube), trecho de até 30 s
+- [ ] 2 Quiz nas publicações (vezes jogadas, favoritos, ranking)
+- [ ] 3 Limite de caracteres em todos os campos ao criar comunidade
+- [ ] 4 Trocar textos: assunto da comunidade / regras da comunidade / descrição
+- [ ] 5 Lista de membros da comunidade (online/offline, status, ver perfil)
+- [ ] 6 Admins da comunidade pela lista de membros
+- [ ] 7 Mercado vira Mural, com Doação e Procurando grupo
+- [ ] 8 Eventos: marcar presença e ver quem vai
+- [ ] 9 Menu com todas as opções aparecendo (sem "Mais")
+- [ ] 10 Wiki estilo Amino
+- [ ] 11 Salvar publicações

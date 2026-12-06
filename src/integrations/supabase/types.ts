@@ -93,17 +93,20 @@ export type Database = {
         Row: {
           community_id: string
           joined_at: string
+          role: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           community_id: string
           joined_at?: string
+          role?: string
           user_id: string
         }
         Update: {
           community_id?: string
           joined_at?: string
+          role?: string
           user_id?: string
         }
         Relationships: [
@@ -150,6 +153,40 @@ export type Database = {
           },
           {
             foreignKeyName: "community_reads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_attendees: {
+        Row: {
+          created_at: string
+          event_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_attendees_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_attendees_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -949,6 +986,40 @@ export type Database = {
           },
         ]
       }
+      post_saves: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_saves_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_saves_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       posts: {
         Row: {
           author_id: string
@@ -1014,6 +1085,7 @@ export type Database = {
           music_start: number
           music_title: string | null
           music_track_id: number | null
+          music_youtube_id: string | null
           muted_notifications: string[]
           name_color: string | null
           pronouns: string
@@ -1040,6 +1112,7 @@ export type Database = {
           music_start?: number
           music_title?: string | null
           music_track_id?: number | null
+          music_youtube_id?: string | null
           muted_notifications?: string[]
           name_color?: string | null
           pronouns?: string
@@ -1065,6 +1138,7 @@ export type Database = {
           music_start?: number
           music_title?: string | null
           music_track_id?: number | null
+          music_youtube_id?: string | null
           muted_notifications?: string[]
           name_color?: string | null
           pronouns?: string
@@ -1073,6 +1147,155 @@ export type Database = {
           wall_permission?: string
         }
         Relationships: []
+      }
+      quiz_favorites: {
+        Row: {
+          created_at: string
+          quiz_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          quiz_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          quiz_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_favorites_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_favorites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quiz_plays: {
+        Row: {
+          created_at: string
+          id: string
+          quiz_id: string
+          score: number
+          total: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          quiz_id: string
+          score: number
+          total: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          quiz_id?: string
+          score?: number
+          total?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_plays_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_plays_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quiz_questions: {
+        Row: {
+          correct: number
+          id: string
+          options: string[]
+          position: number
+          quiz_id: string
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          correct: number
+          id?: string
+          options: string[]
+          position: number
+          quiz_id: string
+          text: string
+        }
+        Update: {
+          correct?: number
+          id?: string
+          options?: string[]
+          position?: number
+          quiz_id?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_questions_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quizzes: {
+        Row: {
+          author_id: string
+          created_at: string
+          description: string
+          id: string
+          image_url: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          created_at?: string
+          description?: string
+          id?: string
+          image_url?: string | null
+          title: string
+        }
+        Update: {
+          author_id?: string
+          created_at?: string
+          description?: string
+          id?: string
+          image_url?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quizzes_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       support_tickets: {
         Row: {
@@ -1228,6 +1451,48 @@ export type Database = {
           },
         ]
       }
+      wiki_entries: {
+        Row: {
+          author_id: string
+          body: string
+          category: string
+          created_at: string
+          id: string
+          image_url: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body?: string
+          category?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          category?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wiki_entries_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1241,6 +1506,7 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["app_role"]; _user: string }
         Returns: undefined
       }
+      can_manage_community: { Args: { _community: string }; Returns: boolean }
       can_write_wall: { Args: { _profile: string }; Returns: boolean }
       delete_message: { Args: { _id: string }; Returns: undefined }
       edit_message: {
@@ -1257,6 +1523,15 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      play_quiz: { Args: { _answers: number[]; _quiz: string }; Returns: Json }
+      remove_community_member: {
+        Args: { _community: string; _user: string }
+        Returns: undefined
+      }
+      set_community_admin: {
+        Args: { _admin: boolean; _community: string; _user: string }
+        Returns: undefined
+      }
       set_community_rules: {
         Args: { _id: string; _rules: string }
         Returns: undefined
