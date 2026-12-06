@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Gamepad2, Star, Trash2, Trophy } from "lucide-react";
+import { Gamepad2, Trash2, Trophy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ContentActions } from "@/components/content-actions";
@@ -10,7 +10,7 @@ import { StoredImage, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
-import { rankMembers } from "@/lib/quiz";
+import { isQuizSaved, rankMembers } from "@/lib/quiz";
 import { cn } from "@/lib/utils";
 
 const subPill = (active: boolean) =>
@@ -19,7 +19,7 @@ const subPill = (active: boolean) =>
     active ? "bg-accent text-accent-foreground ring-1 ring-primary" : "bg-muted text-muted-foreground hover:bg-accent",
   );
 
-/** Every quiz, newest first, with how many times it was played and who favourited it. */
+/** Every quiz, newest first, with plays and the viewer's private save. */
 export function useQuizzes() {
   return useQuery({
     queryKey: ["quizzes"],
@@ -27,7 +27,7 @@ export function useQuizzes() {
       const { data, error } = await supabase
         .from("quizzes")
         .select(
-          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url), quiz_questions(count), quiz_plays(count), quiz_favorites(user_id), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
+          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url), quiz_questions(count), quiz_plays(count), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
         )
         .order("created_at", { ascending: false })
         .limit(200);
@@ -48,18 +48,6 @@ export function QuizCard({ quiz: q }: { quiz: QuizRow }) {
   const refresh = () => qc.invalidateQueries({ queryKey: ["quizzes"] });
   const onError = (e: Error) => toast.error(e.message);
 
-  const favorite = useMutation({
-    mutationFn: async (on: boolean) => {
-      if (!me) return;
-      const { error } = on
-        ? await supabase.from("quiz_favorites").insert({ quiz_id: q.id, user_id: me.id })
-        : await supabase.from("quiz_favorites").delete().eq("quiz_id", q.id).eq("user_id", me.id);
-      if (error) throw new Error("Não foi possível favoritar o quiz.");
-    },
-    onSuccess: refresh,
-    onError,
-  });
-
   const remove = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("quizzes").delete().eq("id", q.id);
@@ -69,7 +57,6 @@ export function QuizCard({ quiz: q }: { quiz: QuizRow }) {
     onError,
   });
 
-  const fav = q.quiz_favorites.some((f) => f.user_id === me?.id);
   const played = q.quiz_plays[0]?.count ?? 0;
   const count = q.quiz_questions[0]?.count ?? 0;
   return (
@@ -108,18 +95,6 @@ export function QuizCard({ quiz: q }: { quiz: QuizRow }) {
           <span className="flex items-center gap-1 text-sm font-bold text-muted-foreground">
             <Gamepad2 className="size-4" /> {played} {played === 1 ? "vez jogado" : "vezes jogado"}
           </span>
-          <button
-            aria-pressed={fav}
-            aria-label={fav ? `Tirar ${q.title} dos favoritos` : `Favoritar ${q.title}`}
-            disabled={favorite.isPending}
-            onClick={() => favorite.mutate(!fav)}
-            className={cn(
-              "flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-bold",
-              fav ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted",
-            )}
-          >
-            <Star className={cn("size-4", fav && "fill-primary")} /> {q.quiz_favorites.length}
-          </button>
           <Button size="sm" className="ml-auto" asChild>
             <Link to="/quizzes/$quizId" params={{ quizId: q.id }}>
               Jogar
@@ -134,10 +109,10 @@ export function QuizCard({ quiz: q }: { quiz: QuizRow }) {
   );
 }
 
-/** The quizzes (all or the member's favourites) and the overall points ranking. */
+/** The quizzes (all or the viewer's saved ones) and the overall points ranking. */
 export function QuizBrowser({ search }: { search: string }) {
   const { data: me } = useMe();
-  const [tab, setTab] = useState<"all" | "favorites" | "ranking">("all");
+  const [tab, setTab] = useState<"all" | "saved" | "ranking">("all");
   const list = useQuizzes();
 
   const plays = useQuery({
@@ -154,7 +129,7 @@ export function QuizBrowser({ search }: { search: string }) {
   });
 
   const shown = (list.data ?? []).filter(
-    (q) => quizMatches(q, search) && (tab !== "favorites" || q.quiz_favorites.some((f) => f.user_id === me?.id)),
+    (q) => quizMatches(q, search) && (tab !== "saved" || isQuizSaved(q, me?.id)),
   );
   const names = new Map((plays.data ?? []).map((p) => [p.user_id, p.profile]));
 
@@ -164,9 +139,9 @@ export function QuizBrowser({ search }: { search: string }) {
         <button aria-pressed={tab === "all"} className={subPill(tab === "all")} onClick={() => setTab("all")}>
           Todos
         </button>
-        <button aria-pressed={tab === "favorites"} className={subPill(tab === "favorites")} onClick={() => setTab("favorites")}>
-          Meus favoritos
-        </button>
+        <Button variant="ghost" aria-pressed={tab === "saved"} className={subPill(tab === "saved")} onClick={() => setTab("saved")}>
+          Salvos
+        </Button>
         <button aria-pressed={tab === "ranking"} className={subPill(tab === "ranking")} onClick={() => setTab("ranking")}>
           Ranking geral
         </button>
@@ -195,8 +170,8 @@ export function QuizBrowser({ search }: { search: string }) {
             <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
               {search
                 ? "Nenhum quiz encontrado."
-                : tab === "favorites"
-                  ? "Você ainda não favoritou nenhum quiz."
+                : tab === "saved"
+                  ? "Você ainda não salvou nenhum quiz."
                   : "Nenhum quiz por aqui ainda. Crie o primeiro!"}
             </p>
           )}

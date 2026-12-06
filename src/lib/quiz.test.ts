@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { cleanQuestions, rankMembers, rankQuiz } from "./quiz";
+import { cleanQuestions, isQuizSaved, rankMembers, rankQuiz } from "./quiz";
 
 const play = (user_id: string, score: number, created_at: string, quiz_id = "q1") => ({ user_id, quiz_id, score, created_at });
+
+describe("quizzes salvos substituem favoritos", () => {
+  it("o filtro Salvos usa o salvamento do membro, sem depender de favorito", () => {
+    const saved = { content_saves: [{ user_id: "ana" }] };
+    expect(isQuizSaved(saved, "ana")).toBe(true);
+    expect(isQuizSaved(saved, "bia")).toBe(false);
+    expect(isQuizSaved(saved, undefined)).toBe(false);
+    expect(isQuizSaved({ content_saves: [] }, "ana")).toBe(false);
+  });
+});
 
 describe("ranking de pontos dos quizzes", () => {
   it("vale a melhor rodada de cada membro, com mais pontos primeiro", () => {

@@ -3,6 +3,11 @@ export const QUIZ_LIMITS = { title: 80, description: 300, question: 200, option:
 export type Play = { user_id: string; quiz_id: string; score: number; created_at: string };
 export type Ranked = { userId: string; points: number; at: string };
 
+/** Save rows are owner-only; never infer a save from another member's activity. */
+export function isQuizSaved(quiz: { content_saves: readonly { user_id: string }[] }, userId: string | undefined): boolean {
+  return userId !== undefined && quiz.content_saves.some((save) => save.user_id === userId);
+}
+
 /** Each member's best round of one quiz: most points first; on a tie, who got there first. */
 export function rankQuiz(plays: readonly Play[]): Ranked[] {
   const best = new Map<string, Ranked>();

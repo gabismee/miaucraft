@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, Gamepad2, Star, Trophy, X } from "lucide-react";
+import { ArrowLeft, Check, Gamepad2, Trophy, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ContentActions, ContentComments } from "@/components/content-actions";
@@ -10,10 +10,16 @@ import { AuthorLine, StoredImage } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { rankQuiz } from "@/lib/quiz";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/quizzes/$quizId")({
-  head: () => ({ meta: [{ title: "Quiz — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Quiz — MiauCraft" },
+    { name: "description", content: "Jogue quizzes da comunidade MiauCraft, compare sua pontuação e salve seus preferidos." },
+    { property: "og:title", content: "Quiz — MiauCraft" },
+    { property: "og:description", content: "Quizzes, comentários e ranking de pontos da comunidade MiauCraft." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: QuizPage,
 });
 
@@ -33,7 +39,7 @@ function QuizPage() {
       const { data, error } = await supabase
         .from("quizzes")
         .select(
-          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url), quiz_questions(id, position, text, options), quiz_favorites(user_id), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
+          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url), quiz_questions(id, position, text, options), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
         )
         .eq("id", quizId)
         .maybeSingle();
@@ -79,23 +85,10 @@ function QuizPage() {
     },
   });
 
-  const favorite = useMutation({
-    mutationFn: async (on: boolean) => {
-      if (!me) return;
-      const { error } = on
-        ? await supabase.from("quiz_favorites").insert({ quiz_id: quizId, user_id: me.id })
-        : await supabase.from("quiz_favorites").delete().eq("quiz_id", quizId).eq("user_id", me.id);
-      if (error) throw new Error("Não foi possível favoritar o quiz.");
-    },
-    onSuccess: refresh,
-    onError: (e) => toast.error(e.message),
-  });
-
   if (quiz.isLoading) return <p className="text-muted-foreground">Carregando…</p>;
   if (!quiz.data) return <p className="text-muted-foreground">Quiz não encontrado.</p>;
   const q = quiz.data;
   const questions = [...q.quiz_questions].sort((a, b) => a.position - b.position);
-  const fav = q.quiz_favorites.some((f) => f.user_id === me?.id);
   const played = plays.data?.length ?? 0;
   const profiles = new Map((plays.data ?? []).map((p) => [p.user_id, p.profile]));
   const current = answers ? questions[answers.length] : undefined;
@@ -122,16 +115,6 @@ function QuizPage() {
           <span className="flex items-center gap-1.5">
             <Gamepad2 className="size-4" /> {played} {played === 1 ? "vez jogado" : "vezes jogado"}
           </span>
-          <button
-            aria-pressed={fav}
-            aria-label={fav ? "Tirar dos favoritos" : "Favoritar quiz"}
-            disabled={favorite.isPending}
-            onClick={() => favorite.mutate(!fav)}
-            className={cn("flex items-center gap-1.5 rounded-full px-2.5 py-1", fav ? "bg-accent text-primary" : "hover:bg-muted")}
-          >
-            <Star className={cn("size-4", fav && "fill-primary")} />
-            {q.quiz_favorites.length} {q.quiz_favorites.length === 1 ? "favorito" : "favoritos"}
-          </button>
           <span>
             {questions.length} {questions.length === 1 ? "pergunta" : "perguntas"}
           </span>

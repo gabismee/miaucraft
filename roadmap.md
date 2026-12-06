@@ -109,3 +109,8 @@
 - [x] 2 Curtir, salvar e republicar quizzes e wikis
 - [x] 3 Configurações → Conta: trocar a senha (em vez do atalho para o perfil)
 - [x] 4 Wiki com formatação e limite maior (50 mil letras)
+
+## Escolha: substituir favorito do quiz por Salvar
+- [x] Retirar estrela e filtro de favoritos; usar Salvos
+- [x] Converter favoritos existentes em salvos privados, sem duplicar (não havia favoritos registrados)
+- [x] Verificar salvar, listar e remover quiz dos Salvos
