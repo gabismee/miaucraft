@@ -236,6 +236,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          parent_id: string | null
           topic_id: string
         }
         ComputedFields: never
@@ -244,6 +245,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          parent_id?: string | null
           topic_id: string
         }
         Update: {
@@ -251,6 +253,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          parent_id?: string | null
           topic_id?: string
         }
         Relationships: [
@@ -262,10 +265,91 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "forum_replies_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "forum_replies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "forum_replies_topic_id_fkey"
             columns: ["topic_id"]
             isOneToOne: false
             referencedRelation: "forum_topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      forum_reply_votes: {
+        Row: {
+          created_at: string
+          reply_id: string
+          user_id: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          reply_id: string
+          user_id: string
+          value: number
+        }
+        Update: {
+          created_at?: string
+          reply_id?: string
+          user_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forum_reply_votes_reply_id_fkey"
+            columns: ["reply_id"]
+            isOneToOne: false
+            referencedRelation: "forum_replies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "forum_reply_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      forum_topic_votes: {
+        Row: {
+          created_at: string
+          topic_id: string
+          user_id: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          topic_id: string
+          user_id: string
+          value: number
+        }
+        Update: {
+          created_at?: string
+          topic_id?: string
+          user_id?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "forum_topic_votes_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "forum_topics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "forum_topic_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -795,6 +879,42 @@ export type Database = {
           },
         ]
       }
+      post_drafts: {
+        Row: {
+          author_id: string
+          content: string
+          id: string
+          image_url: string | null
+          poll_options: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          content?: string
+          id?: string
+          image_url?: string | null
+          poll_options?: string[]
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          content?: string
+          id?: string
+          image_url?: string | null
+          poll_options?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_drafts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_likes: {
         Row: {
           created_at: string
@@ -881,9 +1001,17 @@ export type Database = {
           cover_url: string | null
           created_at: string
           display_name: string
+          flags: string[]
           id: string
           minecraft_nick: string
+          music_artist: string | null
+          music_artwork_url: string | null
+          music_preview_url: string | null
+          music_start: number
+          music_title: string | null
+          music_track_id: number | null
           muted_notifications: string[]
+          pronouns: string
           status: string
           wall_permission: string
         }
@@ -896,9 +1024,17 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           display_name?: string
+          flags?: string[]
           id: string
           minecraft_nick?: string
+          music_artist?: string | null
+          music_artwork_url?: string | null
+          music_preview_url?: string | null
+          music_start?: number
+          music_title?: string | null
+          music_track_id?: number | null
           muted_notifications?: string[]
+          pronouns?: string
           status?: string
           wall_permission?: string
         }
@@ -910,9 +1046,17 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           display_name?: string
+          flags?: string[]
           id?: string
           minecraft_nick?: string
+          music_artist?: string | null
+          music_artwork_url?: string | null
+          music_preview_url?: string | null
+          music_start?: number
+          music_title?: string | null
+          music_track_id?: number | null
           muted_notifications?: string[]
+          pronouns?: string
           status?: string
           wall_permission?: string
         }

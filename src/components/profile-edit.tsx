@@ -1,0 +1,347 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Camera, ImagePlus, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Flag } from "@/components/profile-flags";
+import { MusicPicker, type ProfileSong } from "@/components/profile-music";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "@/integrations/supabase/client";
+import { uploadImage } from "@/lib/media";
+import { useMe } from "@/lib/me";
+import { countries, flagLabel, isKnownFlag, MAX_FLAGS, PRIDE_FLAGS, PRONOUNS, toggleFlag } from "@/lib/profile-extras";
+import { usernameFromAddress } from "@/lib/username";
+import { cn } from "@/lib/utils";
+
+const BIO_MAX = 300;
+const onError = (e: Error) => toast.error(e.message);
+const TABS = [
+  ["about", "Sobre"],
+  ["look", "Aparência"],
+  ["music", "Música"],
+  ["blocked", "Bloqueados"],
+] as const;
+
+type ProfileRow = NonNullable<NonNullable<ReturnType<typeof useMe>["data"]>["profile"]>;
+
+/** The song stored on a profile row, if any. */
+export function songOf(p: Pick<ProfileRow, "music_track_id" | "music_title" | "music_artist" | "music_preview_url" | "music_artwork_url" | "music_start">): ProfileSong | null {
+  if (!p.music_track_id || !p.music_title || !p.music_preview_url) return null;
+  return {
+    id: p.music_track_id,
+    title: p.music_title,
+    artist: p.music_artist ?? "",
+    previewUrl: p.music_preview_url,
+    artworkUrl: p.music_artwork_url ?? "",
+    start: p.music_start,
+  };
+}
+
+export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  const profile = me?.profile;
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>("about");
+  const [name, setName] = useState("");
+  const [bio, setBio] = useState("");
+  const [pronouns, setPronouns] = useState("");
+  const [flags, setFlags] = useState<string[]>([]);
+  const [accent, setAccent] = useState<string | null>(null);
+  const [background, setBackground] = useState<string | null>(null);
+  const [song, setSong] = useState<ProfileSong | null>(null);
+
+  // Fill the form each time the window opens.
+  useEffect(() => {
+    if (!open || !profile) return;
+    setTab("about");
+    setName(profile.display_name);
+    setBio(profile.bio);
+    setPronouns(profile.pronouns);
+    setFlags(profile.flags.filter(isKnownFlag));
+    setAccent(profile.accent_color);
+    setBackground(profile.background_color);
+    setSong(songOf(profile));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const save = useMutation({
+    mutationFn: async (patch: Partial<ProfileRow>) => {
+      if (!me) return;
+      const { error } = await supabase.from("profiles").update(patch).eq("id", me.id);
+      if (error) throw new Error("Não foi possível salvar o perfil.");
+    },
+    onSuccess: () => {
+      toast.success("Perfil atualizado!");
+      qc.invalidateQueries();
+    },
+    onError,
+  });
+
+  const upload = useMutation({
+    mutationFn: async (v: { file: File; field: "avatar_url" | "cover_url" }) => {
+      if (!me) return;
+      const path = await uploadImage(me.id, v.file);
+      await save.mutateAsync(v.field === "avatar_url" ? { avatar_url: path } : { cover_url: path });
+    },
+    onError,
+  });
+
+  const blocks = useQuery({
+    queryKey: ["blocks-detail"],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("user_blocks")
+        .select("blocked_id, blocked:profiles!user_blocks_blocked_id_fkey(display_name)")
+        .limit(500);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const unblock = useMutation({
+    mutationFn: async (id: string) => {
+      if (!me) return;
+      const { error } = await supabase.from("user_blocks").delete().eq("blocker_id", me.id).eq("blocked_id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["blocks"] });
+      qc.invalidateQueries({ queryKey: ["blocks-detail"] });
+      qc.invalidateQueries({ queryKey: ["unread"] });
+    },
+    onError,
+  });
+
+  if (!me) return null;
+
+  const picker = (field: "avatar_url" | "cover_url", label: string, Icon: typeof Camera) => (
+    <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
+      <Icon className="size-4" /> {upload.isPending && upload.variables?.field === field ? "Enviando…" : label}
+      <input
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) upload.mutate({ file, field });
+          e.target.value = "";
+        }}
+      />
+    </label>
+  );
+
+  const colorRow = (id: string, label: string, value: string | null, set: (v: string | null) => void) => (
+    <div className="flex items-center gap-3 rounded-md border border-border p-2">
+      <input
+        id={`color-${id}`}
+        type="color"
+        aria-label={label}
+        value={value ?? "#6d3fc4"}
+        onChange={(e) => set(e.target.value)}
+        className="size-9 shrink-0 cursor-pointer rounded-md border border-border bg-transparent p-0"
+      />
+      <label htmlFor={`color-${id}`} className="min-w-0 flex-1 text-sm">
+        <span className="font-bold">{label}</span>
+        <span className="block text-xs text-muted-foreground">{value ?? "Cor do tema"}</span>
+      </label>
+      {value && (
+        <Button type="button" size="sm" variant="ghost" onClick={() => set(null)}>
+          Usar a do tema
+        </Button>
+      )}
+    </div>
+  );
+
+  const full = flags.length >= MAX_FLAGS;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Editar perfil</DialogTitle>
+          <DialogDescription>
+            Nick de entrada: {usernameFromAddress(me.email)} · Minecraft: {profile?.minecraft_nick || "—"}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-border">
+          {TABS.map(([id, label]) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className={cn(
+                "-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-bold",
+                tab === id ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (name.trim().length < 2) {
+              setTab("about");
+              toast.error("O nome precisa ter pelo menos 2 letras.");
+              return;
+            }
+            save.mutate(
+              {
+                display_name: name.trim(),
+                bio: bio.trim(),
+                pronouns,
+                flags,
+                accent_color: accent,
+                background_color: background,
+                music_track_id: song?.id ?? null,
+                music_title: song?.title.slice(0, 200) ?? null,
+                music_artist: song?.artist.slice(0, 200) ?? null,
+                music_preview_url: song?.previewUrl ?? null,
+                music_artwork_url: song?.artworkUrl || null,
+                music_start: song?.start ?? 0,
+              },
+              { onSuccess: () => onOpenChange(false) },
+            );
+          }}
+        >
+          {tab === "about" && (
+            <>
+              <div className="space-y-1">
+                <div className="flex flex-wrap gap-2">
+                  {picker("avatar_url", "Trocar foto", Camera)}
+                  {picker("cover_url", "Trocar capa", ImagePlus)}
+                </div>
+                <p className="text-xs text-muted-foreground">Foto e capa aceitam imagem ou GIF animado (GIF de até 15 MB).</p>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="name">Nome</Label>
+                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="pronouns">Pronomes</Label>
+                <select id="pronouns" className="field" value={pronouns} onChange={(e) => setPronouns(e.target.value)}>
+                  <option value="">Não mostrar</option>
+                  {PRONOUNS.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="bio">Bio</Label>
+                <Textarea
+                  id="bio"
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  maxLength={BIO_MAX}
+                  rows={4}
+                  placeholder="Conte um pouco sobre você…"
+                />
+                <p className="text-right text-xs text-muted-foreground">
+                  {bio.length}/{BIO_MAX}
+                </p>
+              </div>
+            </>
+          )}
+
+          {tab === "look" && (
+            <>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-bold">Cores do perfil</legend>
+                {colorRow("accent", "Cor de destaque", accent, setAccent)}
+                {colorRow("background", "Cor de fundo", background, setBackground)}
+              </fieldset>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-bold">
+                  Bandeiras ({flags.length}/{MAX_FLAGS})
+                </legend>
+                {flags.length > 0 && (
+                  <ul className="flex flex-wrap gap-2">
+                    {flags.map((id) => (
+                      <li key={id} className="flex items-center gap-1.5 rounded-md border border-border py-1 pr-1 pl-2 text-sm">
+                        <Flag id={id} /> {flagLabel(id)}
+                        <button
+                          type="button"
+                          aria-label={`Tirar bandeira ${flagLabel(id)}`}
+                          className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                          onClick={() => setFlags(toggleFlag(flags, id))}
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {full ? (
+                  <p className="text-xs text-muted-foreground">Você já escolheu as 3 bandeiras. Tire uma para trocar.</p>
+                ) : (
+                  <>
+                    <select
+                      className="field"
+                      aria-label="Adicionar bandeira de país"
+                      value=""
+                      onChange={(e) => e.target.value && setFlags(toggleFlag(flags, e.target.value))}
+                    >
+                      <option value="">Adicionar bandeira de país…</option>
+                      {countries()
+                        .filter((c) => !flags.includes(c.id))
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.label}
+                          </option>
+                        ))}
+                    </select>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PRIDE_FLAGS.filter((f) => !flags.includes(f.id)).map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setFlags(toggleFlag(flags, f.id))}
+                          className="flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs font-semibold hover:bg-muted"
+                        >
+                          <Flag id={f.id} /> {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </fieldset>
+            </>
+          )}
+
+          {tab === "music" && <MusicPicker value={song} onChange={setSong} />}
+
+          {tab === "blocked" && (
+            <div className="space-y-2">
+              {blocks.data?.length === 0 && <p className="text-sm text-muted-foreground">Você não bloqueou ninguém.</p>}
+              {blocks.data?.map((b) => (
+                <div key={b.blocked_id} className="flex items-center justify-between gap-2">
+                  <span>{b.blocked?.display_name ?? "Jogador"}</span>
+                  <Button type="button" size="sm" variant="outline" onClick={() => unblock.mutate(b.blocked_id)}>
+                    Desbloquear
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {tab !== "blocked" && (
+            <Button type="submit" disabled={save.isPending}>
+              Salvar
+            </Button>
+          )}
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

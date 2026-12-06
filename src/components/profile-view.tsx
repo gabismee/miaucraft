@@ -1,26 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, Camera, ImagePlus, Pencil, Pickaxe, UserCheck, UserPlus } from "lucide-react";
+import { CalendarDays, Pencil, Pickaxe, UserCheck, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PostList } from "@/components/post-list";
+import { EditProfile, songOf } from "@/components/profile-edit";
+import { ProfileFlags } from "@/components/profile-flags";
+import { ProfileMusic } from "@/components/profile-music";
 import { ProfileWall } from "@/components/profile-wall";
 import { CrownIcon } from "@/components/role-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { timeAgo, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
-import { uploadImage, useSignedUrl } from "@/lib/media";
+import { useSignedUrl } from "@/lib/media";
 import { useMe } from "@/lib/me";
 import { canWriteOnWall, ROLE_LABEL, topRole } from "@/lib/permissions";
 import { accentStyle, isHexColor } from "@/lib/profile-colors";
 import { cn } from "@/lib/utils";
-import { usernameFromAddress } from "@/lib/username";
 
-const BIO_MAX = 300;
 const onError = (e: Error) => toast.error(e.message);
 
 /** Profile page in the style of a social network: cover, photo, bio, followers and posts. */
@@ -104,6 +102,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
   if (!member.data) return <p className="text-muted-foreground">Membro não encontrado.</p>;
   const m = member.data;
 
+  const song = songOf(m);
   const accent = isHexColor(m.accent_color) ? m.accent_color : null;
   const canWrite = canWriteOnWall(m.wall_permission, { isOwner: mine, follows: !!iFollow.data });
 
@@ -125,7 +124,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
 
   return (
     <div className="mx-auto max-w-2xl space-y-5" style={accentStyle(accent)}>
-      <section className="overflow-hidden rounded-sm border-2 border-border bg-card shadow-block">
+      <section className="overflow-hidden rounded-sm border border-border bg-card shadow-block">
         <div
           className={cn("h-36 sm:h-48", !accent && "bg-gradient-to-br from-accent via-secondary to-accent")}
           style={
@@ -144,13 +143,12 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
               className="-mt-14 size-28 rounded-full border-4 border-card text-4xl ring-2 ring-primary"
             />
             {mine ? (
-              <Button variant="outline" className="rounded-full font-bold" onClick={() => setEditOpen(true)}>
+              <Button variant="outline" className="font-bold" onClick={() => setEditOpen(true)}>
                 <Pencil /> Editar perfil
               </Button>
             ) : (
               <Button
                 variant={iFollow.data ? "outline" : "default"}
-                className="rounded-full"
                 disabled={follow.isPending || iFollow.isLoading}
                 onClick={() => follow.mutate()}
               >
@@ -178,6 +176,10 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
                 </span>
               )
             )}
+            {m.pronouns && (
+              <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{m.pronouns}</span>
+            )}
+            <ProfileFlags flags={m.flags} />
           </div>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="flex items-center gap-1.5">
@@ -194,7 +196,13 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
             mine && <p className="mt-4 text-sm text-muted-foreground">Você ainda não escreveu uma bio.</p>
           )}
 
-          <div className="mt-4 grid grid-cols-3 divide-x-2 divide-border overflow-hidden rounded-sm border-2 border-border text-center">
+          {song && (
+            <div className="mt-4">
+              <ProfileMusic song={song} />
+            </div>
+          )}
+
+          <div className="mt-4 grid grid-cols-3 divide-x divide-border overflow-hidden rounded-sm border border-border text-center">
             {stat(m.posts, m.posts === 1 ? "publicação" : "publicações")}
             {stat(m.following, "seguindo", () => setListOpen("following"))}
             {stat(m.followers, m.followers === 1 ? "seguidor" : "seguidores", () => setListOpen("followers"))}
@@ -202,7 +210,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-1 rounded-full border-2 border-border bg-card p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-md border border-border bg-card p-1">
         {(
           [
             ["posts", "Publicações"],
@@ -214,7 +222,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
             aria-pressed={tab === value}
             onClick={() => setTab(value)}
             className={cn(
-              "rounded-full px-4 py-2 font-display text-base font-bold transition-colors",
+              "rounded-sm px-4 py-2 text-sm font-bold transition-colors",
               tab === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
             )}
           >
@@ -290,187 +298,6 @@ function FollowList({
             </li>
           ))}
         </ul>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { data: me } = useMe();
-  const qc = useQueryClient();
-  const [name, setName] = useState("");
-  const [bio, setBio] = useState("");
-  const [accent, setAccent] = useState<string | null>(null);
-  const [background, setBackground] = useState<string | null>(null);
-  useEffect(() => {
-    if (!open) return;
-    setName(me?.profile?.display_name ?? "");
-    setBio(me?.profile?.bio ?? "");
-    setAccent(me?.profile?.accent_color ?? null);
-    setBackground(me?.profile?.background_color ?? null);
-  }, [open, me?.profile?.display_name, me?.profile?.bio, me?.profile?.accent_color, me?.profile?.background_color]);
-
-  const save = useMutation({
-    mutationFn: async (patch: {
-      display_name?: string;
-      bio?: string;
-      avatar_url?: string;
-      cover_url?: string;
-      accent_color?: string | null;
-      background_color?: string | null;
-    }) => {
-      if (!me) return;
-      const { error } = await supabase.from("profiles").update(patch).eq("id", me.id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Perfil atualizado!");
-      qc.invalidateQueries();
-    },
-    onError,
-  });
-
-  const upload = useMutation({
-    mutationFn: async (v: { file: File; field: "avatar_url" | "cover_url" }) => {
-      if (!me) return;
-      const path = await uploadImage(me.id, v.file);
-      await save.mutateAsync(v.field === "avatar_url" ? { avatar_url: path } : { cover_url: path });
-    },
-    onError,
-  });
-
-  const blocks = useQuery({
-    queryKey: ["blocks-detail"],
-    enabled: open,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("user_blocks")
-        .select("blocked_id, blocked:profiles!user_blocks_blocked_id_fkey(display_name)")
-        .limit(500);
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const unblock = useMutation({
-    mutationFn: async (id: string) => {
-      if (!me) return;
-      const { error } = await supabase.from("user_blocks").delete().eq("blocker_id", me.id).eq("blocked_id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["blocks"] });
-      qc.invalidateQueries({ queryKey: ["blocks-detail"] });
-      qc.invalidateQueries({ queryKey: ["unread"] });
-    },
-    onError,
-  });
-
-  if (!me) return null;
-  const picker = (field: "avatar_url" | "cover_url", label: string, Icon: typeof Camera) => (
-    <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
-      <Icon className="size-4" /> {upload.isPending && upload.variables?.field === field ? "Enviando…" : label}
-      <input
-        type="file"
-        accept="image/*"
-        className="sr-only"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) upload.mutate({ file, field });
-          e.target.value = "";
-        }}
-      />
-    </label>
-  );
-
-  const colorRow = (id: string, label: string, value: string | null, set: (v: string | null) => void) => (
-    <div className="flex items-center gap-3 rounded-sm border-2 border-border p-2">
-      <input
-        id={`color-${id}`}
-        type="color"
-        aria-label={label}
-        value={value ?? "#f472b6"}
-        onChange={(e) => set(e.target.value)}
-        className="size-9 shrink-0 cursor-pointer rounded-full border-2 border-border bg-transparent p-0"
-      />
-      <label htmlFor={`color-${id}`} className="min-w-0 flex-1 text-sm">
-        <span className="font-bold">{label}</span>
-        <span className="block text-xs text-muted-foreground">{value ?? "Cor do tema"}</span>
-      </label>
-      {value && (
-        <Button type="button" size="sm" variant="ghost" onClick={() => set(null)}>
-          Usar a do tema
-        </Button>
-      )}
-    </div>
-  );
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Editar perfil</DialogTitle>
-          <DialogDescription>
-            Nick de entrada: {usernameFromAddress(me.email)} · Minecraft: {me.profile?.minecraft_nick || "—"}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-wrap gap-2">
-          {picker("avatar_url", "Trocar foto", Camera)}
-          {picker("cover_url", "Trocar capa", ImagePlus)}
-        </div>
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (name.trim().length < 2) {
-              toast.error("O nome precisa ter pelo menos 2 letras.");
-              return;
-            }
-            save.mutate(
-              { display_name: name.trim(), bio: bio.trim(), accent_color: accent, background_color: background },
-              { onSuccess: () => onOpenChange(false) },
-            );
-          }}
-        >
-          <div className="space-y-1">
-            <Label htmlFor="name">Nome</Label>
-            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="bio">Bio</Label>
-            <Textarea
-              id="bio"
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              maxLength={BIO_MAX}
-              rows={4}
-              placeholder="Conte um pouco sobre você…"
-            />
-            <p className="text-right text-xs text-muted-foreground">
-              {bio.length}/{BIO_MAX}
-            </p>
-          </div>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Cores do perfil</legend>
-            {colorRow("accent", "Cor de destaque", accent, setAccent)}
-            {colorRow("background", "Cor de fundo", background, setBackground)}
-          </fieldset>
-          <Button type="submit" disabled={save.isPending}>
-            Salvar
-          </Button>
-        </form>
-        <div className="space-y-2 border-t-2 border-dashed border-border pt-3">
-          <h3 className="font-bold">Usuários bloqueados</h3>
-          {blocks.data?.length === 0 && <p className="text-sm text-muted-foreground">Você não bloqueou ninguém.</p>}
-          {blocks.data?.map((b) => (
-            <div key={b.blocked_id} className="flex items-center justify-between gap-2">
-              <span>{b.blocked?.display_name ?? "Jogador"}</span>
-              <Button size="sm" variant="outline" onClick={() => unblock.mutate(b.blocked_id)}>
-                Desbloquear
-              </Button>
-            </div>
-          ))}
-        </div>
       </DialogContent>
     </Dialog>
   );

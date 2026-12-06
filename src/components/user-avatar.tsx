@@ -67,7 +67,7 @@ export function StoredImage({ path, alt, small = false }: { path: string; alt: s
         src={url}
         alt={alt}
         className={cn(
-          "rounded-sm border-2 border-border object-contain",
+          "rounded-sm border border-border object-contain",
           small ? "max-h-64 max-w-full" : "max-h-[32rem] w-full",
         )}
       />

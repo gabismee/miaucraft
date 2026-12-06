@@ -33,7 +33,7 @@ export function PollBars({
             disabled={pending}
             onClick={() => onVote(o.id, mine)}
             className={cn(
-              "relative block w-full overflow-hidden rounded-full border-2 px-4 py-2 text-left text-sm font-bold",
+              "relative block w-full overflow-hidden rounded-full border px-4 py-2 text-left text-sm font-bold",
               chosen ? "border-primary" : "border-border hover:border-primary",
             )}
           >

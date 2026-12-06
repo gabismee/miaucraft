@@ -15,7 +15,7 @@ function Thumb({ postId, path, name }: { postId: string; path: string; name: str
     <Link
       to="/publicacao/$postId"
       params={{ postId }}
-      className="group relative block aspect-square overflow-hidden rounded-sm border-2 border-border bg-muted shadow-block hover:border-primary"
+      className="group relative block aspect-square overflow-hidden rounded-sm border border-border bg-muted shadow-block hover:border-primary"
     >
       {url && (
         <img
@@ -52,7 +52,7 @@ function Gallery() {
         <h1 className="title-marker text-3xl font-bold">Galeria</h1>
         <Link
           to="/feed"
-          className="flex items-center gap-2 rounded-full border-2 border-input bg-card px-4 py-2 text-sm font-bold hover:bg-muted"
+          className="flex items-center gap-2 rounded-full border border-input bg-card px-4 py-2 text-sm font-bold hover:bg-muted"
         >
           <ImagePlus className="size-4" /> Publicar uma imagem
         </Link>
@@ -60,7 +60,7 @@ function Gallery() {
       <p className="text-sm text-muted-foreground">Todas as imagens das publicações, das mais novas para as mais antigas.</p>
       {images.isLoading && <p className="text-muted-foreground">Carregando…</p>}
       {images.data?.length === 0 && (
-        <p className="rounded-sm border-2 border-dashed border-border bg-card/60 p-8 text-center text-muted-foreground">
+        <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
           Ainda não há imagens. Publique a primeira!
         </p>
       )}

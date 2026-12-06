@@ -61,3 +61,12 @@
 - [x] Perfil: cor de destaque e cor de fundo
 - [x] Organizar o menu do topo do site
 - [x] Organizar o topo do perfil
+
+## Pedido GIF + música + rascunho + pronomes + bandeiras + visual + fórum
+- [x] GIF na foto de perfil e na capa
+- [x] Player de música no perfil com escolha de trecho
+- [x] Guardar publicação como rascunho
+- [x] Pronomes no perfil
+- [x] Bandeiras (país ou LGBT, até 3) no perfil
+- [x] Tirar a aparência infantil do site
+- [x] Fórum parecido com o Reddit

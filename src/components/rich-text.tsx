@@ -1,5 +1,5 @@
 import { Bold, Eraser, Italic, Palette } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { colorHex, colorKey, parseRich, type Run, TEXT_COLORS, toHex, toMarkup } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 
@@ -56,11 +56,32 @@ function readEditor(root: HTMLElement): Run[] {
 export function RichEditor({
   onChange,
   placeholder,
+  initial,
 }: {
   onChange: (markup: string) => void;
   placeholder: string;
+  /** Formatted text to start with (a saved draft). */
+  initial?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+
+  // Rebuild the saved formatting with DOM nodes (never as HTML).
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !initial) return;
+    el.replaceChildren(
+      ...parseRich(initial).map((r) => {
+        const span = document.createElement("span");
+        span.textContent = r.text;
+        if (r.bold) span.style.fontWeight = "bold";
+        if (r.italic) span.style.fontStyle = "italic";
+        const hex = colorHex(r.color);
+        if (hex) span.style.color = hex;
+        return span;
+      }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const emit = () => {
     const el = ref.current;
@@ -94,8 +115,8 @@ export function RichEditor({
   const tool = "flex size-8 items-center justify-center rounded-full hover:bg-muted";
 
   return (
-    <div className="rounded-sm border-2 border-input bg-background focus-within:border-primary">
-      <div className="flex flex-wrap items-center gap-1 border-b-2 border-dashed border-border px-2 py-1.5">
+    <div className="rounded-sm border border-input bg-background focus-within:border-primary">
+      <div className="flex flex-wrap items-center gap-1 border-b border-border px-2 py-1.5">
         <button type="button" className={tool} aria-label="Negrito" title="Negrito" onMouseDown={keep} onClick={() => run("bold")}>
           <Bold className="size-4" />
         </button>
@@ -111,7 +132,7 @@ export function RichEditor({
             title={c.label}
             onMouseDown={keep}
             onClick={() => run("foreColor", c.hex)}
-            className="size-6 rounded-full border-2 border-card shadow-sm ring-1 ring-border transition-transform hover:scale-110"
+            className="size-6 rounded-full border border-card shadow-sm ring-1 ring-border transition-transform hover:scale-110"
             style={{ backgroundColor: c.hex }}
           />
         ))}

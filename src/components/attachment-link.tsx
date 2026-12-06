@@ -8,13 +8,13 @@ export function AttachmentLink({ path, name }: { path: string; name: string }) {
   return (
     <div className="space-y-2">
       {video && url && (
-        <video src={url} controls preload="metadata" className="max-h-80 w-full rounded-sm border-2 border-border bg-muted" />
+        <video src={url} controls preload="metadata" className="max-h-80 w-full rounded-sm border border-border bg-muted" />
       )}
     <a
       href={url ?? undefined}
       target="_blank"
       rel="noreferrer"
-      className="flex w-fit max-w-full items-center gap-2 rounded-full border-2 border-border bg-background px-3 py-1 text-sm font-bold hover:border-primary"
+      className="flex w-fit max-w-full items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-sm font-bold hover:border-primary"
     >
       <Paperclip className="size-4 shrink-0" />
       <span className="truncate">{name || "Arquivo anexado"}</span>

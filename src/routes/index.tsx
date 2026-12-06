@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Hammer, MessagesSquare, PawPrint, Pickaxe, ShieldCheck } from "lucide-react";
-import mascote from "@/assets/smiaup-mascote.webp";
+import logo from "@/assets/smiaup-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -55,16 +55,16 @@ function Index() {
           </div>
         </div>
         <img
-          src={mascote}
-          alt="Mascote do SmiauP: um gatinho minerador sentado em um bloco de grama"
-          width={720}
-          height={720}
-          className="mx-auto w-full max-w-sm rounded-[2.5rem] border-2 border-border shadow-block"
+          src={logo.url}
+          alt="Ícone do SmiauP: gatinha preta com capacete de mineração"
+          width={256}
+          height={256}
+          className="mx-auto size-56 rounded-2xl border border-border object-cover shadow-block sm:size-64"
         />
       </div>
       <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {features.map((f) => (
-          <li key={f.title} className="rounded-sm border-2 border-border bg-card p-4 shadow-block">
+          <li key={f.title} className="rounded-sm border border-border bg-card p-4 shadow-block">
             <span className="icon-blob">
               <f.icon className="size-5" />
             </span>

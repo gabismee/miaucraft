@@ -58,7 +58,7 @@ export function NotificationBell({ userId }: { userId: string }) {
       <PopoverTrigger asChild>
         <button
           aria-label={unread > 0 ? `Notificações: ${unread} novas` : "Notificações"}
-          className="relative flex size-10 items-center justify-center rounded-full border-2 border-border bg-background hover:border-primary"
+          className="relative flex size-10 items-center justify-center rounded-full border border-border bg-background hover:border-primary"
         >
           <Bell className="size-5" />
           {unread > 0 && (

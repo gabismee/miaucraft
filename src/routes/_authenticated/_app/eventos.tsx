@@ -84,7 +84,7 @@ function Events() {
   const card = (e: NonNullable<typeof events.data>[number], done: boolean) => {
     const date = new Date(e.starts_at);
     return (
-      <li key={e.id} className={cn("flex gap-4 rounded-sm border-2 border-border bg-card p-4 shadow-block", done && "opacity-70")}>
+      <li key={e.id} className={cn("flex gap-4 rounded-sm border border-border bg-card p-4 shadow-block", done && "opacity-70")}>
         <div className="flex h-fit w-16 shrink-0 flex-col items-center rounded-sm bg-accent py-2 text-accent-foreground">
           <span className="font-display text-3xl font-bold leading-none">{format(date, "d")}</span>
           <span className="text-xs font-bold uppercase">{format(date, "MMM", { locale: ptBR })}</span>
@@ -128,7 +128,7 @@ function Events() {
 
       {admin && open && (
         <form
-          className="space-y-3 rounded-sm border-2 border-border bg-card p-4 shadow-block"
+          className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block"
           onSubmit={(e) => {
             e.preventDefault();
             create.mutate();
@@ -147,7 +147,7 @@ function Events() {
             maxLength={2000}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex cursor-pointer items-center gap-2 rounded-full border-2 border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
+            <label className="flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
               <ImagePlus className="size-4" /> Imagem
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             </label>
@@ -168,7 +168,7 @@ function Events() {
 
       {events.isLoading && <p className="text-muted-foreground">Carregando…</p>}
       {events.data && upcoming.length === 0 && (
-        <p className="rounded-sm border-2 border-dashed border-border bg-card/60 p-8 text-center text-muted-foreground">
+        <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
           Nenhum evento marcado por enquanto.
         </p>
       )}

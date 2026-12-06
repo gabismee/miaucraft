@@ -77,7 +77,7 @@ function News() {
       <h1 className="title-marker text-3xl font-bold">Avisos e atualizações</h1>
       {staff && (
         <form
-          className="space-y-2 rounded-sm border-2 border-border bg-card p-4 shadow-block"
+          className="space-y-2 rounded-sm border border-border bg-card p-4 shadow-block"
           onSubmit={(e) => {
             e.preventDefault();
             create.mutate();
@@ -101,12 +101,12 @@ function News() {
       )}
       {list.isLoading && <p className="text-muted-foreground">Carregando…</p>}
       {list.data?.length === 0 && (
-        <p className="rounded-sm border-2 border-dashed border-border bg-card/60 p-8 text-center text-muted-foreground">
+        <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
           Nenhum aviso por enquanto.
         </p>
       )}
       {list.data?.map((a) => (
-        <article key={a.id} className="space-y-3 rounded-sm border-2 border-border bg-card p-4 shadow-block">
+        <article key={a.id} className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block">
           <div className="flex items-start justify-between gap-2">
             <AuthorLine author={a.author} at={a.created_at} />
             <div className="flex items-center gap-2">

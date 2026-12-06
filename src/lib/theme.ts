@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 
 /** Visual themes of the site; the colors of each live in src/styles.css. */
 export const THEMES = [
-  { id: "rosa", label: "Algodão-doce", hint: "Rosa e menta (o original)" },
-  { id: "menta", label: "Menta", hint: "Verdinho fresco" },
-  { id: "lavanda", label: "Lavanda", hint: "Lilás e azul" },
+  { id: "rosa", label: "Violeta", hint: "Claro com destaque violeta (o padrão)" },
+  { id: "menta", label: "Floresta", hint: "Claro com destaque verde" },
+  { id: "lavanda", label: "Rubi", hint: "Claro com destaque vermelho-rosado" },
   { id: "noite", label: "Noite", hint: "Escuro, para descansar os olhos" },
 ] as const;
 

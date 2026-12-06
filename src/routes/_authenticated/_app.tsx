@@ -113,7 +113,7 @@ function AppShell() {
     const Icon = me.profile?.status === "pending" || !me.profile ? Hourglass : ShieldAlert;
     return (
       <main className="bg-blocks flex min-h-screen items-center justify-center px-4">
-        <div className="w-full max-w-md rounded-sm border-2 border-border bg-card p-8 text-center shadow-block">
+        <div className="w-full max-w-md rounded-sm border border-border bg-card p-8 text-center shadow-block">
           <Icon className="mx-auto size-10 text-gold" />
           <h1 className="mt-4 text-2xl font-semibold">{info.title}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{info.text}</p>
@@ -156,15 +156,15 @@ function AppShell() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b-2 border-border bg-card/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5">
           <Link to="/feed" className="flex shrink-0 items-center gap-2 font-display text-2xl font-bold text-primary">
-            <img src={logo.url} alt="" className="size-10 rounded-full border-2 border-border object-cover" />
+            <img src={logo.url} alt="" className="size-10 rounded-full border border-border object-cover" />
             SmiauP
           </Link>
           <div className="ml-auto flex items-center gap-2">
             {admin && (
-              <Link to={admin.to} className={cn(pill, "border-2 border-border")} activeProps={activePill}>
+              <Link to={admin.to} className={cn(pill, "border border-border")} activeProps={activePill}>
                 <admin.icon className="size-4" />
                 <span className="hidden sm:inline">{admin.label}</span>
                 {badge(admin)}
@@ -174,7 +174,7 @@ function AppShell() {
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label="Menu da conta"
-                className="flex items-center gap-2 rounded-full border-2 border-border bg-background py-1 pr-2 pl-1 hover:border-primary"
+                className="flex items-center gap-2 rounded-full border border-border bg-background py-1 pr-2 pl-1 hover:border-primary"
               >
                 <UserAvatar name={name} path={me.profile?.avatar_url ?? null} className="size-8 rounded-full" />
                 <span className="hidden max-w-40 items-center gap-1 truncate text-sm font-bold sm:flex">
@@ -203,7 +203,7 @@ function AppShell() {
         </div>
         <nav
           aria-label="Menu principal"
-          className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto border-t-2 border-dashed border-border px-3 py-2"
+          className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto border-t border-border px-3 py-2"
         >
           {links.map((l) => (
             <Link key={l.to} to={l.to} className={pill} activeProps={activePill}>

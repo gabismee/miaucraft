@@ -129,7 +129,7 @@ function Members({ myId }: { myId: string }) {
       )}
       {members.isLoading && <li className="text-muted-foreground">Carregando…</li>}
       {sorted.map((m) => (
-        <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-sm border-2 border-border bg-card p-3">
+        <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card p-3">
           <UserAvatar name={m.display_name} path={m.avatar_url} />
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold">
@@ -272,7 +272,7 @@ function Announcements({ myId }: { myId: string }) {
       <ul className="space-y-2">
         {list.data?.length === 0 && <li className="text-muted-foreground">Nenhum aviso ainda.</li>}
         {list.data?.map((a) => (
-          <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-sm border-2 border-border bg-card p-3">
+          <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card p-3">
             <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">
               {a.content}
               <span className="block text-xs text-muted-foreground">
@@ -327,7 +327,7 @@ function Reports() {
     <ul className="space-y-2">
       {reports.data?.length === 0 && <li className="text-muted-foreground">Nenhuma denúncia.</li>}
       {reports.data?.map((r) => (
-        <li key={r.id} className="space-y-2 rounded-sm border-2 border-border bg-card p-3">
+        <li key={r.id} className="space-y-2 rounded-sm border border-border bg-card p-3">
           <p className="text-xs text-muted-foreground">
             <span className={r.status === "pendente" ? "font-semibold text-gold" : ""}>
               {r.status === "pendente" ? "Pendente" : "Resolvida"}
@@ -418,7 +418,7 @@ function TicketRow({
   const [status, setStatus] = useState(ticket.status);
   const [response, setResponse] = useState(ticket.staff_response);
   return (
-    <li className="space-y-2 rounded-sm border-2 border-border bg-card p-3">
+    <li className="space-y-2 rounded-sm border border-border bg-card p-3">
       <p className="text-xs text-muted-foreground">
         <span className="font-semibold text-secondary-foreground">{ticketLabel(ticket.kind)}</span> ·{" "}
         {ticket.author?.display_name ?? "Jogador"} · {timeAgo(ticket.created_at)}

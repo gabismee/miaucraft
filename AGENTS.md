@@ -47,3 +47,7 @@ use the editor.
 - Role display goes through `src/components/role-badge.tsx` (`RoleBadge`, `AdminCrown`). Why: one place decides how each role looks.
 - A member's profile colours are applied as token overrides on the profile wrapper (`accentStyle` in `src/lib/profile-colors.ts`) and the page background on `document.body` while the profile is open. Why: components stay on semantic tokens and other pages keep the site theme.
 - Who may write on a profile wall is decided by the `can_write_wall` database function (used by the insert policy); `canWriteOnWall` in `src/lib/permissions.ts` only hides the form. Why: the browser is untrusted.
+- Profile flags are stored as ids (`BR`, `pride:trans`) and drawn by `Flag` in `src/components/profile-flags.tsx` (country picture or CSS stripes), never as emoji. Why: flag emoji do not render on every device and most pride flags have none.
+- The profile song comes from the public iTunes catalogue, called from the browser in `src/lib/music.ts`; the profile row stores the track id plus a preview address the database restricts to Apple hosts. Why: no key to manage, and visitors' browsers never load audio from arbitrary sites.
+- Post drafts live in their own owner-only table (`post_drafts`), not as hidden `posts` rows. Why: feeds, likes and notification triggers never have to filter drafts out.
+- Forum scores are computed in the browser from the vote rows embedded in each topic/reply query; ordering rules live in `src/lib/forum.ts`. Why: the community is small and it avoids counters that can drift.

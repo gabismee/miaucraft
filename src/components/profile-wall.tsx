@@ -203,7 +203,7 @@ export function ProfileWall({
   return (
     <div className="space-y-4">
       {mine && (
-        <div className="space-y-2 rounded-sm border-2 border-border bg-card p-4">
+        <div className="space-y-2 rounded-sm border border-border bg-card p-4">
           <p className="text-sm font-bold">Quem pode escrever no seu mural?</p>
           <div className="flex flex-wrap gap-2">
             {PERMISSIONS.map((p) => (
@@ -229,7 +229,7 @@ export function ProfileWall({
 
       {canWrite ? (
         <form
-          className="space-y-2 rounded-sm border-2 border-border bg-card p-4 shadow-block"
+          className="space-y-2 rounded-sm border border-border bg-card p-4 shadow-block"
           onSubmit={(e) => {
             e.preventDefault();
             add.mutate({ content: text, reply_to: null });
@@ -253,7 +253,7 @@ export function ProfileWall({
           </div>
         </form>
       ) : (
-        <p className="flex items-center gap-2 rounded-sm border-2 border-border bg-card p-4 text-sm text-muted-foreground">
+        <p className="flex items-center gap-2 rounded-sm border border-border bg-card p-4 text-sm text-muted-foreground">
           <Lock className="size-4 shrink-0" />
           {permission === "followers"
             ? "Só seguidores podem escrever neste mural."
@@ -262,7 +262,7 @@ export function ProfileWall({
       )}
 
       {notes.data && threads.length === 0 && (
-        <p className="rounded-sm border-2 border-dashed border-border bg-card p-8 text-center text-muted-foreground">
+        <p className="rounded-sm border border-border bg-card p-8 text-center text-muted-foreground">
           {mine ? "Ninguém deixou recado no seu mural ainda." : "Nenhum recado ainda."}
         </p>
       )}
@@ -270,7 +270,7 @@ export function ProfileWall({
       {threads.map((n) => {
         const replies = repliesOf(n.id);
         return (
-          <article key={n.id} className="space-y-3 rounded-sm border-2 border-border bg-card p-4">
+          <article key={n.id} className="space-y-3 rounded-sm border border-border bg-card p-4">
             {body(n, false)}
             {(replies.length > 0 || replyTo === n.id) && (
               <div className="space-y-3 border-l-4 border-primary/40 pl-4">

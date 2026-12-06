@@ -92,7 +92,7 @@ function Communities() {
       </div>
       {open && (
         <form
-          className="space-y-3 rounded-sm border-2 border-border bg-card p-4 shadow-block"
+          className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block"
           onSubmit={(e) => {
             e.preventDefault();
             create.mutate();
@@ -120,7 +120,7 @@ function Communities() {
             rows={4}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex cursor-pointer items-center gap-2 rounded-full border-2 border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
+            <label className="flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
               <ImagePlus className="size-4" /> Imagem da comunidade
               <input
                 type="file"
@@ -148,7 +148,7 @@ function Communities() {
           const n = unread[c.id] ?? 0;
           const isMember = joined.includes(c.id);
           return (
-            <li key={c.id} className="relative flex flex-col rounded-sm border-2 border-border bg-card shadow-block hover:border-primary">
+            <li key={c.id} className="relative flex flex-col rounded-sm border border-border bg-card shadow-block hover:border-primary">
               <Link to="/comunidades/$communityId" params={{ communityId: c.id }} className="flex flex-1 gap-3 p-4 pr-12">
                 <CommunityImage path={c.image_url} name={c.name} />
                 <div className="min-w-0">
@@ -164,7 +164,7 @@ function Communities() {
                   {c.description && <p className="mt-2 text-sm text-muted-foreground">{c.description}</p>}
                 </div>
               </Link>
-              <div className="flex items-center justify-between gap-2 border-t-2 border-dashed border-border px-4 py-2">
+              <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2">
                 <span className="flex items-center gap-1.5 text-sm font-bold text-muted-foreground">
                   <Users className="size-4" /> {membersLabel(c.community_members[0]?.count ?? 0)}
                 </span>

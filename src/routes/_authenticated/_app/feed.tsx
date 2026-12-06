@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { BarChart3, ImagePlus, Plus, X } from "lucide-react";
+import { BarChart3, FileText, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PostList } from "@/components/post-list";
 import { RichEditor } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { timeAgo } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
@@ -28,6 +29,69 @@ function Feed() {
   const [file, setFile] = useState<File | null>(null);
   const [poll, setPoll] = useState<string[] | null>(null);
   const [tab, setTab] = useState<"all" | "following">("all");
+  // A draft being continued: its id, its saved image and the text the editor starts with.
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [draftImage, setDraftImage] = useState<string | null>(null);
+  const [initial, setInitial] = useState("");
+  const [showDrafts, setShowDrafts] = useState(false);
+
+  const drafts = useQuery({
+    queryKey: ["drafts", me?.id],
+    enabled: !!me,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("post_drafts")
+        .select("id, content, image_url, poll_options, updated_at")
+        .eq("author_id", me!.id)
+        .order("updated_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const reset = () => {
+    setText("");
+    setInitial("");
+    setEditorKey((k) => k + 1);
+    setFile(null);
+    setPoll(null);
+    setDraftId(null);
+    setDraftImage(null);
+  };
+
+  const saveDraft = useMutation({
+    mutationFn: async () => {
+      if (!me) return;
+      const typed = plainText(text).trim();
+      const options = poll ? poll.map((o) => o.trim()).filter(Boolean) : [];
+      if (!typed && !file && !draftImage && options.length === 0) throw new Error("Escreva algo antes de guardar o rascunho.");
+      const image_url = file ? await uploadImage(me.id, file) : draftImage;
+      const row = { content: typed ? text : "", image_url, poll_options: options, updated_at: new Date().toISOString() };
+      const { error } = draftId
+        ? await supabase.from("post_drafts").update(row).eq("id", draftId)
+        : await supabase.from("post_drafts").insert({ ...row, author_id: me.id });
+      if (error) throw new Error("Não foi possível guardar o rascunho.");
+    },
+    onSuccess: () => {
+      reset();
+      toast.success("Rascunho guardado. Só você vê.");
+      qc.invalidateQueries({ queryKey: ["drafts"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const removeDraft = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("post_drafts").delete().eq("id", id);
+      if (error) throw new Error("Não foi possível apagar o rascunho.");
+    },
+    onSuccess: (_d, id) => {
+      if (id === draftId) reset();
+      qc.invalidateQueries({ queryKey: ["drafts"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
 
   const following = useQuery({
     queryKey: ["following-ids", me?.id],
@@ -46,9 +110,9 @@ function Feed() {
       const options = poll ? poll.map((o) => o.trim()).filter(Boolean) : [];
       if (poll && options.length < 2) throw new Error("A enquete precisa de pelo menos 2 opções.");
       if (poll && !typed) throw new Error("Escreva a pergunta da enquete.");
-      if (!typed && !file) throw new Error("Escreva algo ou escolha uma imagem.");
+      if (!typed && !file && !draftImage) throw new Error("Escreva algo ou escolha uma imagem.");
       if (typed.length > POST_MAX_CHARS) throw new Error(`O texto pode ter no máximo ${POST_MAX_CHARS} letras.`);
-      const image_url = file ? await uploadImage(me.id, file) : null;
+      const image_url = file ? await uploadImage(me.id, file) : draftImage;
       const { data, error } = await supabase
         .from("posts")
         .insert({ author_id: me.id, content: typed ? text : "", image_url })
@@ -64,19 +128,19 @@ function Feed() {
           throw res.error;
         }
       }
+      // A published draft is no longer a draft.
+      if (draftId) await supabase.from("post_drafts").delete().eq("id", draftId);
     },
     onSuccess: () => {
-      setText("");
-      setEditorKey((k) => k + 1);
-      setFile(null);
-      setPoll(null);
+      reset();
       qc.invalidateQueries({ queryKey: ["posts"] });
+      qc.invalidateQueries({ queryKey: ["drafts"] });
     },
     onError: (e) => toast.error(e.message),
   });
 
   const letters = plainText(text).trim().length;
-  const chip = "flex cursor-pointer items-center gap-2 rounded-full border-2 border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted";
+  const chip = "flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted";
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
@@ -86,10 +150,19 @@ function Feed() {
           e.preventDefault();
           create.mutate();
         }}
-        className="space-y-3 rounded-sm border-2 border-border bg-card p-4 shadow-block"
+        className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block"
       >
+        {draftId && (
+          <p className="flex items-center justify-between gap-2 rounded-md bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground">
+            Continuando um rascunho
+            <button type="button" className="underline" onClick={reset}>
+              Começar do zero
+            </button>
+          </p>
+        )}
         <RichEditor
           key={editorKey}
+          initial={initial}
           onChange={setText}
           placeholder={poll ? "Qual é a pergunta da enquete?" : "O que você construiu hoje?"}
         />
@@ -158,11 +231,83 @@ function Feed() {
               </button>
             </span>
           )}
-          <Button type="submit" className="ml-auto" disabled={create.isPending || letters > POST_MAX_CHARS}>
+          {!file && draftImage && (
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              Imagem do rascunho
+              <button type="button" onClick={() => setDraftImage(null)} aria-label="Remover imagem do rascunho">
+                <X className="size-3" />
+              </button>
+            </span>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            className="ml-auto"
+            disabled={saveDraft.isPending || create.isPending}
+            onClick={() => saveDraft.mutate()}
+          >
+            {saveDraft.isPending ? "Guardando…" : "Guardar rascunho"}
+          </Button>
+          <Button type="submit" disabled={create.isPending || saveDraft.isPending || letters > POST_MAX_CHARS}>
             {create.isPending ? "Publicando…" : "Publicar"}
           </Button>
         </div>
       </form>
+      {!!drafts.data?.length && (
+        <section className="rounded-sm border border-border bg-card">
+          <button
+            type="button"
+            aria-expanded={showDrafts}
+            onClick={() => setShowDrafts((v) => !v)}
+            className="flex w-full items-center gap-2 px-4 py-3 text-sm font-bold"
+          >
+            <FileText className="size-4 text-primary" /> Rascunhos ({drafts.data.length})
+            <span className="ml-auto text-xs font-semibold text-muted-foreground">{showDrafts ? "Esconder" : "Mostrar"}</span>
+          </button>
+          {showDrafts && (
+            <ul className="divide-y divide-border border-t border-border">
+              {drafts.data.map((d) => (
+                <li key={d.id} className="flex items-center gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm">{plainText(d.content).trim() || "(sem texto)"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {timeAgo(d.updated_at)}
+                      {d.image_url ? " · com imagem" : ""}
+                      {d.poll_options.length > 0 ? " · com enquete" : ""}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setDraftId(d.id);
+                      setDraftImage(d.image_url);
+                      setFile(null);
+                      setPoll(d.poll_options.length > 0 ? [...d.poll_options, ...(d.poll_options.length < 2 ? [""] : [])] : null);
+                      setText(d.content);
+                      setInitial(d.content);
+                      setEditorKey((k) => k + 1);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    Continuar
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label="Apagar rascunho"
+                    onClick={() => removeDraft.mutate(d.id)}
+                  >
+                    <Trash2 />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <div className="flex gap-2">
         {(
           [

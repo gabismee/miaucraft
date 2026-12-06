@@ -117,7 +117,7 @@ function Market() {
 
       {open && (
         <form
-          className="space-y-3 rounded-sm border-2 border-border bg-card p-4 shadow-block"
+          className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block"
           onSubmit={(e) => {
             e.preventDefault();
             create.mutate();
@@ -140,7 +140,7 @@ function Market() {
             maxLength={1000}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex cursor-pointer items-center gap-2 rounded-full border-2 border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
+            <label className="flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
               <ImagePlus className="size-4" /> Imagem
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             </label>
@@ -172,7 +172,7 @@ function Market() {
 
       {list.isLoading && <p className="text-muted-foreground">Carregando…</p>}
       {list.data && shown.length === 0 && (
-        <p className="rounded-sm border-2 border-dashed border-border bg-card/60 p-8 text-center text-muted-foreground">
+        <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
           Nenhum anúncio por aqui ainda.
         </p>
       )}
@@ -182,7 +182,7 @@ function Market() {
           return (
             <li
               key={l.id}
-              className={cn("flex flex-col gap-3 rounded-sm border-2 border-border bg-card p-4 shadow-block", l.closed && "opacity-70")}
+              className={cn("flex flex-col gap-3 rounded-sm border border-border bg-card p-4 shadow-block", l.closed && "opacity-70")}
             >
               <div className="flex items-start justify-between gap-2">
                 <AuthorLine author={l.author} at={l.created_at} />

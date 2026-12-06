@@ -46,7 +46,7 @@ export function AnnouncementBanner() {
         <div
           key={a.id}
           role="status"
-          className="flex items-start gap-3 rounded-sm border-2 border-gold bg-card p-4 shadow-block"
+          className="flex items-start gap-3 rounded-sm border border-gold bg-card p-4 shadow-block"
         >
           <span className="icon-blob">
             <Megaphone className="size-5" />

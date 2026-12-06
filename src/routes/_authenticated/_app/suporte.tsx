@@ -72,7 +72,7 @@ function Support() {
     <div className="mx-auto max-w-2xl space-y-5">
       <h1 className="title-marker text-3xl font-bold">Suporte</h1>
       <form
-        className="space-y-3 rounded-sm border-2 border-border bg-card p-4 shadow-block"
+        className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block"
         onSubmit={(e) => {
           e.preventDefault();
           create.mutate();
@@ -94,7 +94,7 @@ function Support() {
           maxLength={4000}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex cursor-pointer items-center gap-2 rounded-full border-2 border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
+          <label className="flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
             <Paperclip className="size-4" /> Anexar arquivo
             <input
               type="file"
@@ -124,7 +124,7 @@ function Support() {
       <h2 className="text-xl font-semibold">Meus pedidos</h2>
       {tickets.data?.length === 0 && <p className="text-sm text-muted-foreground">Você ainda não enviou pedidos.</p>}
       {tickets.data?.map((t) => (
-        <article key={t.id} className="space-y-2 rounded-sm border-2 border-border bg-card p-4">
+        <article key={t.id} className="space-y-2 rounded-sm border border-border bg-card p-4">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-sm bg-secondary px-2 py-0.5 font-semibold text-secondary-foreground">
               {ticketLabel(t.kind)}

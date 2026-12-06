@@ -36,7 +36,7 @@ function Settings() {
     <div className="mx-auto max-w-2xl space-y-6">
       <h1 className="title-marker text-3xl font-bold">Configurações</h1>
 
-      <section className="space-y-4 rounded-sm border-2 border-border bg-card p-5 shadow-block">
+      <section className="space-y-4 rounded-sm border border-border bg-card p-5 shadow-block">
         <div>
           <h2 className="text-xl font-semibold">Tema do site</h2>
           <p className="text-sm text-muted-foreground">A escolha vale para este aparelho.</p>
@@ -51,7 +51,7 @@ function Settings() {
                 aria-pressed={active}
                 onClick={() => setTheme(t.id)}
                 className={cn(
-                  "overflow-hidden rounded-sm border-2 text-left transition-transform active:scale-95",
+                  "overflow-hidden rounded-sm border text-left transition-transform active:scale-95",
                   active ? "border-primary ring-2 ring-ring" : "border-border hover:border-primary",
                 )}
               >
@@ -60,7 +60,7 @@ function Settings() {
                   <span className="size-8 rounded-full bg-primary" />
                   <span className="size-8 rounded-full bg-secondary" />
                   <span className="size-8 rounded-full bg-accent" />
-                  <span className="ml-auto h-8 w-16 rounded-full border-2 border-border bg-card" />
+                  <span className="ml-auto h-8 w-16 rounded-full border border-border bg-card" />
                 </div>
                 <div className="flex items-center justify-between gap-2 p-3">
                   <span>
@@ -75,12 +75,12 @@ function Settings() {
         </div>
       </section>
 
-      <section className="space-y-4 rounded-sm border-2 border-border bg-card p-5 shadow-block">
+      <section className="space-y-4 rounded-sm border border-border bg-card p-5 shadow-block">
         <div>
           <h2 className="text-xl font-semibold">Notificações</h2>
           <p className="text-sm text-muted-foreground">Escolha o que você quer receber.</p>
         </div>
-        <ul className="divide-y-2 divide-dashed divide-border">
+        <ul className="divide-y divide-dashed divide-border">
           {NOTIFICATION_KINDS.map((k) => (
             <li key={k.id} className="flex items-center justify-between gap-4 py-3">
               <label htmlFor={`notif-${k.id}`} className="min-w-0 cursor-pointer">
@@ -98,9 +98,9 @@ function Settings() {
         </ul>
       </section>
 
-      <section className="space-y-3 rounded-sm border-2 border-border bg-card p-5 shadow-block">
+      <section className="space-y-3 rounded-sm border border-border bg-card p-5 shadow-block">
         <h2 className="text-xl font-semibold">Conta</h2>
-        <Link to="/perfil" className="flex w-fit items-center gap-2 rounded-full border-2 border-input px-4 py-2 text-sm font-bold hover:bg-muted">
+        <Link to="/perfil" className="flex w-fit items-center gap-2 rounded-full border border-input px-4 py-2 text-sm font-bold hover:bg-muted">
           <UserRound className="size-4" /> Editar foto, capa, nome e bio
         </Link>
       </section>

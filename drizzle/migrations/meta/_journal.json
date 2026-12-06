@@ -64,6 +64,13 @@
       "when": 1796520282028,
       "tag": "0008_wall_replies_permissions_profile_colors",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796520813329,
+      "tag": "0009_profile_extras_drafts_forum_votes",
+      "breakpoints": true
     }
   ]
 }

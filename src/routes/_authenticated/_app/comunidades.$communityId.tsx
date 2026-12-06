@@ -449,8 +449,8 @@ function Chat() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-sm border-2 border-border bg-card shadow-block">
-      <div className="flex items-center gap-3 border-b-2 border-border p-3">
+    <div className="flex h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-sm border border-border bg-card shadow-block">
+      <div className="flex items-center gap-3 border-b border-border p-3">
         <Link to="/comunidades" aria-label="Voltar às comunidades" className="text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-5" />
         </Link>
@@ -493,7 +493,7 @@ function Chat() {
 
       {searchOpen && (
         <form
-          className="flex gap-2 border-b-2 border-border bg-muted/60 p-3"
+          className="flex gap-2 border-b border-border bg-muted/60 p-3"
           onSubmit={(e) => {
             e.preventDefault();
             setSearchFor(searchText.trim());
@@ -528,7 +528,7 @@ function Chat() {
       )}
 
       {rulesOpen && (
-        <div className="space-y-2 border-b-2 border-border bg-secondary/50 p-3 text-sm">
+        <div className="space-y-2 border-b border-border bg-secondary/50 p-3 text-sm">
           {rulesDraft !== null ? (
             <>
               <Textarea
@@ -564,7 +564,7 @@ function Chat() {
       )}
 
       {(pinned.data?.length ?? 0) > 0 && (
-        <ul className="max-h-32 space-y-1 overflow-y-auto border-b-2 border-border bg-accent/60 p-2 text-sm">
+        <ul className="max-h-32 space-y-1 overflow-y-auto border-b border-border bg-accent/60 p-2 text-sm">
           {pinned.data?.map((p) => (
             <li key={p.id} className="flex items-start gap-2">
               <Pin className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -722,7 +722,7 @@ function Chat() {
                               disabled={react.isPending}
                               onClick={() => react.mutate({ message: m, emoji })}
                               className={cn(
-                                "flex items-center gap-1 rounded-full border-2 px-2 py-0.5 text-xs font-bold",
+                                "flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold",
                                 reacted ? "border-primary bg-accent" : "border-border bg-background hover:border-primary",
                               )}
                             >
@@ -835,7 +835,7 @@ function Chat() {
           {suggestions.length > 0 && (
             <ul
               aria-label="Marcar membro"
-              className="absolute bottom-full left-3 z-10 mb-1 w-64 max-w-[calc(100%-1.5rem)] overflow-hidden rounded-sm border-2 border-border bg-popover shadow-block"
+              className="absolute bottom-full left-3 z-10 mb-1 w-64 max-w-[calc(100%-1.5rem)] overflow-hidden rounded-sm border border-border bg-popover shadow-block"
             >
               {suggestions.map((p) => (
                 <li key={p.id}>
@@ -902,7 +902,7 @@ function Chat() {
           >
             <label
               aria-label="Enviar imagem"
-              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-input hover:bg-muted"
+              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-input hover:bg-muted"
             >
               <ImagePlus className="size-4" />
               <input
@@ -921,7 +921,7 @@ function Chat() {
               aria-pressed={!!poll}
               onClick={() => setPoll(poll ? null : ["", ""])}
               className={cn(
-                "flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-input hover:bg-muted",
+                "flex size-9 shrink-0 items-center justify-center rounded-full border border-input hover:bg-muted",
                 poll && "border-primary bg-accent text-accent-foreground",
               )}
             >

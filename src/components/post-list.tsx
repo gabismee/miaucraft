@@ -83,7 +83,7 @@ export function PostList({ authorId, authorIds, postId, emptyText }: Filter & { 
       {posts.isLoading && <p className="text-muted-foreground">Carregando…</p>}
       {posts.isError && <p className="text-destructive">Não foi possível carregar as publicações.</p>}
       {posts.data?.rows.length === 0 && (
-        <p className="rounded-sm border-2 border-dashed border-border bg-card/60 p-8 text-center text-muted-foreground">
+        <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
           {emptyText}
         </p>
       )}
@@ -153,7 +153,7 @@ function PostCard({
   });
 
   return (
-    <article className="space-y-3 rounded-sm border-2 border-border bg-card p-4 shadow-block">
+    <article className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block">
       {repostedBy && (
         <p className="flex items-center gap-1.5 text-xs font-bold text-secondary-foreground">
           <Repeat2 className="size-4" />
@@ -185,7 +185,7 @@ function PostCard({
       {p.content && <RichText value={p.content} />}
       {p.image_url && <StoredImage path={p.image_url} alt="Imagem da publicação" />}
       {p.poll_options.length > 0 && <Poll postId={p.id} options={p.poll_options} />}
-      <div className="border-t-2 border-dashed border-border pt-2">
+      <div className="border-t border-border pt-2">
         <Comments
           postId={p.id}
           count={p.post_comments[0]?.count ?? 0}
