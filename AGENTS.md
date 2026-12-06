@@ -59,3 +59,5 @@ use the editor.
 - Quizzes and wikis have no list routes: created, listed and filtered in `/feed` (`?tipo=`), merged among posts via `PostList`'s `extras`; their likes, saves, reposts and comments are the `content_*` tables. Why: one place to publish and browse.
 - Announcements and events share `/avisos`; writing either is admin-only in the database. Why: members only read, like and attend.
 - Silenced communities are `community_reads.muted`; `unread_counts` skips them. Why: private per member.
+- The administration log (`admin_log`) is written only by database triggers and `SECURITY DEFINER` functions (plus the service-role insert in `removeMember`); the browser can only read it as staff, and `src/lib/admin-log.ts` turns action codes into text. Why: staff must not be able to forge or erase their own trail.
+- Gallery pictures are their own tables (`gallery_images`, `gallery_likes`, `gallery_comments`), not `posts` rows. Why: gallery items only take likes and comments and must not appear in feeds, reposts or saves.

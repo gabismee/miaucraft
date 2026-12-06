@@ -2,7 +2,7 @@ import { BarChart3, BookOpen, Gamepad2, PenLine } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const CONTENT_TYPES = {
-  post: { label: "Publicação", icon: PenLine, color: "bg-accent text-accent-foreground" },
+  post: { label: "Post", icon: PenLine, color: "bg-accent text-accent-foreground" },
   poll: { label: "Enquete", icon: BarChart3, color: "bg-gold/15 text-gold" },
   quiz: { label: "Quiz", icon: Gamepad2, color: "bg-creative/15 text-creative" },
   wiki: { label: "Wiki", icon: BookOpen, color: "bg-survival/15 text-survival" },

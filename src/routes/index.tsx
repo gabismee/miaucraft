@@ -54,7 +54,7 @@ const servers = [
 ];
 
 const features = [
-  { icon: Gamepad2, title: "Publicações e quizzes", text: "Poste suas builds, crie enquetes e dispute o ranking dos quizzes." },
+  { icon: Gamepad2, title: "Posts e quizzes", text: "Poste suas builds, crie enquetes e dispute o ranking dos quizzes." },
   { icon: Users, title: "Comunidades com chat", text: "Um chat para cada assunto: mineração, construção, redstone…" },
   { icon: MessagesSquare, title: "Fórum", text: "Sugestões e dúvidas, com votos e respostas da galera." },
   { icon: CalendarDays, title: "Eventos", text: "Veja o que vai rolar nos servidores e marque presença." },

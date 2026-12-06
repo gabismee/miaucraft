@@ -15,7 +15,7 @@ const MAX = 500;
 const PERMISSIONS: { id: WallPermission; label: string; hint: string; icon: typeof Globe }[] = [
   { id: "public", label: "Todos", hint: "Qualquer membro pode deixar recado.", icon: Globe },
   { id: "followers", label: "Seguidores", hint: "Só quem segue você pode deixar recado.", icon: Users },
-  { id: "private", label: "Ninguém", hint: "Mural fechado: ninguém escreve, só você responde.", icon: Lock },
+  { id: "private", label: "Ninguém", hint: "Recados fechados: ninguém escreve, só você responde.", icon: Lock },
 ];
 
 type Note = {
@@ -74,7 +74,7 @@ export function ProfileWall({
         content: v.content.trim().slice(0, MAX),
         reply_to: v.reply_to,
       });
-      if (error) throw new Error("Não foi possível escrever neste mural.");
+      if (error) throw new Error("Não foi possível deixar o recado.");
     },
     onSuccess: (_d, v) => {
       if (v.reply_to) {
@@ -111,7 +111,7 @@ export function ProfileWall({
     mutationFn: async (value: WallPermission) => {
       if (!me) return;
       const { error } = await supabase.from("profiles").update({ wall_permission: value }).eq("id", me.id);
-      if (error) throw new Error("Não foi possível mudar a permissão do mural.");
+      if (error) throw new Error("Não foi possível mudar a permissão dos recados.");
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["member"] }),
     onError,
@@ -204,7 +204,7 @@ export function ProfileWall({
     <div className="space-y-4">
       {mine && (
         <div className="space-y-2 rounded-sm border border-border bg-card p-4">
-          <p className="text-sm font-bold">Quem pode escrever no seu mural?</p>
+          <p className="text-sm font-bold">Quem pode deixar recados para você?</p>
           <div className="flex flex-wrap gap-2">
             {PERMISSIONS.map((p) => (
               <button
@@ -241,7 +241,7 @@ export function ProfileWall({
             maxLength={MAX}
             rows={2}
             aria-label="Recado"
-            placeholder={mine ? "Escreva algo no seu mural…" : "Deixe um recado…"}
+            placeholder={mine ? "Escreva algo nos seus recados…" : "Deixe um recado…"}
           />
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">
@@ -256,14 +256,14 @@ export function ProfileWall({
         <p className="flex items-center gap-2 rounded-sm border border-border bg-card p-4 text-sm text-muted-foreground">
           <Lock className="size-4 shrink-0" />
           {permission === "followers"
-            ? "Só seguidores podem escrever neste mural."
-            : "Este mural está fechado para recados."}
+            ? "Só seguidores podem deixar recados aqui."
+            : "Este perfil não está recebendo recados."}
         </p>
       )}
 
       {notes.data && threads.length === 0 && (
         <p className="rounded-sm border border-border bg-card p-8 text-center text-muted-foreground">
-          {mine ? "Ninguém deixou recado no seu mural ainda." : "Nenhum recado ainda."}
+          {mine ? "Ninguém deixou recado para você ainda." : "Nenhum recado ainda."}
         </p>
       )}
 

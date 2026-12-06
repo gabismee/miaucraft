@@ -433,7 +433,12 @@ export function MusicPicker({ value, onChange }: { value: ProfileSong | null; on
         </div>
         <p className="text-xs text-muted-foreground">Você vê a música inteira e escolhe até {MUSIC_MAX_LENGTH} segundos dela.</p>
       </div>
-      <p className="text-sm font-bold">Ou busque pelo nome (só 30 s de cada música)</p>
+      <div>
+        <p className="text-sm font-bold">Ou busque pelo nome</p>
+        <p className="text-xs text-muted-foreground">
+          Pela busca só existe uma amostra de 30 s de cada música; você escolhe o trecho dentro dela. Para escolher qualquer parte da música inteira, use o link do YouTube acima.
+        </p>
+      </div>
       <div className="flex gap-2">
         <Input
           value={term}
@@ -457,7 +462,11 @@ export function MusicPicker({ value, onChange }: { value: ProfileSong | null; on
           <li key={s.id}>
             <button
               type="button"
-              onClick={() => onChange({ ...s, start: 0, length: 15 })}
+              onClick={() => {
+                onChange({ ...s, start: 0, length: 15 });
+                setResults(null);
+                toast.success("Música escolhida. Arraste as alças para escolher o trecho.");
+              }}
               className="flex w-full items-center gap-3 rounded-md p-1.5 text-left hover:bg-muted"
             >
               {s.artworkUrl && <img src={s.artworkUrl} alt="" className="size-10 shrink-0 rounded-sm object-cover" />}

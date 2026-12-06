@@ -109,7 +109,7 @@ export function ContentActions({
           toggle.mutate({
             table: "content_saves",
             on: !saved,
-            done: saved ? "Removido dos salvos." : "Salvo. Veja em Publicações → Salvos.",
+            done: saved ? "Removido dos salvos." : "Salvo. Veja em Posts → Salvos.",
           })
         }
         className={cn(pill, saved ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted")}

@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ticketLabel } from "@/lib/support";
 import { removeMember } from "@/lib/admin.functions";
 import { useAdminInbox } from "@/lib/admin-inbox";
+import { logText } from "@/lib/admin-log";
 import { useMe } from "@/lib/me";
 import { canManageMembers, canModerate, ROLE_LABEL, topRole, type Role } from "@/lib/permissions";
 
@@ -59,6 +60,7 @@ function Admin() {
           {admin && <TabsTrigger value="membros">Membros</TabsTrigger>}
           <TabsTrigger value="denuncias">Denúncias</TabsTrigger>
           <TabsTrigger value="suporte">Suporte</TabsTrigger>
+          <TabsTrigger value="log">Log</TabsTrigger>
         </TabsList>
         {admin && (
           <TabsContent value="membros">
@@ -71,8 +73,48 @@ function Admin() {
         <TabsContent value="suporte">
           <Tickets />
         </TabsContent>
+        <TabsContent value="log">
+          <AdminLog />
+        </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+function AdminLog() {
+  const log = useQuery({
+    queryKey: ["admin-log"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("admin_log")
+        .select("id, actor_name, action, target, detail, created_at")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      return data;
+    },
+  });
+  return (
+    <ul className="space-y-2">
+      <li className="pb-1 text-sm text-muted-foreground">As últimas 200 ações da administração, das mais novas para as mais antigas.</li>
+      {log.isLoading && <li className="text-muted-foreground">Carregando…</li>}
+      {log.isError && <li className="text-destructive">Não foi possível carregar o log.</li>}
+      {log.data?.length === 0 && <li className="py-8 text-center text-muted-foreground">Nenhuma ação registrada ainda.</li>}
+      {log.data?.map((entry) => {
+        const { text, quote } = logText(entry);
+        return (
+          <li key={entry.id} className="rounded-sm border border-border bg-card p-3 text-sm">
+            <p>
+              <strong>{entry.actor_name || "Alguém"}</strong> {text}
+            </p>
+            {quote && <p className="mt-1 truncate text-muted-foreground">“{quote}”</p>}
+            <p className="mt-1 text-xs text-muted-foreground" title={new Date(entry.created_at).toLocaleString("pt-BR")}>
+              {new Date(entry.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} · {timeAgo(entry.created_at)}
+            </p>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

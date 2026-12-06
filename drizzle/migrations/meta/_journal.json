@@ -127,6 +127,20 @@
       "when": 1796582650487,
       "tag": "0017_mute_communities",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796583471197,
+      "tag": "0018_gallery_profile_background_admin_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796583535915,
+      "tag": "0019_admin_log_staff_only_deletes",
+      "breakpoints": true
     }
   ]
 }

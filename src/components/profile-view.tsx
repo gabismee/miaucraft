@@ -98,13 +98,17 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
 
   // The owner's background colour paints the whole page while the profile is open.
   const background = member.data?.background_color;
+  const backgroundUrl = useSignedUrl(member.data?.background_image_url);
   useEffect(() => {
-    if (!isHexColor(background)) return;
-    document.body.style.background = background;
+    const color = isHexColor(background) ? background : "";
+    if (!color && !backgroundUrl) return;
+    document.body.style.background = backgroundUrl
+      ? `${color} url("${backgroundUrl}") center / cover fixed no-repeat`.trim()
+      : color;
     return () => {
       document.body.style.background = "";
     };
-  }, [background]);
+  }, [background, backgroundUrl]);
 
   if (member.isLoading) return <p className="text-muted-foreground">Carregando…</p>;
   if (!member.data) return <p className="text-muted-foreground">Membro não encontrado.</p>;
@@ -224,7 +228,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
           )}
 
           <div className="mt-4 grid grid-cols-3 divide-x divide-border overflow-hidden rounded-sm border border-border text-center">
-            {stat(m.posts, m.posts === 1 ? "publicação" : "publicações")}
+            {stat(m.posts, m.posts === 1 ? "post" : "posts")}
             {stat(m.following, "seguindo", () => setListOpen("following"))}
             {stat(m.followers, m.followers === 1 ? "seguidor" : "seguidores", () => setListOpen("followers"))}
           </div>
@@ -241,9 +245,9 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
       <div className="grid grid-cols-3 gap-1 rounded-md border border-border bg-card p-1">
         {(
           [
-            ["posts", "Publicações"],
+            ["posts", "Posts"],
             ["wiki", "Wikis"],
-            ["wall", "Mural"],
+            ["wall", "Recados"],
           ] as const
         ).map(([value, label]) => (
           <Button variant="ghost"

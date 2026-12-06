@@ -8,12 +8,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 const TEXT: Record<string, string> = {
-  like: "curtiu sua publicação",
-  comment: "comentou na sua publicação",
-  repost: "republicou sua publicação",
+  like: "curtiu seu post",
+  comment: "comentou no seu post",
+  repost: "republicou seu post",
   follow: "começou a seguir você",
   mention: "marcou você em um chat",
-  wall: "deixou um recado no seu mural",
+  wall: "deixou um recado no seu perfil",
   wall_reply: "respondeu o seu recado",
   announcement: "publicou um aviso",
 };

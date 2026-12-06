@@ -7,7 +7,7 @@ import type { ServerFilter } from "@/lib/servers";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/avisos")({
-  head: () => ({ meta: [{ title: "Avisos e eventos — MiauCraft" }] }),
+  head: () => ({ meta: [{ title: "Avisos — MiauCraft" }] }),
   component: News,
 });
 
@@ -23,7 +23,10 @@ function News() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <h1 className="title-marker text-3xl font-bold">Avisos e eventos</h1>
+      <div>
+        <h1 className="title-marker text-3xl font-bold">Avisos</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Avisos, eventos e atualizações do servidor</p>
+      </div>
       <div role="group" aria-label="O que mostrar" className="flex flex-wrap gap-2">
         {VIEWS.map(([value, label]) => (
           <button

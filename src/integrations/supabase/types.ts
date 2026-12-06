@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string
+          created_at: string
+          detail: string
+          id: string
+          target: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_name?: string
+          created_at?: string
+          detail?: string
+          id?: string
+          target?: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_name?: string
+          created_at?: string
+          detail?: string
+          id?: string
+          target?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_log_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       announcement_likes: {
         Row: {
           announcement_id: string
@@ -698,6 +737,113 @@ export type Database = {
           {
             foreignKeyName: "forum_topics_author_id_fkey"
             columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gallery_comments: {
+        Row: {
+          author_id: string
+          content: string
+          created_at: string
+          id: string
+          image_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          content: string
+          created_at?: string
+          id?: string
+          image_id: string
+        }
+        Update: {
+          author_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          image_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gallery_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gallery_comments_image_id_fkey"
+            columns: ["image_id"]
+            isOneToOne: false
+            referencedRelation: "gallery_images"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gallery_images: {
+        Row: {
+          author_id: string
+          caption: string
+          created_at: string
+          id: string
+          image_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          caption?: string
+          created_at?: string
+          id?: string
+          image_url: string
+        }
+        Update: {
+          author_id?: string
+          caption?: string
+          created_at?: string
+          id?: string
+          image_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gallery_images_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gallery_likes: {
+        Row: {
+          created_at: string
+          image_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          image_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          image_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gallery_likes_image_id_fkey"
+            columns: ["image_id"]
+            isOneToOne: false
+            referencedRelation: "gallery_images"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gallery_likes_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1392,6 +1538,7 @@ export type Database = {
           accent_color: string | null
           avatar_url: string | null
           background_color: string | null
+          background_image_url: string | null
           bio: string
           cover_url: string | null
           created_at: string
@@ -1419,6 +1566,7 @@ export type Database = {
           accent_color?: string | null
           avatar_url?: string | null
           background_color?: string | null
+          background_image_url?: string | null
           bio?: string
           cover_url?: string | null
           created_at?: string
@@ -1445,6 +1593,7 @@ export type Database = {
           accent_color?: string | null
           avatar_url?: string | null
           background_color?: string | null
+          background_image_url?: string | null
           bio?: string
           cover_url?: string | null
           created_at?: string
@@ -1872,6 +2021,10 @@ export type Database = {
           community_id: string
           unread: number
         }[]
+      }
+      write_admin_log: {
+        Args: { _action: string; _detail: string; _target: string }
+        Returns: undefined
       }
     }
     Enums: {

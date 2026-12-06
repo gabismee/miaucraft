@@ -21,18 +21,18 @@ import { cn } from "@/lib/utils";
 
 const TYPES = ["tudo", "post", "poll", "quiz", "wiki"] as const;
 type FeedType = (typeof TYPES)[number];
-const TYPE_LABEL: Record<FeedType, string> = { tudo: "Tudo", post: "Publicações", poll: "Enquetes", quiz: "Quizzes", wiki: "Wikis" };
+const TYPE_LABEL: Record<FeedType, string> = { tudo: "Tudo", post: "Posts", poll: "Enquetes", quiz: "Quizzes", wiki: "Wikis" };
 
 type Kind = Exclude<FeedType, "tudo">;
 const KINDS: { id: Kind; label: string; icon: LucideIcon }[] = [
-  { id: "post", label: "Publicação", icon: PenLine },
+  { id: "post", label: "Post", icon: PenLine },
   { id: "poll", label: "Enquete", icon: BarChart3 },
   { id: "quiz", label: "Quiz", icon: Gamepad2 },
   { id: "wiki", label: "Wiki", icon: BookOpen },
 ];
 
 export const Route = createFileRoute("/_authenticated/_app/feed")({
-  head: () => ({ meta: [{ title: "Publicações — MiauCraft" }] }),
+  head: () => ({ meta: [{ title: "Posts — MiauCraft" }] }),
   // `?tipo=quiz` opens the list already filtered (used by the "back" links of a quiz or wiki page).
   validateSearch: (search: Record<string, unknown>): { tipo?: Kind } => {
     const tipo = KINDS.find((k) => k.id === search["tipo"])?.id;
@@ -190,12 +190,12 @@ function Feed() {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Publicações</h1>
+        <h1 className="text-3xl font-bold">Posts</h1>
         <Button aria-expanded={composerOpen} aria-controls="criar-publicacao" variant={composerOpen ? "outline" : "default"} onClick={() => setComposerOpen((v) => !v)}>
-          {composerOpen ? <X /> : <Plus />}{composerOpen ? "Fechar" : "Nova publicação"}
+          {composerOpen ? <X /> : <Plus />}{composerOpen ? "Fechar" : "Novo post"}
         </Button>
       </div>
-      {composerOpen && <section id="criar-publicacao" aria-label="Criar publicação" className="space-y-3 border-y border-border py-4">
+      {composerOpen && <section id="criar-publicacao" aria-label="Criar post" className="space-y-3 border-y border-border py-4">
         <div role="group" aria-label="O que você quer criar?" className="grid grid-cols-4 gap-1 rounded-md bg-muted p-1">
           {KINDS.map((k) => (
             <Button variant="ghost"
@@ -382,8 +382,8 @@ function Feed() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Pesquisar publicações, quizzes e wikis"
-            aria-label="Pesquisar publicações, quizzes e wikis"
+            placeholder="Pesquisar posts, quizzes e wikis"
+            aria-label="Pesquisar posts, quizzes e wikis"
             className="pl-9"
             maxLength={80}
           />
@@ -440,20 +440,20 @@ function Feed() {
         <PostList
           {...postFilter}
           extras={type === "tudo" ? extras : []}
-          emptyText={term ? "Nada encontrado." : "Ainda não há publicações. Seja a primeira pessoa a postar!"}
+          emptyText={term ? "Nada encontrado." : "Ainda não há posts. Seja a primeira pessoa a postar!"}
         />
       ) : tab === "saved" ? (
         <PostList
           saved
           {...postFilter}
           extras={type === "tudo" ? savedExtras : []}
-          emptyText={term ? "Nada encontrado." : "Você ainda não salvou nada. Toque em “Salvar” em uma publicação, quiz ou wiki para guardar aqui."}
+          emptyText={term ? "Nada encontrado." : "Você ainda não salvou nada. Toque em “Salvar” em um post, quiz ou wiki para guardar aqui."}
         />
       ) : following.data ? (
         <PostList
           authorIds={following.data}
           {...postFilter}
-          emptyText={term ? "Nada encontrado." : "Nada por aqui ainda. Siga outras pessoas para ver as publicações delas."}
+          emptyText={term ? "Nada encontrado." : "Nada por aqui ainda. Siga outras pessoas para ver os posts delas."}
         />
       ) : (
         <p className="text-muted-foreground">Carregando…</p>

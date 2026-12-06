@@ -135,3 +135,12 @@
 ## Pedido ADM, expulsar e silenciar comunidade
 - [x] Lista de membros: colocar/tirar ADM da comunidade e expulsar, com menu visível
 - [x] Silenciar comunidade (sem aviso na tela nem contador de não lidas)
+
+## Pedido recados, posts, galeria própria e log
+- [x] Perfil: "Mural" vira "Recados"
+- [x] Perfil: imagem de fundo (até 5 MB)
+- [x] Música: deixar claro o trecho ao buscar pelo nome
+- [x] "Publicações" vira "Posts"
+- [x] Aba "Avisos" com subtítulo
+- [x] Galeria: subtítulo novo, postar imagem com legenda, curtir e comentar
+- [x] Administração: log das ações da administração

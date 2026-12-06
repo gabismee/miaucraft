@@ -137,7 +137,7 @@ export function PostList({ authorId, authorIds, postId, excludePostId, saved, ki
   return (
     <div className="space-y-5">
       {posts.isLoading && <p className="text-muted-foreground">Carregando…</p>}
-      {posts.isError && <p className="text-destructive">Não foi possível carregar as publicações.</p>}
+      {posts.isError && <p className="text-destructive">Não foi possível carregar os posts.</p>}
       {posts.data && items.length === 0 && (
         <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
           {emptyText}
@@ -171,10 +171,10 @@ function PostCard({
   const edit = useMutation({
     mutationFn: async () => {
       const hasPoll = p.poll_options.length > 0;
-      if (!letters && (hasPoll || !p.image_url)) throw new Error("A publicação não pode ficar sem texto.");
+      if (!letters && (hasPoll || !p.image_url)) throw new Error("O post não pode ficar sem texto.");
       if (letters > POST_MAX_CHARS) throw new Error(`O texto pode ter no máximo ${POST_MAX_CHARS} letras.`);
       const { error } = await supabase.from("posts").update({ content: letters ? draft : "" }).eq("id", p.id);
-      if (error) throw new Error("Não foi possível salvar a publicação.");
+      if (error) throw new Error("Não foi possível salvar o post.");
     },
     onSuccess: () => {
       setEditing(false);
@@ -210,8 +210,8 @@ function PostCard({
       const { error } = isSaved
         ? await supabase.from("post_saves").delete().eq("post_id", p.id).eq("user_id", me.id)
         : await supabase.from("post_saves").insert({ post_id: p.id, user_id: me.id });
-      if (error) throw new Error("Não foi possível salvar a publicação.");
-      toast.success(isSaved ? "Removida dos salvos." : "Publicação salva. Veja em Publicações → Salvos.");
+      if (error) throw new Error("Não foi possível salvar o post.");
+      toast.success(isSaved ? "Removido dos salvos." : "Post salvo. Veja em Posts → Salvos.");
     },
     onSuccess: refresh,
     onError: fail,
@@ -257,7 +257,7 @@ function PostCard({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Editar publicação"
+                aria-label="Editar post"
                 onClick={() => {
                   setDraft(p.content);
                   setEditing((v) => !v);
@@ -269,9 +269,9 @@ function PostCard({
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Excluir publicação"
+              aria-label="Excluir post"
               onClick={() => {
-                if (window.confirm("Excluir esta publicação?")) remove.mutate();
+                if (window.confirm("Excluir este post?")) remove.mutate();
               }}
             >
               <Trash2 />
@@ -287,7 +287,7 @@ function PostCard({
             edit.mutate();
           }}
         >
-          <RichEditor initial={p.content} onChange={setDraft} placeholder="Texto da publicação" />
+          <RichEditor initial={p.content} onChange={setDraft} placeholder="Texto do post" />
           <div className="flex items-center justify-end gap-2">
             <span
               className={cn(
@@ -311,7 +311,7 @@ function PostCard({
           {p.edited_at && <p className="text-xs text-muted-foreground">(editado)</p>}
         </>
       )}
-      {p.image_url && <StoredImage path={p.image_url} alt="Imagem da publicação" />}
+      {p.image_url && <StoredImage path={p.image_url} alt="Imagem do post" />}
       {p.poll_options.length > 0 && <Poll postId={p.id} options={p.poll_options} />}
       <div className="border-t border-border pt-2">
         <Comments
@@ -341,7 +341,7 @@ function PostCard({
               </button>
               <button
                 aria-pressed={isSaved}
-                aria-label={isSaved ? "Tirar dos salvos" : "Salvar publicação"}
+                aria-label={isSaved ? "Tirar dos salvos" : "Salvar post"}
                 disabled={save.isPending}
                 onClick={() => save.mutate()}
                 className={cn(pill, isSaved ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted")}

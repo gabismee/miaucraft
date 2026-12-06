@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { uploadImage } from "@/lib/media";
+import { MAX_BACKGROUND_BYTES, uploadImage, useSignedUrl } from "@/lib/media";
 import { useMe } from "@/lib/me";
 import { youtubeThumb } from "@/lib/music";
 import { BR_STATES, countries, flagLabel, isKnownFlag, MAX_FLAGS, PRIDE_FLAGS, PRONOUNS, toggleFlag } from "@/lib/profile-extras";
@@ -26,6 +26,7 @@ const TABS = [
   ["blocked", "Bloqueados"],
 ] as const;
 
+type ImageField = "avatar_url" | "cover_url" | "background_image_url";
 type ProfileRow = NonNullable<NonNullable<ReturnType<typeof useMe>["data"]>["profile"]>;
 
 /** The song stored on a profile row, if any. */
@@ -99,10 +100,10 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
   });
 
   const upload = useMutation({
-    mutationFn: async (v: { file: File; field: "avatar_url" | "cover_url" }) => {
+    mutationFn: async (v: { file: File; field: ImageField }) => {
       if (!me) return;
-      const path = await uploadImage(me.id, v.file);
-      await save.mutateAsync(v.field === "avatar_url" ? { avatar_url: path } : { cover_url: path });
+      const path = await uploadImage(me.id, v.file, v.field === "background_image_url" ? MAX_BACKGROUND_BYTES : undefined);
+      await save.mutateAsync({ [v.field]: path });
     },
     onError,
   });
@@ -134,9 +135,11 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
     onError,
   });
 
+  const backgroundUrl = useSignedUrl(profile?.background_image_url);
+
   if (!me) return null;
 
-  const picker = (field: "avatar_url" | "cover_url", label: string, Icon: typeof Camera) => (
+  const picker = (field: ImageField, label: string, Icon: typeof Camera) => (
     <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
       <Icon className="size-4" /> {upload.isPending && upload.variables?.field === field ? "Enviando…" : label}
       <input
@@ -294,6 +297,21 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
                 {colorRow("name", "Cor do nome", nameColor, setNameColor)}
                 {colorRow("accent", "Cor de destaque", accent, setAccent)}
                 {colorRow("background", "Cor de fundo", background, setBackground)}
+              </fieldset>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-bold">Imagem de fundo</legend>
+                {backgroundUrl && (
+                  <img src={backgroundUrl} alt="Imagem de fundo atual" className="h-24 w-full rounded-md border border-border object-cover" />
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {picker("background_image_url", profile?.background_image_url ? "Trocar imagem de fundo" : "Escolher imagem de fundo", ImagePlus)}
+                  {profile?.background_image_url && (
+                    <Button type="button" size="sm" variant="ghost" disabled={save.isPending} onClick={() => save.mutate({ background_image_url: null })}>
+                      Tirar a imagem
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">Fica atrás do seu perfil, no lugar da cor de fundo. Imagem ou GIF de até 5 MB.</p>
               </fieldset>
               <fieldset className="space-y-2">
                 <legend className="text-sm font-bold">

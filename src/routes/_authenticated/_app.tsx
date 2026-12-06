@@ -127,11 +127,11 @@ function AppShell() {
 
   const name = me.profile?.display_name ?? "Jogador";
   const links: NavLink[] = [
-    { to: "/feed", label: "Publicações", icon: Newspaper },
+    { to: "/feed", label: "Posts", icon: Newspaper },
     { to: "/forum", label: "Fórum", icon: MessagesSquare },
     { to: "/comunidades", label: "Comunidades", icon: Users, badge: totalUnread, badgeLabel: "mensagens não lidas" },
     { to: "/mural", label: "Mural", icon: ClipboardList },
-    { to: "/avisos", label: "Avisos e eventos", icon: Megaphone },
+    { to: "/avisos", label: "Avisos", icon: Megaphone },
     { to: "/galeria", label: "Galeria", icon: Images },
     { to: "/suporte", label: "Suporte", icon: LifeBuoy },
   ];
