@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Hourglass, LifeBuoy, LogOut, Settings, MessagesSquare, Newspaper, PawPrint, Shield, ShieldAlert, Users } from "lucide-react";
+import { CalendarDays, Hourglass, LifeBuoy, LogOut, Settings, MessagesSquare, Newspaper, Shield, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
+import logo from "@/assets/smiaup-logo.png.asset.json";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { NotificationBell } from "@/components/notification-bell";
 import { Button } from "@/components/ui/button";
@@ -124,9 +125,7 @@ function AppShell() {
       <header className="sticky top-0 z-30 border-b-2 border-border bg-card/90 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 pt-3 pb-2">
           <Link to="/feed" className="flex items-center gap-2 font-display text-2xl font-bold text-primary">
-            <span className="icon-blob size-9 bg-primary text-primary-foreground">
-              <PawPrint className="size-5" />
-            </span>
+            <img src={logo.url} alt="" className="size-10 rounded-full border-2 border-border object-cover" />
             SmiauP
           </Link>
           <div className="ml-auto flex items-center gap-2">
