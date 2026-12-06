@@ -7,7 +7,7 @@ export const MAX_FLAGS = 3;
 type Stripe = readonly [color: string, weight?: number];
 
 /** Pride flags are drawn as stripes, so they look the same on every device. */
-export const PRIDE_FLAGS: { id: string; label: string; stripes: readonly Stripe[] }[] = [
+export const PRIDE_FLAGS: { id: string; label: string; stripes: readonly Stripe[]; hoistTriangle?: string }[] = [
   { id: "pride:arco-iris", label: "Arco-íris (LGBTQIA+)", stripes: [["#E40303"], ["#FF8C00"], ["#FFED00"], ["#008026"], ["#004DFF"], ["#750787"]] },
   { id: "pride:trans", label: "Trans", stripes: [["#5BCEFA"], ["#F5A9B8"], ["#FFFFFF"], ["#F5A9B8"], ["#5BCEFA"]] },
   { id: "pride:bi", label: "Bissexual", stripes: [["#D60270", 2], ["#9B4F96", 1], ["#0038A8", 2]] },
@@ -18,6 +18,12 @@ export const PRIDE_FLAGS: { id: string; label: string; stripes: readonly Stripe[
   { id: "pride:genero-fluido", label: "Gênero-fluido", stripes: [["#FF75A2"], ["#FFFFFF"], ["#BE18D6"], ["#000000"], ["#333EBD"]] },
   { id: "pride:queer", label: "Queer", stripes: [["#B57EDC"], ["#FFFFFF"], ["#4A8123"]] },
   { id: "pride:assexual", label: "Assexual", stripes: [["#000000"], ["#A3A3A3"], ["#FFFFFF"], ["#800080"]] },
+  {
+    id: "pride:demissexual",
+    label: "Demissexual",
+    stripes: [["#FFFFFF", 5], ["#6E0070", 2], ["#D2D2D2", 5]],
+    hoistTriangle: "#000000",
+  },
   { id: "pride:arromantico", label: "Arromântico", stripes: [["#3DA542"], ["#A7D379"], ["#FFFFFF"], ["#A9A9A9"], ["#000000"]] },
   { id: "pride:agenero", label: "Agênero", stripes: [["#000000"], ["#B9B9B9"], ["#FFFFFF"], ["#B8F483"], ["#FFFFFF"], ["#B9B9B9"], ["#000000"]] },
 ];
@@ -28,6 +34,20 @@ const COUNTRY_CODES =
   );
 
 const isCountry = (id: string) => COUNTRY_CODES.includes(id);
+
+/** The 26 Brazilian states and the Federal District. */
+export const BR_STATES: { id: string; label: string }[] = [
+  ["AC", "Acre"], ["AL", "Alagoas"], ["AP", "Amapá"], ["AM", "Amazonas"], ["BA", "Bahia"], ["CE", "Ceará"],
+  ["DF", "Distrito Federal"], ["ES", "Espírito Santo"], ["GO", "Goiás"], ["MA", "Maranhão"], ["MT", "Mato Grosso"],
+  ["MS", "Mato Grosso do Sul"], ["MG", "Minas Gerais"], ["PA", "Pará"], ["PB", "Paraíba"], ["PR", "Paraná"],
+  ["PE", "Pernambuco"], ["PI", "Piauí"], ["RJ", "Rio de Janeiro"], ["RN", "Rio Grande do Norte"],
+  ["RS", "Rio Grande do Sul"], ["RO", "Rondônia"], ["RR", "Roraima"], ["SC", "Santa Catarina"], ["SP", "São Paulo"],
+  ["SE", "Sergipe"], ["TO", "Tocantins"],
+].map(([uf, label]) => ({ id: `BR-${uf}`, label: label! }));
+
+const stateOf = (id: string) => BR_STATES.find((s) => s.id === id);
+// Pinned copy of the state flag pictures, so they never change under us.
+const STATE_FLAGS = "https://cdn.jsdelivr.net/gh/bgeneto/bandeiras-br@64ae44061fc7ba65e101b8c7e51352e6b4cffe62/imagens";
 
 function countryName(code: string): string {
   try {
@@ -43,12 +63,16 @@ export function countries(): { id: string; label: string }[] {
 }
 
 /** Only flags the site knows how to draw are ever shown. */
-export const isKnownFlag = (id: string) => isCountry(id) || PRIDE_FLAGS.some((f) => f.id === id);
+export const isKnownFlag = (id: string) => isCountry(id) || !!stateOf(id) || PRIDE_FLAGS.some((f) => f.id === id);
 
-export const flagLabel = (id: string) => PRIDE_FLAGS.find((f) => f.id === id)?.label ?? countryName(id);
+export const flagLabel = (id: string) =>
+  PRIDE_FLAGS.find((f) => f.id === id)?.label ?? stateOf(id)?.label ?? countryName(id);
 
-/** Picture address of a country flag. */
-export const countryFlagUrl = (id: string) => (isCountry(id) ? `https://flagcdn.com/${id.toLowerCase()}.svg` : null);
+/** Picture address of a country or Brazilian state flag. */
+export function flagImageUrl(id: string): string | null {
+  if (stateOf(id)) return `${STATE_FLAGS}/${id.slice(3)}.png`;
+  return isCountry(id) ? `https://flagcdn.com/${id.toLowerCase()}.svg` : null;
+}
 
 /** CSS background that paints the stripes of a pride flag. */
 export function prideBackground(id: string): string | null {
@@ -61,7 +85,15 @@ export function prideBackground(id: string): string | null {
     at += w ?? 1;
     return `${color} ${from.toFixed(2)}% ${((at / total) * 100).toFixed(2)}%`;
   });
-  return `linear-gradient(to bottom, ${stops.join(", ")})`;
+  const base = `linear-gradient(to bottom, ${stops.join(", ")})`;
+  if (!flag.hoistTriangle) return base;
+  // A triangle on the hoist side, drawn as two half-height diagonal layers.
+  const c = flag.hoistTriangle;
+  return [
+    `linear-gradient(to bottom left, transparent 50%, ${c} 50%) 0 0 / 40% 50% no-repeat`,
+    `linear-gradient(to top left, transparent 50%, ${c} 50%) 0 100% / 40% 50% no-repeat`,
+    base,
+  ].join(", ");
 }
 
 /** The list after clicking a flag: it leaves if it was there, enters only while there is room. */

@@ -4,25 +4,27 @@ import { Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PollBars } from "@/components/poll-bars";
-import { RichText } from "@/components/rich-text";
+import { RichEditor, RichText } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type Author, AuthorLine, StoredImage, timeAgo } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
+import { plainText, POST_MAX_CHARS } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 
 const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : "Algo deu errado.");
 
 const POST_SELECT =
-  "id, content, image_url, created_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url), post_comments(count), post_likes(user_id), poll_options(id, label, position, poll_votes(user_id))";
+  "id, content, image_url, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url), post_comments(count), post_likes(user_id), poll_options(id, label, position, poll_votes(user_id))";
 
 type PostRow = {
   id: string;
   content: string;
   image_url: string | null;
   created_at: string;
+  edited_at: string | null;
   author_id: string;
   repost_of: string | null;
   author: Author;
@@ -117,6 +119,25 @@ function PostCard({
   const refresh = () => qc.invalidateQueries({ queryKey: ["posts"] });
   const liked = !!me && p.post_likes.some((l) => l.user_id === me.id);
   const reposted = !!me && reposters.includes(me.id);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(p.content);
+  const letters = plainText(draft).trim().length;
+
+  // Only the person who wrote the publication can change its text.
+  const edit = useMutation({
+    mutationFn: async () => {
+      const hasPoll = p.poll_options.length > 0;
+      if (!letters && (hasPoll || !p.image_url)) throw new Error("A publicação não pode ficar sem texto.");
+      if (letters > POST_MAX_CHARS) throw new Error(`O texto pode ter no máximo ${POST_MAX_CHARS} letras.`);
+      const { error } = await supabase.from("posts").update({ content: letters ? draft : "" }).eq("id", p.id);
+      if (error) throw new Error("Não foi possível salvar a publicação.");
+    },
+    onSuccess: () => {
+      setEditing(false);
+      refresh();
+    },
+    onError: fail,
+  });
 
   const remove = useMutation({
     mutationFn: async () => {
@@ -170,19 +191,65 @@ function PostCard({
       <div className="flex items-start justify-between gap-2">
         <AuthorLine author={p.author} at={p.created_at} />
         {me && (p.author_id === me.id || canModerate(me.role)) && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Excluir publicação"
-            onClick={() => {
-              if (window.confirm("Excluir esta publicação?")) remove.mutate();
-            }}
-          >
-            <Trash2 />
-          </Button>
+          <div className="flex shrink-0">
+            {p.author_id === me.id && (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Editar publicação"
+                onClick={() => {
+                  setDraft(p.content);
+                  setEditing((v) => !v);
+                }}
+              >
+                <Pencil />
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Excluir publicação"
+              onClick={() => {
+                if (window.confirm("Excluir esta publicação?")) remove.mutate();
+              }}
+            >
+              <Trash2 />
+            </Button>
+          </div>
         )}
       </div>
-      {p.content && <RichText value={p.content} />}
+      {editing ? (
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            edit.mutate();
+          }}
+        >
+          <RichEditor initial={p.content} onChange={setDraft} placeholder="Texto da publicação" />
+          <div className="flex items-center justify-end gap-2">
+            <span
+              className={cn(
+                "mr-auto text-xs font-bold",
+                letters > POST_MAX_CHARS ? "text-destructive" : "text-muted-foreground",
+              )}
+            >
+              {letters}/{POST_MAX_CHARS} letras
+            </span>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" size="sm" disabled={edit.isPending || letters > POST_MAX_CHARS}>
+              Salvar
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <>
+          {p.content && <RichText value={p.content} />}
+          {p.edited_at && <p className="text-xs text-muted-foreground">(editado)</p>}
+        </>
+      )}
       {p.image_url && <StoredImage path={p.image_url} alt="Imagem da publicação" />}
       {p.poll_options.length > 0 && <Poll postId={p.id} options={p.poll_options} />}
       <div className="border-t border-border pt-2">

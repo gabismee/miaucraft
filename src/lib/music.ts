@@ -1,10 +1,22 @@
 /** A song found in the public music catalogue, with its short preview. */
 export type Song = { id: number; title: string; artist: string; previewUrl: string; artworkUrl: string };
 
-/** The preview lasts about 30 s; the chosen excerpt may start anywhere up to this second. */
-export const MUSIC_MAX_START = 25;
+/** The free preview of a song lasts about this long. */
+export const PREVIEW_SECONDS = 30;
+/** The shortest excerpt a profile may play. */
+export const MUSIC_MIN_LENGTH = 5;
 
-export const clampStart = (seconds: number) => Math.min(MUSIC_MAX_START, Math.max(0, Math.round(seconds) || 0));
+/** Keeps an excerpt inside the preview: at least 5 s long and never past its end. */
+export function clampExcerpt(start: number, end: number, duration = PREVIEW_SECONDS): { start: number; length: number } {
+  const total = Math.max(MUSIC_MIN_LENGTH, Math.floor(duration) || PREVIEW_SECONDS);
+  const s = Math.min(total - MUSIC_MIN_LENGTH, Math.max(0, Math.round(start) || 0));
+  const e = Math.min(total, Math.max(s + MUSIC_MIN_LENGTH, Math.round(end) || 0));
+  return { start: s, length: e - s };
+}
+
+/** Seconds as "0:07". */
+export const formatTime = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
 type Raw = { trackId?: number; trackName?: string; artistName?: string; previewUrl?: string; artworkUrl100?: string };
 

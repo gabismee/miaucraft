@@ -1,11 +1,11 @@
-import { countryFlagUrl, flagLabel, isKnownFlag, prideBackground } from "@/lib/profile-extras";
+import { flagImageUrl, flagLabel, isKnownFlag, prideBackground } from "@/lib/profile-extras";
 import { cn } from "@/lib/utils";
 
 /** One small flag (a country or a pride flag). */
 export function Flag({ id, className }: { id: string; className?: string }) {
   const label = flagLabel(id);
   const box = cn("inline-block h-4 w-6 shrink-0 overflow-hidden rounded-[3px] border border-border align-middle", className);
-  const url = countryFlagUrl(id);
+  const url = flagImageUrl(id);
   if (url) return <img src={url} alt={label} title={label} loading="lazy" className={cn(box, "object-cover")} />;
   const background = prideBackground(id);
   if (!background) return null;

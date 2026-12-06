@@ -1,47 +1,52 @@
+import * as SliderPrimitive from "@radix-ui/react-slider";
 import { Music, Pause, Play, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { clampStart, lookupSong, MUSIC_MAX_START, searchSongs, type Song } from "@/lib/music";
+import { clampExcerpt, formatTime, lookupSong, MUSIC_MIN_LENGTH, PREVIEW_SECONDS, searchSongs, type Song } from "@/lib/music";
+import { cn } from "@/lib/utils";
 
-export type ProfileSong = Song & { start: number };
+/** A song plus the excerpt of its preview that the profile plays. */
+export type ProfileSong = Song & { start: number; length: number };
 
-/** Plays the chosen excerpt of a song preview, from its start second to the end of the preview. */
+/** Plays the chosen excerpt of a song preview. */
 function useExcerpt(song: ProfileSong | null) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [replay, setReplay] = useState(0);
   const retried = useRef(false);
-  const key = song ? `${song.id}:${song.previewUrl}:${song.start}` : "";
+  const key = song ? `${song.id}:${song.previewUrl}:${song.start}:${song.length}` : "";
+
+  const stop = () => {
+    audio.current?.pause();
+    audio.current = null;
+    setPlaying(false);
+    setProgress(0);
+  };
 
   useEffect(() => {
     retried.current = false;
-    setPlaying(false);
-    setProgress(0);
-    return () => {
-      audio.current?.pause();
-      audio.current = null;
-    };
+    return stop;
   }, [key]);
 
   const start = (url: string) => {
     if (!song) return;
     const el = new Audio(url);
     audio.current = el;
+    const end = song.start + song.length;
     el.addEventListener("loadedmetadata", () => {
       el.currentTime = Math.min(song.start, Math.max(0, el.duration - 1));
     });
     el.addEventListener("timeupdate", () => {
-      const length = el.duration - song.start;
-      setProgress(length > 0 ? Math.min(1, Math.max(0, (el.currentTime - song.start) / length)) : 0);
+      if (audio.current !== el) return;
+      if (el.currentTime >= end) return stop();
+      setProgress(Math.min(1, Math.max(0, (el.currentTime - song.start) / song.length)));
     });
-    el.addEventListener("ended", () => {
-      setPlaying(false);
-      setProgress(0);
-      audio.current = null;
-    });
+    el.addEventListener("ended", () => audio.current === el && stop());
     el.addEventListener("error", async () => {
+      if (audio.current !== el) return;
       audio.current = null;
       // The stored address may be old: ask the catalogue for the current one, once.
       const fresh = retried.current ? null : await lookupSong(song.id).catch(() => null);
@@ -53,10 +58,18 @@ function useExcerpt(song: ProfileSong | null) {
       }
     });
     el.play().then(
-      () => setPlaying(true),
-      () => setPlaying(false),
+      () => audio.current === el && setPlaying(true),
+      () => audio.current === el && setPlaying(false),
     );
   };
+
+  // Asked to play again from the start of the excerpt (after it was adjusted).
+  useEffect(() => {
+    if (replay === 0 || !song) return;
+    stop();
+    start(song.previewUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replay]);
 
   const toggle = () => {
     if (!song) return;
@@ -68,12 +81,12 @@ function useExcerpt(song: ProfileSong | null) {
     } else start(song.previewUrl);
   };
 
-  return { playing, progress, toggle };
+  return { playing, progress, toggle, restart: () => setReplay((n) => n + 1) };
 }
 
-/** Music player shown on a profile. */
-export function ProfileMusic({ song }: { song: ProfileSong }) {
-  const { playing, progress, toggle } = useExcerpt(song);
+type Player = Pick<ReturnType<typeof useExcerpt>, "playing" | "progress" | "toggle">;
+
+function SongCard({ song, player }: { song: ProfileSong; player: Player }) {
   return (
     <div className="flex items-center gap-3 rounded-md border border-border bg-muted/60 p-2.5">
       {song.artworkUrl ? (
@@ -87,23 +100,100 @@ export function ProfileMusic({ song }: { song: ProfileSong }) {
         <p className="truncate text-sm font-bold">{song.title}</p>
         <p className="truncate text-xs text-muted-foreground">{song.artist}</p>
         <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-border">
-          <div className="h-full bg-primary transition-[width] duration-200" style={{ width: `${progress * 100}%` }} />
+          <div className="h-full bg-primary transition-[width] duration-200" style={{ width: `${player.progress * 100}%` }} />
         </div>
       </div>
       <Button
         type="button"
         size="icon"
         className="shrink-0 rounded-full"
-        aria-label={playing ? "Pausar música" : "Tocar música"}
-        onClick={toggle}
+        aria-label={player.playing ? "Pausar música" : "Tocar música"}
+        onClick={player.toggle}
       >
-        {playing ? <Pause /> : <Play />}
+        {player.playing ? <Pause /> : <Play />}
       </Button>
     </div>
   );
 }
 
-/** Search for a song and choose where its excerpt starts. */
+/** Music player shown on a profile. */
+export function ProfileMusic({ song }: { song: ProfileSong }) {
+  return <SongCard song={song} player={useExcerpt(song)} />;
+}
+
+const BARS = 56;
+/** Bar heights that look like a sound wave and are always the same for the same song. */
+const barHeight = (songId: number, i: number) => 25 + (Math.abs(Math.sin(songId * 0.37 + i * 1.7) * 43758.5453) % 1) * 75;
+
+/** Drag the start and the end of the excerpt over the whole preview, like trimming a clip. */
+function Trimmer({ song, onChange }: { song: ProfileSong; onChange: (song: ProfileSong) => void }) {
+  const player = useExcerpt(song);
+  const [duration, setDuration] = useState(PREVIEW_SECONDS);
+
+  // The real length of this preview (most are 30 s).
+  useEffect(() => {
+    const el = new Audio();
+    el.preload = "metadata";
+    el.addEventListener("loadedmetadata", () => Number.isFinite(el.duration) && setDuration(Math.floor(el.duration)));
+    el.src = song.previewUrl;
+    return () => {
+      el.src = "";
+    };
+  }, [song.previewUrl]);
+
+  const end = song.start + song.length;
+  const thumb =
+    "block h-9 w-3 cursor-ew-resize rounded-sm border border-primary bg-primary shadow focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+
+  return (
+    <div className="space-y-2">
+      <SongCard song={song} player={player} />
+      <div className="rounded-md border border-border p-3">
+        <p className="flex items-baseline justify-between gap-2 text-sm">
+          <span className="font-bold">
+            Trecho: {formatTime(song.start)} – {formatTime(end)}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {song.length} s de {formatTime(duration)}
+          </span>
+        </p>
+        <SliderPrimitive.Root
+          className="relative mt-2 flex h-12 w-full touch-none select-none items-center"
+          min={0}
+          max={duration}
+          step={1}
+          minStepsBetweenThumbs={MUSIC_MIN_LENGTH}
+          value={[song.start, end]}
+          onValueChange={([a = 0, b = duration]) => onChange({ ...song, ...clampExcerpt(a, b, duration) })}
+          onValueCommit={player.restart}
+        >
+          <SliderPrimitive.Track className="relative flex h-10 w-full grow items-center gap-[2px] overflow-hidden rounded-sm bg-muted px-0.5">
+            {Array.from({ length: BARS }, (_, i) => {
+              const at = ((i + 0.5) / BARS) * duration;
+              return (
+                <span
+                  key={i}
+                  className={cn("flex-1 rounded-full", at >= song.start && at <= end ? "bg-primary" : "bg-muted-foreground/30")}
+                  style={{ height: `${barHeight(song.id, i)}%` }}
+                />
+              );
+            })}
+            <SliderPrimitive.Range className="absolute inset-y-0 border-y-2 border-primary" />
+          </SliderPrimitive.Track>
+          <SliderPrimitive.Thumb className={thumb} aria-label="Começo do trecho" />
+          <SliderPrimitive.Thumb className={thumb} aria-label="Fim do trecho" />
+        </SliderPrimitive.Root>
+        <p className="mt-1 flex justify-between text-xs text-muted-foreground tabular-nums">
+          <span>0:00</span>
+          <span>Arraste as duas alças para escolher o trecho</span>
+          <span>{formatTime(duration)}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** Search for a song and choose which part of its preview the profile plays. */
 export function MusicPicker({ value, onChange }: { value: ProfileSong | null; onChange: (song: ProfileSong | null) => void }) {
   const [term, setTerm] = useState("");
   const [results, setResults] = useState<Song[] | null>(null);
@@ -124,28 +214,12 @@ export function MusicPicker({ value, onChange }: { value: ProfileSong | null; on
   return (
     <div className="space-y-3">
       {value && (
-        <div className="space-y-2">
-          <ProfileMusic song={value} />
-          <label className="block text-sm">
-            <span className="font-bold">Começar o trecho em {value.start} s</span>
-            <input
-              type="range"
-              min={0}
-              max={MUSIC_MAX_START}
-              step={1}
-              value={value.start}
-              aria-label="Começo do trecho, em segundos"
-              onChange={(e) => onChange({ ...value, start: clampStart(Number(e.target.value)) })}
-              className="mt-1 block w-full accent-primary"
-            />
-            <span className="text-xs text-muted-foreground">
-              O perfil toca a partir deste ponto até o fim da prévia (cerca de 30 s).
-            </span>
-          </label>
+        <>
+          <Trimmer song={value} onChange={onChange} />
           <Button type="button" size="sm" variant="outline" onClick={() => onChange(null)}>
             Tirar a música do perfil
           </Button>
-        </div>
+        </>
       )}
       <div className="flex gap-2">
         <Input
@@ -170,7 +244,7 @@ export function MusicPicker({ value, onChange }: { value: ProfileSong | null; on
           <li key={s.id}>
             <button
               type="button"
-              onClick={() => onChange({ ...s, start: 0 })}
+              onClick={() => onChange({ ...s, start: 0, length: 15 })}
               className="flex w-full items-center gap-3 rounded-md p-1.5 text-left hover:bg-muted"
             >
               {s.artworkUrl && <img src={s.artworkUrl} alt="" className="size-10 shrink-0 rounded-sm object-cover" />}

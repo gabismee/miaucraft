@@ -954,6 +954,7 @@ export type Database = {
           author_id: string
           content: string
           created_at: string
+          edited_at: string | null
           id: string
           image_url: string | null
           repost_of: string | null
@@ -963,6 +964,7 @@ export type Database = {
           author_id: string
           content?: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           image_url?: string | null
           repost_of?: string | null
@@ -971,6 +973,7 @@ export type Database = {
           author_id?: string
           content?: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           image_url?: string | null
           repost_of?: string | null
@@ -1006,13 +1009,16 @@ export type Database = {
           minecraft_nick: string
           music_artist: string | null
           music_artwork_url: string | null
+          music_length: number
           music_preview_url: string | null
           music_start: number
           music_title: string | null
           music_track_id: number | null
           muted_notifications: string[]
+          name_color: string | null
           pronouns: string
           status: string
+          thought: string
           wall_permission: string
         }
         ComputedFields: never
@@ -1029,13 +1035,16 @@ export type Database = {
           minecraft_nick?: string
           music_artist?: string | null
           music_artwork_url?: string | null
+          music_length?: number
           music_preview_url?: string | null
           music_start?: number
           music_title?: string | null
           music_track_id?: number | null
           muted_notifications?: string[]
+          name_color?: string | null
           pronouns?: string
           status?: string
+          thought?: string
           wall_permission?: string
         }
         Update: {
@@ -1051,13 +1060,16 @@ export type Database = {
           minecraft_nick?: string
           music_artist?: string | null
           music_artwork_url?: string | null
+          music_length?: number
           music_preview_url?: string | null
           music_start?: number
           music_title?: string | null
           music_track_id?: number | null
           muted_notifications?: string[]
+          name_color?: string | null
           pronouns?: string
           status?: string
+          thought?: string
           wall_permission?: string
         }
         Relationships: []

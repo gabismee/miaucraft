@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_FLAGS, prideBackground, toggleFlag } from "./profile-extras";
+import { flagImageUrl, isKnownFlag, MAX_FLAGS, prideBackground, toggleFlag } from "./profile-extras";
 
 describe("bandeiras do perfil", () => {
   it("o perfil aceita no máximo 3 bandeiras", () => {
@@ -14,5 +14,11 @@ describe("bandeiras do perfil", () => {
   it("bandeira desconhecida não entra", () => {
     expect(toggleFlag([], "pride:inventada")).toEqual([]);
     expect(prideBackground("pride:inventada")).toBeNull();
+  });
+  it("tem bandeiras dos estados do Brasil e a demissexual", () => {
+    expect(toggleFlag([], "BR-SP")).toEqual(["BR-SP"]);
+    expect(flagImageUrl("BR-RJ")).toContain("/RJ.png");
+    expect(isKnownFlag("BR-XX")).toBe(false);
+    expect(prideBackground("pride:demissexual")).not.toBeNull();
   });
 });

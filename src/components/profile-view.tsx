@@ -140,8 +140,16 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
             <UserAvatar
               name={m.display_name}
               path={m.avatar_url}
-              className="-mt-14 size-28 rounded-full border-4 border-card text-4xl ring-2 ring-primary"
+              className="-mt-14 size-28 shrink-0 rounded-full border-4 border-card text-4xl ring-2 ring-primary"
             />
+            {m.thought && (
+              <p
+                aria-label="Status"
+                className="mb-1 mr-auto min-w-0 max-w-64 break-words rounded-2xl rounded-bl-sm border border-border bg-background px-3 py-1.5 text-sm shadow-sm"
+              >
+                {m.thought}
+              </p>
+            )}
             {mine ? (
               <Button variant="outline" className="font-bold" onClick={() => setEditOpen(true)}>
                 <Pencil /> Editar perfil
@@ -166,7 +174,12 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <h1 className="min-w-0 break-words text-2xl font-bold leading-tight">{m.display_name}</h1>
+            <h1
+              className="min-w-0 break-words text-2xl font-bold leading-tight"
+              style={isHexColor(m.name_color) ? { color: m.name_color } : undefined}
+            >
+              {m.display_name}
+            </h1>
             {m.role === "admin" ? (
               <CrownIcon className="size-6" />
             ) : (

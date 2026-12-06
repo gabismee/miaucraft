@@ -70,3 +70,10 @@
 - [x] Bandeiras (país ou LGBT, até 3) no perfil
 - [x] Tirar a aparência infantil do site
 - [x] Fórum parecido com o Reddit
+
+## Pedido editar publicação + cor do nome + trecho estilo Instagram + bandeiras de estados + status
+- [x] Editar publicações
+- [x] Cor do nome no perfil
+- [x] Escolha do trecho da música estilo Instagram (com tempo total)
+- [x] Bandeiras dos estados do Brasil e demissexual
+- [x] Status ("pensamento") no perfil

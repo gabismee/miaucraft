@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
-import { countries, flagLabel, isKnownFlag, MAX_FLAGS, PRIDE_FLAGS, PRONOUNS, toggleFlag } from "@/lib/profile-extras";
+import { BR_STATES, countries, flagLabel, isKnownFlag, MAX_FLAGS, PRIDE_FLAGS, PRONOUNS, toggleFlag } from "@/lib/profile-extras";
 import { usernameFromAddress } from "@/lib/username";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,7 @@ const TABS = [
 type ProfileRow = NonNullable<NonNullable<ReturnType<typeof useMe>["data"]>["profile"]>;
 
 /** The song stored on a profile row, if any. */
-export function songOf(p: Pick<ProfileRow, "music_track_id" | "music_title" | "music_artist" | "music_preview_url" | "music_artwork_url" | "music_start">): ProfileSong | null {
+export function songOf(p: Pick<ProfileRow, "music_track_id" | "music_title" | "music_artist" | "music_preview_url" | "music_artwork_url" | "music_start" | "music_length">): ProfileSong | null {
   if (!p.music_track_id || !p.music_title || !p.music_preview_url) return null;
   return {
     id: p.music_track_id,
@@ -37,6 +37,7 @@ export function songOf(p: Pick<ProfileRow, "music_track_id" | "music_title" | "m
     previewUrl: p.music_preview_url,
     artworkUrl: p.music_artwork_url ?? "",
     start: p.music_start,
+    length: p.music_length,
   };
 }
 
@@ -48,6 +49,8 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
   const [pronouns, setPronouns] = useState("");
+  const [thought, setThought] = useState("");
+  const [nameColor, setNameColor] = useState<string | null>(null);
   const [flags, setFlags] = useState<string[]>([]);
   const [accent, setAccent] = useState<string | null>(null);
   const [background, setBackground] = useState<string | null>(null);
@@ -60,6 +63,8 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
     setName(profile.display_name);
     setBio(profile.bio);
     setPronouns(profile.pronouns);
+    setThought(profile.thought);
+    setNameColor(profile.name_color);
     setFlags(profile.flags.filter(isKnownFlag));
     setAccent(profile.accent_color);
     setBackground(profile.background_color);
@@ -199,6 +204,8 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
                 display_name: name.trim(),
                 bio: bio.trim(),
                 pronouns,
+                thought: thought.trim(),
+                name_color: nameColor,
                 flags,
                 accent_color: accent,
                 background_color: background,
@@ -208,6 +215,7 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
                 music_preview_url: song?.previewUrl ?? null,
                 music_artwork_url: song?.artworkUrl || null,
                 music_start: song?.start ?? 0,
+                music_length: song?.length ?? 30,
               },
               { onSuccess: () => onOpenChange(false) },
             );
@@ -238,6 +246,17 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
                 </select>
               </div>
               <div className="space-y-1">
+                <Label htmlFor="thought">Status (um pensamento)</Label>
+                <Input
+                  id="thought"
+                  value={thought}
+                  onChange={(e) => setThought(e.target.value)}
+                  maxLength={60}
+                  placeholder="No que você está pensando?"
+                />
+                <p className="text-right text-xs text-muted-foreground">{thought.length}/60</p>
+              </div>
+              <div className="space-y-1">
                 <Label htmlFor="bio">Bio</Label>
                 <Textarea
                   id="bio"
@@ -258,6 +277,7 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
             <>
               <fieldset className="space-y-2">
                 <legend className="text-sm font-bold">Cores do perfil</legend>
+                {colorRow("name", "Cor do nome", nameColor, setNameColor)}
                 {colorRow("accent", "Cor de destaque", accent, setAccent)}
                 {colorRow("background", "Cor de fundo", background, setBackground)}
               </fieldset>
@@ -300,6 +320,19 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
                             {c.label}
                           </option>
                         ))}
+                    </select>
+                    <select
+                      className="field"
+                      aria-label="Adicionar bandeira de estado do Brasil"
+                      value=""
+                      onChange={(e) => e.target.value && setFlags(toggleFlag(flags, e.target.value))}
+                    >
+                      <option value="">Adicionar bandeira de estado do Brasil…</option>
+                      {BR_STATES.filter((c) => !flags.includes(c.id)).map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.label}
+                        </option>
+                      ))}
                     </select>
                     <div className="flex flex-wrap gap-1.5">
                       {PRIDE_FLAGS.filter((f) => !flags.includes(f.id)).map((f) => (
