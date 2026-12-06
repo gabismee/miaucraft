@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canChooseCommunityAdmins, canManageCommunity, sortMembers } from "./communities";
+import { canChooseCommunityAdmins, canManageCommunity, sortMembers, wantsChatAlert } from "./communities";
 import { canManageMembers, canModerate, canPostAnnouncements, canPostEvents, canWriteOnWall, topRole } from "./permissions";
 
 describe("permissões por cargo", () => {
@@ -61,6 +61,11 @@ describe("admins de cada comunidade", () => {
   it("só quem criou a comunidade (ou a moderação do site) escolhe os admins dela", () => {
     expect(canChooseCommunityAdmins({ staff: false, isCreator: true })).toBe(true);
     expect(canChooseCommunityAdmins({ staff: false, isCreator: false })).toBe(false);
+  });
+  it("comunidade silenciada não avisa de mensagem nova; as outras continuam avisando", () => {
+    const base = { joined: ["a", "b"], muted: ["a"], alertsOff: false, openPath: "/feed" };
+    expect(wantsChatAlert({ ...base, communityId: "a" })).toBe(false);
+    expect(wantsChatAlert({ ...base, communityId: "b" })).toBe(true);
   });
   it("a lista de membros mostra quem está online primeiro", () => {
     const m = (user_id: string, role = "member") => ({ user_id, role, profile: { display_name: user_id } });

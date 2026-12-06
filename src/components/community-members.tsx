@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ShieldCheck, ShieldOff, UserMinus, UserRound } from "lucide-react";
+import { MoreVertical, ShieldCheck, ShieldOff, UserMinus, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -60,7 +60,7 @@ export function CommunityMembers({
       if (error) throw error;
     },
     onSuccess: (_d, v) => {
-      toast.success(v.admin ? "Agora é admin desta comunidade." : "Não é mais admin desta comunidade.");
+      toast.success(v.admin ? "Agora é ADM desta comunidade." : "Não é mais ADM desta comunidade.");
       refresh();
     },
     onError,
@@ -72,7 +72,7 @@ export function CommunityMembers({
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Pessoa removida da comunidade.");
+      toast.success("Pessoa expulsa da comunidade.");
       refresh();
     },
     onError,
@@ -117,7 +117,7 @@ export function CommunityMembers({
                         <span className="truncate text-sm font-bold">{name}</span>
                         {isCreator && <span className="rounded-full bg-gold px-2 text-[11px] font-bold text-gold-foreground">Criou</span>}
                         {isAdmin && !isCreator && (
-                          <span className="rounded-full bg-primary px-2 text-[11px] font-bold text-primary-foreground">Admin</span>
+                          <span className="rounded-full bg-primary px-2 text-[11px] font-bold text-primary-foreground">ADM</span>
                         )}
                       </span>
                       <span className="block truncate text-xs text-muted-foreground">
@@ -125,6 +125,7 @@ export function CommunityMembers({
                         {m.profile?.thought ? ` · ${m.profile.thought}` : ""}
                       </span>
                     </span>
+                    <MoreVertical className="size-4 shrink-0 text-muted-foreground" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-60">
                     <DropdownMenuItem asChild>
@@ -137,17 +138,18 @@ export function CommunityMembers({
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onSelect={() => setAdmin.mutate({ userId: m.user_id, admin: !isAdmin })}>
                           {isAdmin ? <ShieldOff /> : <ShieldCheck />}
-                          {isAdmin ? "Tirar de admin da comunidade" : "Tornar admin da comunidade"}
+                          {isAdmin ? "Tirar de ADM da comunidade" : "Colocar como ADM da comunidade"}
                         </DropdownMenuItem>
                       </>
                     )}
                     {canRemove && (
                       <DropdownMenuItem
+                        className="text-destructive focus:text-destructive"
                         onSelect={() => {
-                          if (window.confirm(`Remover ${name} desta comunidade?`)) remove.mutate(m.user_id);
+                          if (window.confirm(`Expulsar ${name} desta comunidade?`)) remove.mutate(m.user_id);
                         }}
                       >
-                        <UserMinus /> Remover da comunidade
+                        <UserMinus /> Expulsar da comunidade
                       </DropdownMenuItem>
                     )}
                   </DropdownMenuContent>

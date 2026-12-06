@@ -83,3 +83,51 @@ export function sortMembers<T extends Listed>(members: readonly T[], online: Rea
     (a, b) => rank(a) - rank(b) || (a.profile?.display_name ?? "").localeCompare(b.profile?.display_name ?? "", "pt-BR"),
   );
 }
+
+/** Communities the signed-in member silenced: no on-screen alert and no unread count for them. */
+export function useMutedCommunityIds(): string[] {
+  const { data: me } = useMe();
+  const { data } = useQuery({
+    queryKey: ["muted-communities", me?.id],
+    enabled: !!me,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("community_reads")
+        .select("community_id")
+        .eq("user_id", me!.id)
+        .eq("muted", true)
+        .limit(1000);
+      if (error) throw error;
+      return data.map((r) => r.community_id);
+    },
+  });
+  return data ?? [];
+}
+
+/** Silence a community, or turn its alerts back on. */
+export function useMuteCommunity() {
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { communityId: string; muted: boolean }) => {
+      if (!me) return;
+      const { error } = await supabase
+        .from("community_reads")
+        .upsert({ user_id: me.id, community_id: v.communityId, muted: v.muted });
+      if (error) throw error;
+    },
+    onSuccess: (_d, v) => {
+      toast.success(v.muted ? "Comunidade silenciada. Ela não avisa mais de mensagens novas." : "Avisos da comunidade ligados de novo.");
+      qc.invalidateQueries({ queryKey: ["muted-communities"] });
+      qc.invalidateQueries({ queryKey: ["unread"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+}
+
+/** Whether a new chat message should pop an on-screen alert for this member. */
+export function wantsChatAlert(v: { communityId: string; joined: readonly string[]; muted: readonly string[]; alertsOff: boolean; openPath: string }): boolean {
+  if (!v.joined.includes(v.communityId)) return false;
+  if (v.alertsOff || v.muted.includes(v.communityId)) return false;
+  return v.openPath !== `/comunidades/${v.communityId}`;
+}

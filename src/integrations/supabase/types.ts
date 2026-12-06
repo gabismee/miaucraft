@@ -170,17 +170,20 @@ export type Database = {
         Row: {
           community_id: string
           last_read_at: string
+          muted: boolean
           user_id: string
         }
         ComputedFields: never
         Insert: {
           community_id: string
           last_read_at?: string
+          muted?: boolean
           user_id: string
         }
         Update: {
           community_id?: string
           last_read_at?: string
+          muted?: boolean
           user_id?: string
         }
         Relationships: [

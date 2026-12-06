@@ -120,6 +120,13 @@
       "when": 1796580092912,
       "tag": "0016_profile_content_pin",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796582650487,
+      "tag": "0017_mute_communities",
+      "breakpoints": true
     }
   ]
 }

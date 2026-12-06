@@ -3,6 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Ban,
+  Bell,
+  BellOff,
   BarChart3,
   CornerUpLeft,
   Flag,
@@ -40,7 +42,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { type Author, StoredImage, timeAgo, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { activeMention, mentionedIds, REACTIONS, splitMentions, typingText } from "@/lib/chat";
-import { canManageCommunity, membersLabel, useCommunityMembers, useMembership, useMyCommunityIds } from "@/lib/communities";
+import {
+  canManageCommunity,
+  membersLabel,
+  useCommunityMembers,
+  useMembership,
+  useMuteCommunity,
+  useMutedCommunityIds,
+  useMyCommunityIds,
+} from "@/lib/communities";
 import { uploadImage } from "@/lib/media";
 import { useBlockedIds, useMe } from "@/lib/me";
 import { useMemberDirectory } from "@/lib/members";
@@ -427,6 +437,8 @@ function Chat() {
   const joined = useMyCommunityIds();
   const isMember = !!joined?.includes(communityId);
   const membership = useMembership();
+  const isMuted = useMutedCommunityIds().includes(communityId);
+  const mute = useMuteCommunity();
 
   const typingNames = signals.typingIds
     .filter((id) => !blocked.includes(id))
@@ -492,6 +504,19 @@ function Chat() {
           <Button variant="outline" size="sm" onClick={() => setRulesOpen((o) => !o)}>
             <ScrollText /> <span className="hidden sm:inline">Regras</span>
           </Button>
+          {isMember && (
+            <Button
+              variant="outline"
+              size="sm"
+              aria-pressed={isMuted}
+              disabled={mute.isPending}
+              onClick={() => mute.mutate({ communityId, muted: !isMuted })}
+            >
+              {isMuted ? <BellOff /> : <Bell />}
+              <span className="hidden sm:inline">{isMuted ? "Silenciada" : "Silenciar"}</span>
+              <span className="sr-only sm:hidden">{isMuted ? "Ligar avisos da comunidade" : "Silenciar comunidade"}</span>
+            </Button>
+          )}
           {joined && (
             <Button
               size="sm"

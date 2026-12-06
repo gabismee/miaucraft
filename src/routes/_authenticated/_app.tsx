@@ -18,7 +18,7 @@ import {
 import { UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminInbox } from "@/lib/admin-inbox";
-import { useMyCommunityIds } from "@/lib/communities";
+import { useMutedCommunityIds, useMyCommunityIds, wantsChatAlert } from "@/lib/communities";
 import { useBlockedIds, useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
 import { OnlineProvider } from "@/lib/presence";
@@ -41,6 +41,10 @@ function useMessageNotifications(myId: string | undefined, enabled: boolean, qui
   const joined = useMyCommunityIds();
   const joinedRef = useRef(joined);
   joinedRef.current = joined;
+  // Silenced communities stay quiet.
+  const muted = useMutedCommunityIds();
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
   // Members can turn the on-screen chat alert off in Configurações.
   const quietRef = useRef(quiet);
   quietRef.current = quiet;
@@ -54,7 +58,14 @@ function useMessageNotifications(myId: string | undefined, enabled: boolean, qui
         if (msg.author_id === myId || blockedRef.current.includes(msg.author_id)) return;
         if (!joinedRef.current?.includes(msg.community_id)) return;
         queryClient.invalidateQueries({ queryKey: ["unread"] });
-        if (quietRef.current || window.location.pathname === `/comunidades/${msg.community_id}`) return;
+        const alert = wantsChatAlert({
+          communityId: msg.community_id,
+          joined: joinedRef.current ?? [],
+          muted: mutedRef.current,
+          alertsOff: quietRef.current,
+          openPath: window.location.pathname,
+        });
+        if (!alert) return;
         const { data } = await supabase.from("communities").select("name").eq("id", msg.community_id).maybeSingle();
         toast(`Nova mensagem em ${data?.name ?? "uma comunidade"}`, { id: `msg-${msg.community_id}` });
       })

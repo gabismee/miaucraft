@@ -131,3 +131,7 @@
 - [x] Trocar "uma ADM" por "um ADM" na explicação da senha
 - [x] Melhorar o design de pedir permissão, entrar e página inicial sem alterar os demais textos
 - [x] Conferir as três telas no computador e no celular
+
+## Pedido ADM, expulsar e silenciar comunidade
+- [x] Lista de membros: colocar/tirar ADM da comunidade e expulsar, com menu visível
+- [x] Silenciar comunidade (sem aviso na tela nem contador de não lidas)

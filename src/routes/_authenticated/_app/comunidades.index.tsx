@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ImagePlus, LogIn, LogOut, MessageSquare, Plus, Search, Trash2, Users, X } from "lucide-react";
+import { BellOff, ImagePlus, LogIn, LogOut, MessageSquare, Plus, Search, Trash2, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CommunityImage } from "@/components/community-image";
@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ServerBadge, ServerFilterBar, ServerPicker } from "@/components/server-tag";
 import { matchesServer, type ServerFilter, type ServerId } from "@/lib/servers";
 import { supabase } from "@/integrations/supabase/client";
-import { COMMUNITY_LIMITS, membersLabel, useMembership, useMyCommunityIds } from "@/lib/communities";
+import { COMMUNITY_LIMITS, membersLabel, useMembership, useMyCommunityIds, useMutedCommunityIds } from "@/lib/communities";
 import { uploadImage } from "@/lib/media";
 import { useBlockedIds, useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
@@ -33,6 +33,7 @@ function Communities() {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const unread = useUnread();
+  const muted = useMutedCommunityIds();
   const blocked = useBlockedIds();
   const joined = useMyCommunityIds() ?? [];
   const membership = useMembership();
@@ -233,6 +234,11 @@ function Communities() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="break-words text-xl font-semibold">{c.name}</h2>
                     <ServerBadge server={c.server} />
+                    {muted.includes(c.id) && (
+                      <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                        <BellOff className="size-3.5" /> Silenciada
+                      </span>
+                    )}
                     {n > 0 && (
                       <span className="rounded-sm bg-destructive px-1.5 text-xs font-bold text-destructive-foreground">
                         {n > 99 ? "99+" : n} {n === 1 ? "nova" : "novas"}
