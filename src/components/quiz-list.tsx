@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Gamepad2, Star, Trash2, Trophy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ContentActions } from "@/components/content-actions";
 import { RankingList } from "@/components/quiz-ranking";
 import { Button } from "@/components/ui/button";
 import { StoredImage, UserAvatar } from "@/components/user-avatar";
@@ -26,7 +27,7 @@ export function useQuizzes() {
       const { data, error } = await supabase
         .from("quizzes")
         .select(
-          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url), quiz_questions(count), quiz_plays(count), quiz_favorites(user_id)",
+          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url), quiz_questions(count), quiz_plays(count), quiz_favorites(user_id), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
         )
         .order("created_at", { ascending: false })
         .limit(200);
@@ -124,6 +125,9 @@ export function QuizCard({ quiz: q }: { quiz: QuizRow }) {
               Jogar
             </Link>
           </Button>
+        </div>
+        <div className="border-t border-border pt-2">
+          <ContentActions kind="quiz" id={q.id} social={q} commentsLink />
         </div>
       </div>
     </article>

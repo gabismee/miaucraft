@@ -1,13 +1,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, UserRound } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Check, KeyRound } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { meQuery, useMe } from "@/lib/me";
 import { NOTIFICATION_KINDS, type NotificationKind, toggleMuted } from "@/lib/notifications";
 import { ACCENT_PRESETS, accentTokens, MODES, useTheme } from "@/lib/theme";
+import { PASSWORD_MIN, passwordProblem, usernameFromAddress } from "@/lib/username";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/configuracoes")({
@@ -130,12 +134,80 @@ function Settings() {
         </ul>
       </section>
 
-      <section className="space-y-3 rounded-sm border border-border bg-card p-5 shadow-block">
-        <h2 className="text-xl font-semibold">Conta</h2>
-        <Link to="/perfil" className="flex w-fit items-center gap-2 rounded-full border border-input px-4 py-2 text-sm font-bold hover:bg-muted">
-          <UserRound className="size-4" /> Editar foto, capa, nome e bio
-        </Link>
-      </section>
+      <AccountSection email={me?.email ?? ""} />
     </div>
+  );
+}
+
+/** The account itself (not the profile): the login name and changing the password. */
+function AccountSection({ email }: { email: string }) {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+
+  const change = useMutation({
+    mutationFn: async () => {
+      const problem = passwordProblem({ current, next, confirm });
+      if (problem) throw new Error(problem);
+      // The backend itself checks the current password before accepting the new one.
+      const { error } = await supabase.auth.updateUser({ password: next, current_password: current });
+      if (error) {
+        const code = error.code ?? "";
+        throw new Error(
+          code.startsWith("current_password")
+            ? "A senha atual não confere."
+            : code === "same_password"
+              ? "A nova senha precisa ser diferente da atual."
+              : code === "weak_password" || /weak|guess|pwned|known/i.test(error.message)
+                ? "Essa senha é fácil de adivinhar. Escolha outra, com letras e números."
+                : "Não foi possível trocar a senha. Tente de novo.",
+        );
+      }
+    },
+    onSuccess: () => {
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+      toast.success("Senha trocada! Use a nova senha na próxima vez que entrar.");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <section className="space-y-4 rounded-sm border border-border bg-card p-5 shadow-block">
+      <div>
+        <h2 className="text-xl font-semibold">Conta</h2>
+        <p className="text-sm text-muted-foreground">
+          Você entra no site com o nome <strong className="text-foreground">{usernameFromAddress(email) || "…"}</strong>.
+        </p>
+      </div>
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          change.mutate();
+        }}
+      >
+        <h3 className="flex items-center gap-2 font-sans text-base font-bold">
+          <KeyRound className="size-4 text-primary" /> Trocar a senha
+        </h3>
+        <div className="space-y-1">
+          <Label htmlFor="senha-atual">Senha atual</Label>
+          <Input id="senha-atual" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="senha-nova">Nova senha</Label>
+          <Input id="senha-nova" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          <p className="text-xs text-muted-foreground">Pelo menos {PASSWORD_MIN} caracteres, com letras e números.</p>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="senha-confirma">Repita a nova senha</Label>
+          <Input id="senha-confirma" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        </div>
+        <Button type="submit" disabled={change.isPending || !email}>
+          {change.isPending ? "Trocando…" : "Trocar senha"}
+        </Button>
+      </form>
+    </section>
   );
 }

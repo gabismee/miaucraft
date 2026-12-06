@@ -103,3 +103,9 @@
 - [x] 3 Wikis aparecem no perfil de quem criou
 - [x] 4 Filtro por tipo e pesquisa em Publicações
 - [x] 5 Lupa de pesquisa em Comunidades
+
+## Pedido comentários e ações em quiz/wiki + senha + formatação na wiki
+- [x] 1 Comentar em quizzes e wikis
+- [x] 2 Curtir, salvar e republicar quizzes e wikis
+- [x] 3 Configurações → Conta: trocar a senha (em vez do atalho para o perfil)
+- [x] 4 Wiki com formatação e limite maior (50 mil letras)

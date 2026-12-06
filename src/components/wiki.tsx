@@ -3,14 +3,15 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { BookOpen, ImagePlus, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ContentActions } from "@/components/content-actions";
+import { RichEditor } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadImage, useSignedUrl } from "@/lib/media";
 import { useMe } from "@/lib/me";
 import { cn } from "@/lib/utils";
-import { WIKI_LIMITS } from "@/lib/wiki";
+import { WIKI_LIMITS, wikiLetters } from "@/lib/wiki";
 
 const subPill = (active: boolean) =>
   cn(
@@ -25,7 +26,9 @@ export function useWikiEntries() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("wiki_entries")
-        .select("id, title, category, image_url, created_at, author_id, author:profiles(id, display_name)")
+        .select(
+          "id, title, category, image_url, created_at, author_id, author:profiles!wiki_entries_author_id_fkey(id, display_name), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
+        )
         .order("created_at", { ascending: false })
         .limit(500);
       if (error) throw error;
@@ -61,16 +64,18 @@ export function WikiForm() {
   const [body, setBody] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const categories = [...new Set((list.data ?? []).map((e) => e.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const letters = wikiLetters(body);
 
   const create = useMutation({
     mutationFn: async () => {
       if (!me) return null;
       if (title.trim().length < 2) throw new Error("Dê um título à wiki.");
-      if (!body.trim()) throw new Error("Escreva o conteúdo da wiki.");
+      if (!letters) throw new Error("Escreva o conteúdo da wiki.");
+      if (letters > WIKI_LIMITS.body) throw new Error(`O texto pode ter no máximo ${WIKI_LIMITS.body.toLocaleString("pt-BR")} letras.`);
       const image_url = file ? await uploadImage(me.id, file) : null;
       const { data, error } = await supabase
         .from("wiki_entries")
-        .insert({ author_id: me.id, title: title.trim(), category: category.trim(), body: body.trim(), image_url })
+        .insert({ author_id: me.id, title: title.trim(), category: category.trim(), body, image_url })
         .select("id")
         .single();
       if (error) throw new Error("Não foi possível criar a wiki.");
@@ -105,14 +110,13 @@ export function WikiForm() {
           <option key={c} value={c} />
         ))}
       </datalist>
-      <Textarea
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        placeholder="Escreva o conteúdo da wiki…"
-        aria-label="Conteúdo da wiki"
-        rows={8}
-        maxLength={WIKI_LIMITS.body}
-      />
+      <RichEditor onChange={setBody} placeholder="Escreva o conteúdo da wiki…" />
+      <p
+        aria-live="polite"
+        className={cn("text-right text-xs font-bold", letters > WIKI_LIMITS.body ? "text-destructive" : "text-muted-foreground")}
+      >
+        {letters.toLocaleString("pt-BR")}/{WIKI_LIMITS.body.toLocaleString("pt-BR")} letras
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
           <ImagePlus className="size-4" /> Imagem de capa
@@ -126,7 +130,7 @@ export function WikiForm() {
             </button>
           </span>
         )}
-        <Button type="submit" className="ml-auto" disabled={create.isPending}>
+        <Button type="submit" className="ml-auto" disabled={create.isPending || letters > WIKI_LIMITS.body}>
           {create.isPending ? "Criando…" : "Publicar wiki"}
         </Button>
       </div>
@@ -137,23 +141,24 @@ export function WikiForm() {
 /** A wiki page as one line of the publications list. */
 export function WikiFeedCard({ entry: e }: { entry: WikiRow }) {
   return (
-    <Link
-      to="/wiki/$entryId"
-      params={{ entryId: e.id }}
-      className="flex overflow-hidden rounded-sm border border-border bg-card shadow-block hover:border-primary"
-    >
-      <Cover path={e.image_url} title={e.title} className="size-24 shrink-0" />
-      <div className="min-w-0 flex-1 p-3">
-        <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-primary">
-          <BookOpen className="size-3.5" /> Wiki
-        </p>
-        <h2 className="line-clamp-2 break-words text-lg font-semibold">{e.title}</h2>
-        <p className="truncate text-xs text-muted-foreground">
-          {e.category ? `${e.category} · ` : ""}
-          {e.author?.display_name ?? "Jogador"}
-        </p>
+    <article className="overflow-hidden rounded-sm border border-border bg-card shadow-block">
+      <Link to="/wiki/$entryId" params={{ entryId: e.id }} className="flex hover:bg-muted/40">
+        <Cover path={e.image_url} title={e.title} className="size-24 shrink-0" />
+        <div className="min-w-0 flex-1 p-3">
+          <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-primary">
+            <BookOpen className="size-3.5" /> Wiki
+          </p>
+          <h2 className="line-clamp-2 break-words text-lg font-semibold">{e.title}</h2>
+          <p className="truncate text-xs text-muted-foreground">
+            {e.category ? `${e.category} · ` : ""}
+            {e.author?.display_name ?? "Jogador"}
+          </p>
+        </div>
+      </Link>
+      <div className="border-t border-border px-3 py-2">
+        <ContentActions kind="wiki" id={e.id} social={e} commentsLink />
       </div>
-    </Link>
+    </article>
   );
 }
 

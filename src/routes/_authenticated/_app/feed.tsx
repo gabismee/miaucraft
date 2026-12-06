@@ -3,14 +3,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BarChart3, BookOpen, FileText, Gamepad2, ImagePlus, type LucideIcon, PenLine, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { type FeedExtra, PostList } from "@/components/post-list";
+import { PostList } from "@/components/post-list";
 import { QuizForm } from "@/components/quiz-form";
-import { QuizBrowser, QuizCard, quizMatches, useQuizzes } from "@/components/quiz-list";
+import { useContentExtras } from "@/components/content-feed";
+import { QuizBrowser } from "@/components/quiz-list";
 import { RichEditor } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { timeAgo } from "@/components/user-avatar";
-import { WikiFeedCard, WikiForm, WikiGrid, useWikiEntries, wikiMatches } from "@/components/wiki";
+import { WikiForm, WikiGrid } from "@/components/wiki";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
@@ -54,8 +55,8 @@ function Feed() {
     const timer = setTimeout(() => setTerm(search.trim()), 300);
     return () => clearTimeout(timer);
   }, [search]);
-  const quizzes = useQuizzes();
-  const wikis = useWikiEntries();
+  const extras = useContentExtras({ term });
+  const savedExtras = useContentExtras({ term, saved: true });
   const [text, setText] = useState("");
   const [editorKey, setEditorKey] = useState(0);
   const [file, setFile] = useState<File | null>(null);
@@ -179,11 +180,6 @@ function Feed() {
   });
 
   const letters = plainText(text).trim().length;
-  // In "Tudo", quizzes and wikis appear among the publications, by date.
-  const extras: FeedExtra[] = [
-    ...(quizzes.data ?? []).filter((q) => quizMatches(q, term)).map((q) => ({ key: `quiz-${q.id}`, at: q.created_at, node: <QuizCard quiz={q} /> })),
-    ...(wikis.data ?? []).filter((e) => wikiMatches(e, term)).map((e) => ({ key: `wiki-${e.id}`, at: e.created_at, node: <WikiFeedCard entry={e} /> })),
-  ];
   const postFilter = { search: term, ...(type === "post" || type === "poll" ? { kind: type } : {}) };
   const chip = "flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted";
 
@@ -435,7 +431,8 @@ function Feed() {
         <PostList
           saved
           {...postFilter}
-          emptyText={term ? "Nada encontrado." : "Você ainda não salvou nenhuma publicação. Toque em “Salvar” em uma publicação para guardá-la aqui."}
+          extras={type === "tudo" ? savedExtras : []}
+          emptyText={term ? "Nada encontrado." : "Você ainda não salvou nada. Toque em “Salvar” em uma publicação, quiz ou wiki para guardar aqui."}
         />
       ) : following.data ? (
         <PostList

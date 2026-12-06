@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { CalendarDays, Pencil, Pickaxe, UserCheck, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useContentExtras } from "@/components/content-feed";
 import { PostList } from "@/components/post-list";
 import { EditProfile, songOf } from "@/components/profile-edit";
 import { ProfileFlags } from "@/components/profile-flags";
@@ -29,6 +30,8 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
   const mine = me?.id === userId;
   const [editOpen, setEditOpen] = useState(false);
   const [tab, setTab] = useState<"posts" | "wall" | "wiki">(initialTab);
+  // Their quizzes and the quizzes and wikis they republished appear among their publications.
+  const extras = useContentExtras({ authorId: userId });
   const [listOpen, setListOpen] = useState<"followers" | "following" | null>(null);
 
   const member = useQuery({
@@ -248,6 +251,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
       {tab === "posts" ? (
         <PostList
           authorId={userId}
+          extras={extras}
           emptyText={mine ? "Você ainda não publicou nada." : "Este membro ainda não publicou nada."}
         />
       ) : tab === "wiki" ? (

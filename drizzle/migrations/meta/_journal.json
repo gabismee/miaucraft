@@ -99,6 +99,13 @@
       "when": 1796525470281,
       "tag": "0013_news_likes_admin_only",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796526505142,
+      "tag": "0014_content_social_and_wiki_limit",
+      "breakpoints": true
     }
   ]
 }

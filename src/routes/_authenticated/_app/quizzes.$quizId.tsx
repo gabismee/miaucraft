@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, Gamepad2, Star, Trophy, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ContentActions, ContentComments } from "@/components/content-actions";
 import { RankingList } from "@/components/quiz-ranking";
 import { Button } from "@/components/ui/button";
 import { AuthorLine, StoredImage } from "@/components/user-avatar";
@@ -32,7 +33,7 @@ function QuizPage() {
       const { data, error } = await supabase
         .from("quizzes")
         .select(
-          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url), quiz_questions(id, position, text, options), quiz_favorites(user_id)",
+          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url), quiz_questions(id, position, text, options), quiz_favorites(user_id), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
         )
         .eq("id", quizId)
         .maybeSingle();
@@ -135,6 +136,7 @@ function QuizPage() {
             {questions.length} {questions.length === 1 ? "pergunta" : "perguntas"}
           </span>
         </div>
+        <ContentActions kind="quiz" id={q.id} social={q} />
         {!answers && !result && (
           <Button variant="gold" size="lg" disabled={questions.length === 0} onClick={() => setAnswers([])}>
             <Gamepad2 /> Jogar
@@ -225,6 +227,8 @@ function QuizPage() {
           emptyText="Ninguém jogou ainda. Seja a primeira pessoa!"
         />
       </section>
+
+      <ContentComments kind="quiz" id={q.id} />
     </div>
   );
 }

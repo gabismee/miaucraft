@@ -3,15 +3,17 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ImagePlus, Pencil, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ContentActions, ContentComments } from "@/components/content-actions";
+import { RichEditor, RichText } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { AuthorLine, StoredImage, timeAgo } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
-import { WIKI_LIMITS } from "@/lib/wiki";
+import { cn } from "@/lib/utils";
+import { WIKI_LIMITS, wikiLetters } from "@/lib/wiki";
 
 export const Route = createFileRoute("/_authenticated/_app/wiki/$entryId")({
   head: () => ({ meta: [{ title: "Página da wiki — MiauCraft" }] }),
@@ -30,7 +32,9 @@ function WikiEntry() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("wiki_entries")
-        .select("*, author:profiles(id, display_name, avatar_url)")
+        .select(
+          "*, author:profiles!wiki_entries_author_id_fkey(id, display_name, avatar_url), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
+        )
         .eq("id", entryId)
         .maybeSingle();
       if (error) throw error;
@@ -43,11 +47,13 @@ function WikiEntry() {
     mutationFn: async () => {
       if (!me || !draft) return;
       if (draft.title.trim().length < 2) throw new Error("Dê um título à página.");
-      if (!draft.body.trim()) throw new Error("Escreva o conteúdo da página.");
+      const letters = wikiLetters(draft.body);
+      if (!letters) throw new Error("Escreva o conteúdo da página.");
+      if (letters > WIKI_LIMITS.body) throw new Error(`O texto pode ter no máximo ${WIKI_LIMITS.body.toLocaleString("pt-BR")} letras.`);
       const image_url = draft.file ? await uploadImage(me.id, draft.file) : draft.image;
       const { error } = await supabase
         .from("wiki_entries")
-        .update({ title: draft.title.trim(), category: draft.category.trim(), body: draft.body.trim(), image_url, updated_at: new Date().toISOString() })
+        .update({ title: draft.title.trim(), category: draft.category.trim(), body: draft.body, image_url, updated_at: new Date().toISOString() })
         .eq("id", entryId);
       if (error) throw new Error("Não foi possível salvar a página.");
     },
@@ -96,13 +102,16 @@ function WikiEntry() {
             aria-label="Categoria da página"
             maxLength={WIKI_LIMITS.category}
           />
-          <Textarea
-            value={draft.body}
-            onChange={(ev) => setDraft({ ...draft, body: ev.target.value })}
-            aria-label="Conteúdo da página"
-            rows={14}
-            maxLength={WIKI_LIMITS.body}
-          />
+          <RichEditor initial={e.body} onChange={(body) => setDraft((d) => (d ? { ...d, body } : d))} placeholder="Conteúdo da página" />
+          <p
+            aria-live="polite"
+            className={cn(
+              "text-right text-xs font-bold",
+              wikiLetters(draft.body) > WIKI_LIMITS.body ? "text-destructive" : "text-muted-foreground",
+            )}
+          >
+            {wikiLetters(draft.body).toLocaleString("pt-BR")}/{WIKI_LIMITS.body.toLocaleString("pt-BR")} letras
+          </p>
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
               <ImagePlus className="size-4" /> {draft.image || draft.file ? "Trocar imagem" : "Imagem de capa"}
@@ -162,13 +171,17 @@ function WikiEntry() {
               </div>
             )}
           </div>
-          <p className="whitespace-pre-wrap break-words leading-relaxed">{e.body}</p>
+          <RichText value={e.body} className="leading-relaxed" />
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
             <AuthorLine author={e.author} at={e.created_at} />
             {e.updated_at !== e.created_at && <p className="text-xs text-muted-foreground">Atualizada {timeAgo(e.updated_at)}</p>}
           </div>
+          <div className="border-t border-border pt-2">
+            <ContentActions kind="wiki" id={e.id} social={e} />
+          </div>
         </article>
       )}
+      {!draft && <ContentComments kind="wiki" id={e.id} />}
     </div>
   );
 }
