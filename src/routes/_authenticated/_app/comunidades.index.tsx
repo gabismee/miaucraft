@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ImagePlus, LogIn, LogOut, Plus, Search, Trash2, Users, X } from "lucide-react";
-import { useState } from "react";
+import { ImagePlus, LogIn, LogOut, MessageSquare, Plus, Search, Trash2, Users, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CommunityImage } from "@/components/community-image";
 import { Button } from "@/components/ui/button";
@@ -12,8 +12,10 @@ import { matchesServer, type ServerFilter, type ServerId } from "@/lib/servers";
 import { supabase } from "@/integrations/supabase/client";
 import { COMMUNITY_LIMITS, membersLabel, useMembership, useMyCommunityIds } from "@/lib/communities";
 import { uploadImage } from "@/lib/media";
-import { useMe } from "@/lib/me";
+import { useBlockedIds, useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
+import { timeAgo } from "@/components/user-avatar";
+import { cn } from "@/lib/utils";
 import { useUnread } from "@/lib/unread";
 
 export const Route = createFileRoute("/_authenticated/_app/comunidades/")({
@@ -31,6 +33,7 @@ function Communities() {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const unread = useUnread();
+  const blocked = useBlockedIds();
   const joined = useMyCommunityIds() ?? [];
   const membership = useMembership();
   const [open, setOpen] = useState(false);
@@ -45,21 +48,35 @@ function Communities() {
   const term = search.trim().toLowerCase();
 
   const list = useQuery({
-    queryKey: ["communities"],
+    queryKey: ["communities", "latest", blocked],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("communities")
-        .select("*, community_members(count)")
+      let query = supabase.from("communities")
+        .select("*, community_members(count), messages(id, content, image_url, author_id, created_at, author:profiles!messages_author_id_fkey(display_name))")
+        .eq("messages.deleted", false)
+        .order("created_at", { referencedTable: "messages", ascending: false })
+        .limit(1, { referencedTable: "messages" })
         .order("created_at")
         .limit(200);
+      if (blocked.length) query = query.not("messages.author_id", "in", `(${blocked.join(",")})`);
+      const { data, error } = await query;
       if (error) throw error;
       return data;
     },
   });
 
+  useEffect(() => {
+    const channel = supabase.channel("community-list-activity")
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => {
+        qc.invalidateQueries({ queryKey: ["communities"] });
+        qc.invalidateQueries({ queryKey: ["unread"] });
+      }).subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [qc]);
+
   const shown = (list.data ?? []).filter(
     (c) => matchesServer(c.server, filter) && (!term || `${c.name} ${c.topic} ${c.description ?? ""}`.toLowerCase().includes(term)),
-  );
+  ).sort((a, b) => Number((unread[b.id] ?? 0) > 0) - Number((unread[a.id] ?? 0) > 0)
+    || Date.parse(b.messages[0]?.created_at ?? b.created_at) - Date.parse(a.messages[0]?.created_at ?? a.created_at));
 
   const create = useMutation({
     mutationFn: async () => {
@@ -200,15 +217,19 @@ function Communities() {
           {term ? "Nenhuma comunidade encontrada." : "Nenhuma comunidade por aqui ainda."}
         </p>
       )}
+      {list.isLoading && <p className="text-muted-foreground">Carregando comunidades…</p>}
+      {list.isError && <p className="text-destructive">Não foi possível carregar as comunidades.</p>}
       <ul className="grid gap-4 sm:grid-cols-2">
         {shown.map((c) => {
           const n = unread[c.id] ?? 0;
           const isMember = joined.includes(c.id);
+          const latest = c.messages[0];
           return (
-            <li key={c.id} className="relative flex flex-col rounded-sm border border-border bg-card shadow-block hover:border-primary">
+            <li key={c.id} className={cn("relative flex flex-col rounded-sm border bg-card shadow-block transition-colors hover:border-primary", n > 0 ? "border-primary" : "border-border")}>
+              {isMember && <span className="px-4 pt-3 text-xs font-semibold text-primary">Você participa</span>}
               <Link to="/comunidades/$communityId" params={{ communityId: c.id }} className="flex flex-1 gap-3 p-4 pr-12">
                 <CommunityImage path={c.image_url} name={c.name} />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="break-words text-xl font-semibold">{c.name}</h2>
                     <ServerBadge server={c.server} />
@@ -219,7 +240,16 @@ function Communities() {
                     )}
                   </div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-secondary-foreground">Assunto: {c.topic}</p>
-                  {c.description && <p className="mt-2 text-sm text-muted-foreground">{c.description}</p>}
+                  {c.description && <p className="mt-2 line-clamp-2 break-words text-sm text-muted-foreground">{c.description}</p>}
+                </div>
+              </Link>
+              <Link to="/comunidades/$communityId" params={{ communityId: c.id }} aria-label={`Última conversa em ${c.name}`} className="mx-4 mb-3 flex min-w-0 items-center gap-2 border-t border-border pt-3 text-sm hover:text-primary">
+                <MessageSquare className="size-4 shrink-0 text-muted-foreground" />
+                <div className="min-w-0 flex-1">
+                  <p className={cn("truncate", n > 0 ? "font-semibold text-foreground" : "text-muted-foreground")}>
+                    {latest ? <><span className="font-semibold">{latest.author_id === me?.id ? "Você" : latest.author?.display_name ?? "Jogador"}: </span>{latest.content || (latest.image_url ? "Imagem" : "Enquete")}</> : "Nenhuma conversa ainda"}
+                  </p>
+                  {latest && <p className="mt-0.5 text-xs text-muted-foreground">{timeAgo(latest.created_at)}</p>}
                 </div>
               </Link>
               <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2">

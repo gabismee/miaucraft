@@ -4,6 +4,8 @@ import { BookOpen, ImagePlus, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ContentActions } from "@/components/content-actions";
+import { ContentTypeBadge } from "@/components/content-type-badge";
+import { ProfilePinButton } from "@/components/profile-pin";
 import { RichEditor } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -145,18 +147,17 @@ export function WikiFeedCard({ entry: e }: { entry: WikiRow }) {
       <Link to="/wiki/$entryId" params={{ entryId: e.id }} className="flex hover:bg-muted/40">
         <Cover path={e.image_url} title={e.title} className="size-24 shrink-0" />
         <div className="min-w-0 flex-1 p-3">
-          <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-primary">
-            <BookOpen className="size-3.5" /> Wiki
-          </p>
-          <h2 className="line-clamp-2 break-words text-lg font-semibold">{e.title}</h2>
+          <ContentTypeBadge kind="wiki" />
+          <h2 className="mt-1 line-clamp-2 break-words text-lg font-semibold">{e.title}</h2>
           <p className="truncate text-xs text-muted-foreground">
             {e.category ? `${e.category} · ` : ""}
             {e.author?.display_name ?? "Jogador"}
           </p>
         </div>
       </Link>
-      <div className="border-t border-border px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between border-t border-border px-3 py-2">
         <ContentActions kind="wiki" id={e.id} social={e} commentsLink />
+        <ProfilePinButton kind="wiki" id={e.id} authorId={e.author_id} />
       </div>
     </article>
   );
@@ -193,11 +194,11 @@ export function WikiGrid({ search = "", authorId, emptyText }: { search?: string
       )}
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {shown.map((e) => (
-          <li key={e.id}>
+          <li key={e.id} className="overflow-hidden rounded-sm border border-border bg-card">
             <Link
               to="/wiki/$entryId"
               params={{ entryId: e.id }}
-              className="block overflow-hidden rounded-sm border border-border bg-card shadow-block hover:border-primary"
+              className="block overflow-hidden hover:bg-muted/40"
             >
               <Cover path={e.image_url} title={e.title} className="aspect-[4/3] w-full" />
               <div className="p-3">
@@ -208,6 +209,7 @@ export function WikiGrid({ search = "", authorId, emptyText }: { search?: string
                 </p>
               </div>
             </Link>
+            <div className="flex justify-end border-t border-border px-1"><ProfilePinButton kind="wiki" id={e.id} authorId={e.author_id} /></div>
           </li>
         ))}
       </ul>

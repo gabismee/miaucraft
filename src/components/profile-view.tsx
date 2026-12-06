@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, Pencil, Pickaxe, UserCheck, UserPlus } from "lucide-react";
+import { CalendarDays, Pencil, Pickaxe, Pin, UserCheck, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useContentExtras } from "@/components/content-feed";
@@ -9,7 +9,8 @@ import { EditProfile, songOf } from "@/components/profile-edit";
 import { ProfileFlags } from "@/components/profile-flags";
 import { ProfileMusic } from "@/components/profile-music";
 import { ProfileWall } from "@/components/profile-wall";
-import { WikiGrid } from "@/components/wiki";
+import { useWikiEntries, WikiFeedCard, WikiGrid } from "@/components/wiki";
+import { useProfilePin } from "@/components/profile-pin";
 import { CrownIcon } from "@/components/role-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -32,6 +33,9 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
   const [tab, setTab] = useState<"posts" | "wall" | "wiki">(initialTab);
   // Their quizzes and the quizzes and wikis they republished appear among their publications.
   const extras = useContentExtras({ authorId: userId });
+  const pin = useProfilePin(userId);
+  const wikis = useWikiEntries();
+  const pinnedWiki = wikis.data?.find((entry) => entry.id === pin.data?.wiki_id);
   const [listOpen, setListOpen] = useState<"followers" | "following" | null>(null);
 
   const member = useQuery({
@@ -65,7 +69,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
       const { data, error } = await supabase
         .from("follows")
         .select("follower_id")
-        .eq("follower_id", me!.id)
+        .eq("follower_id", me?.id ?? "")
         .eq("following_id", userId)
         .maybeSingle();
       if (error) throw error;
@@ -140,7 +144,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
           {coverUrl && <img src={coverUrl} alt="" className="size-full object-cover" />}
         </div>
         <div className="px-5 pb-5">
-          <div className="flex items-end justify-between gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <UserAvatar
               name={m.display_name}
               path={m.avatar_url}
@@ -155,7 +159,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
               </p>
             )}
             {mine ? (
-              <Button variant="outline" className="font-bold" onClick={() => setEditOpen(true)}>
+              <Button variant="outline" className="ml-auto font-bold" onClick={() => setEditOpen(true)}>
                 <Pencil /> Editar perfil
               </Button>
             ) : (
@@ -227,6 +231,13 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
         </div>
       </section>
 
+      {pin.isError && <p className="text-sm text-destructive">Não foi possível carregar o destaque do perfil.</p>}
+      {(pin.data?.post_id || pinnedWiki) && (
+        <section aria-label="Destaque do perfil" className="space-y-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-primary"><Pin className="size-4" /> Fixado no perfil</h2>
+          {pin.data?.post_id ? <PostList postId={pin.data.post_id} emptyText="" /> : pinnedWiki ? <WikiFeedCard entry={pinnedWiki} /> : null}
+        </section>
+      )}
       <div className="grid grid-cols-3 gap-1 rounded-md border border-border bg-card p-1">
         {(
           [
@@ -235,7 +246,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
             ["wall", "Mural"],
           ] as const
         ).map(([value, label]) => (
-          <button
+          <Button variant="ghost"
             key={value}
             aria-pressed={tab === value}
             onClick={() => setTab(value)}
@@ -245,12 +256,13 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
             )}
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
       {tab === "posts" ? (
         <PostList
           authorId={userId}
+          {...(pin.data?.post_id ? { excludePostId: pin.data.post_id } : {})}
           extras={extras}
           emptyText={mine ? "Você ainda não publicou nada." : "Este membro ainda não publicou nada."}
         />

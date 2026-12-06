@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Trash2 } from "lucide-react";
+import { LifeBuoy, ShieldAlert, Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AttachmentLink } from "@/components/attachment-link";
@@ -12,6 +12,7 @@ import { timeAgo, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { ticketLabel } from "@/lib/support";
 import { removeMember } from "@/lib/admin.functions";
+import { useAdminInbox } from "@/lib/admin-inbox";
 import { useMe } from "@/lib/me";
 import { canManageMembers, canModerate, ROLE_LABEL, topRole, type Role } from "@/lib/permissions";
 
@@ -30,6 +31,9 @@ const STATUS_LABEL: Record<string, string> = {
 
 function Admin() {
   const { data: me } = useMe();
+  const inbox = useAdminInbox();
+  const [tab, setTab] = useState<string | null>(null);
+  const [pendingMembers, setPendingMembers] = useState(false);
   if (!me) return null;
   if (!canModerate(me.role)) {
     return <p className="text-muted-foreground">Esta área é só para a administração.</p>;
@@ -38,7 +42,19 @@ function Admin() {
   return (
     <div className="space-y-5">
       <h1 className="title-marker text-3xl font-bold">Administração</h1>
-      <Tabs defaultValue={admin ? "membros" : "denuncias"}>
+      <div className={admin ? "grid gap-2 sm:grid-cols-3" : "grid gap-2 sm:grid-cols-2"}>
+        {[
+          ...(admin ? [{ id: "membros", label: "Pedidos de entrada", count: inbox.data?.members, icon: UserPlus, color: "text-gold" }] : []),
+          { id: "denuncias", label: "Denúncias pendentes", count: inbox.data?.reports, icon: ShieldAlert, color: "text-destructive" },
+          { id: "suporte", label: "Suporte em aberto", count: inbox.data?.tickets, icon: LifeBuoy, color: "text-creative" },
+        ].map((item) => <Button key={item.id} variant="outline" className="h-auto justify-start gap-3 whitespace-normal px-4 py-4 text-left" onClick={() => { setTab(item.id); if (item.id === "membros") setPendingMembers(true); }}>
+          <item.icon className={`size-5 shrink-0 ${item.color}`} />
+          <span className="min-w-0 flex-1 text-sm">{item.label}</span>
+          <span className={`text-2xl font-bold tabular-nums ${item.color}`}>{item.count ?? "—"}</span>
+        </Button>)}
+      </div>
+      {inbox.isError && <p className="text-sm text-destructive">Não foi possível atualizar as pendências.</p>}
+      <Tabs value={tab ?? (admin ? "membros" : "denuncias")} onValueChange={setTab}>
         <TabsList className="h-auto flex-wrap">
           {admin && <TabsTrigger value="membros">Membros</TabsTrigger>}
           <TabsTrigger value="denuncias">Denúncias</TabsTrigger>
@@ -46,7 +62,7 @@ function Admin() {
         </TabsList>
         {admin && (
           <TabsContent value="membros">
-            <Members myId={me.id} />
+            <Members myId={me.id} pendingOnly={pendingMembers} onPendingChange={setPendingMembers} />
           </TabsContent>
         )}
         <TabsContent value="denuncias">
@@ -60,7 +76,7 @@ function Admin() {
   );
 }
 
-function Members({ myId }: { myId: string }) {
+function Members({ myId, pendingOnly, onPendingChange }: { myId: string; pendingOnly: boolean; onPendingChange: (value: boolean) => void }) {
   const qc = useQueryClient();
   const removeFn = useServerFn(removeMember);
 
@@ -80,7 +96,7 @@ function Members({ myId }: { myId: string }) {
   });
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["admin-members"] });
-    qc.invalidateQueries({ queryKey: ["pending-count"] });
+    qc.invalidateQueries({ queryKey: ["admin-inbox"] });
   };
 
   const setStatus = useMutation({
@@ -112,12 +128,17 @@ function Members({ myId }: { myId: string }) {
     onError,
   });
 
-  const sorted = [...(members.data ?? [])].sort(
+  const sorted = [...(members.data ?? [])].filter((m) => !pendingOnly || m.status === "pending").sort(
     (a, b) => Number(b.status === "pending") - Number(a.status === "pending"),
   );
 
   return (
     <ul className="space-y-2">
+      <li className="flex flex-wrap gap-2 pb-2">
+        <Button size="sm" variant={pendingOnly ? "outline" : "secondary"} aria-pressed={!pendingOnly} onClick={() => onPendingChange(false)}>Todos os membros</Button>
+        <Button size="sm" variant={pendingOnly ? "secondary" : "outline"} aria-pressed={pendingOnly} onClick={() => onPendingChange(true)}>Pedidos de entrada</Button>
+      </li>
+      {members.data && sorted.length === 0 && <li className="py-8 text-center text-muted-foreground">Nenhum pedido de entrada pendente.</li>}
       {sorted.some((m) => m.status === "pending") && (
         <li className="rounded-sm bg-accent p-3 text-sm font-semibold text-accent-foreground">
           Há pedidos de entrada esperando você aceitar ou recusar.
@@ -194,6 +215,7 @@ function Members({ myId }: { myId: string }) {
 
 function Reports() {
   const qc = useQueryClient();
+  const [pendingOnly, setPendingOnly] = useState(true);
   const reports = useQuery({
     queryKey: ["reports"],
     queryFn: async () => {
@@ -208,7 +230,10 @@ function Reports() {
       return data;
     },
   });
-  const refresh = () => qc.invalidateQueries({ queryKey: ["reports"] });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["reports"] });
+    qc.invalidateQueries({ queryKey: ["admin-inbox"] });
+  };
 
   const resolve = useMutation({
     mutationFn: async (v: { id: string; messageId?: string }) => {
@@ -238,8 +263,13 @@ function Reports() {
 
   return (
     <ul className="space-y-2">
-      {reports.data?.length === 0 && <li className="text-muted-foreground">Nenhuma denúncia.</li>}
-      {reports.data?.map((r) => (
+      <li className="flex gap-2 pb-2">
+        <Button size="sm" variant={pendingOnly ? "secondary" : "outline"} aria-pressed={pendingOnly} onClick={() => setPendingOnly(true)}>Pendentes</Button>
+        <Button size="sm" variant={!pendingOnly ? "secondary" : "outline"} aria-pressed={!pendingOnly} onClick={() => setPendingOnly(false)}>Todas</Button>
+      </li>
+      {reports.isLoading && <li className="text-muted-foreground">Carregando…</li>}
+      {reports.data?.filter((r) => !pendingOnly || r.status === "pendente").length === 0 && <li className="py-8 text-center text-muted-foreground">{pendingOnly ? "Nenhuma denúncia pendente." : "Nenhuma denúncia."}</li>}
+      {reports.data?.filter((r) => !pendingOnly || r.status === "pendente").map((r) => (
         <li key={r.id} className="space-y-2 rounded-sm border border-border bg-card p-3">
           <div className="flex items-start justify-between gap-2">
             <p className="text-xs text-muted-foreground">
@@ -268,7 +298,7 @@ function Reports() {
           {r.status === "pendente" && (
             <div className="flex flex-wrap gap-2">
               {r.message && !r.message.deleted && (
-                <Button size="sm" variant="destructive" onClick={() => resolve.mutate({ id: r.id, messageId: r.message!.id })}>
+                <Button size="sm" variant="destructive" onClick={() => { if (r.message) resolve.mutate({ id: r.id, messageId: r.message.id }); }}>
                   Excluir mensagem
                 </Button>
               )}
@@ -285,6 +315,7 @@ function Reports() {
 
 function Tickets() {
   const qc = useQueryClient();
+  const [pendingOnly, setPendingOnly] = useState(true);
   const tickets = useQuery({
     queryKey: ["all-tickets"],
     queryFn: async () => {
@@ -309,6 +340,7 @@ function Tickets() {
     onSuccess: () => {
       toast.success("Pedido atualizado.");
       qc.invalidateQueries({ queryKey: ["all-tickets"] });
+      qc.invalidateQueries({ queryKey: ["admin-inbox"] });
     },
     onError,
   });
@@ -321,14 +353,20 @@ function Tickets() {
     onSuccess: () => {
       toast.success("Pedido apagado.");
       qc.invalidateQueries({ queryKey: ["all-tickets"] });
+      qc.invalidateQueries({ queryKey: ["admin-inbox"] });
     },
     onError,
   });
 
   return (
     <ul className="space-y-2">
-      {tickets.data?.length === 0 && <li className="text-muted-foreground">Nenhum pedido.</li>}
-      {tickets.data?.map((t) => (
+      <li className="flex gap-2 pb-2">
+        <Button size="sm" variant={pendingOnly ? "secondary" : "outline"} aria-pressed={pendingOnly} onClick={() => setPendingOnly(true)}>Em aberto</Button>
+        <Button size="sm" variant={!pendingOnly ? "secondary" : "outline"} aria-pressed={!pendingOnly} onClick={() => setPendingOnly(false)}>Todos</Button>
+      </li>
+      {tickets.isLoading && <li className="text-muted-foreground">Carregando…</li>}
+      {tickets.data?.filter((t) => !pendingOnly || t.status !== "resolvido").length === 0 && <li className="py-8 text-center text-muted-foreground">{pendingOnly ? "Nenhum pedido em aberto." : "Nenhum pedido."}</li>}
+      {tickets.data?.filter((t) => !pendingOnly || t.status !== "resolvido").map((t) => (
         <TicketRow key={t.id} ticket={t} onSave={(status, staff_response) => update.mutate({ id: t.id, status, staff_response })}
           onDelete={() => remove.mutate(t.id)}
         />

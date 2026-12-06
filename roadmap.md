@@ -114,3 +114,10 @@
 - [x] Retirar estrela e filtro de favoritos; usar Salvos
 - [x] Converter favoritos existentes em salvos privados, sem duplicar (não havia favoritos registrados)
 - [x] Verificar salvar, listar e remover quiz dos Salvos
+
+## Melhorias de organização
+- [ ] Publicações: filtros destacados e cartões diferenciados
+- [ ] Menu no celular: todas as opções visíveis e destaque às mais usadas
+- [ ] Perfil: fixar uma publicação ou wiki própria no topo
+- [ ] Comunidades: última conversa e mensagens não lidas na lista
+- [ ] Administração: resumo de entrada, denúncias e suporte pendentes

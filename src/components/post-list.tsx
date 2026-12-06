@@ -4,6 +4,8 @@ import { Bookmark, Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { PollBars } from "@/components/poll-bars";
+import { ContentTypeBadge } from "@/components/content-type-badge";
+import { ProfilePinButton } from "@/components/profile-pin";
 import { RichEditor, RichText } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +44,7 @@ type Filter = {
   authorIds?: string[];
   /** A single post. */
   postId?: string;
+  excludePostId?: string;
   /** Only the publications the signed-in member saved. */
   saved?: boolean;
   /** Only normal publications, or only the ones with an enquete. */
@@ -60,7 +63,7 @@ const likePattern = (words: string) => `%${words.replace(/[\\%_]/g, (c) => `\\${
 const pill = "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold transition-transform active:scale-90";
 
 /** Posts (newest first) with likes, reposts, polls and comments. */
-export function PostList({ authorId, authorIds, postId, saved, kind, search = "", extras, emptyText }: Filter & { emptyText: string }) {
+export function PostList({ authorId, authorIds, postId, excludePostId, saved, kind, search = "", extras, emptyText }: Filter & { emptyText: string }) {
   const posts = useQuery({
     queryKey: ["posts", authorId ?? postId ?? authorIds ?? (saved ? "saved" : "all"), search],
     queryFn: async () => {
@@ -110,6 +113,7 @@ export function PostList({ authorId, authorIds, postId, saved, kind, search = ""
   });
 
   const cards: FeedExtra[] = (posts.data?.rows ?? []).flatMap((row) => {
+    if (row.id === excludePostId) return [];
     const post = row.repost_of ? posts.data?.byId[row.repost_of] : row;
     if (!post) return [];
     if (kind && post.poll_options.length > 0 !== (kind === "poll")) return [];
@@ -242,9 +246,13 @@ function PostCard({
         </p>
       )}
       <div className="flex items-start justify-between gap-2">
-        <AuthorLine author={p.author} at={p.created_at} />
+        <div className="min-w-0 space-y-2">
+          <ContentTypeBadge kind={p.poll_options.length > 0 ? "poll" : "post"} />
+          <AuthorLine author={p.author} at={p.created_at} />
+        </div>
         {me && (p.author_id === me.id || canModerate(me.role)) && (
           <div className="flex shrink-0">
+            {!repostedBy && p.author_id === me.id && <ProfilePinButton kind="post" id={p.id} authorId={p.author_id} />}
             {p.author_id === me.id && (
               <Button
                 variant="ghost"

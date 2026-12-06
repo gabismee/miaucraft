@@ -4,6 +4,7 @@ import { Gamepad2, Trash2, Trophy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ContentActions } from "@/components/content-actions";
+import { ContentTypeBadge } from "@/components/content-type-badge";
 import { RankingList } from "@/components/quiz-ranking";
 import { Button } from "@/components/ui/button";
 import { StoredImage, UserAvatar } from "@/components/user-avatar";
@@ -69,10 +70,8 @@ export function QuizCard({ quiz: q }: { quiz: QuizRow }) {
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-primary">
-              <Gamepad2 className="size-3.5" /> Quiz
-            </p>
-            <h2 className="break-words text-xl font-semibold">{q.title}</h2>
+            <ContentTypeBadge kind="quiz" />
+            <h2 className="mt-2 break-words text-xl font-semibold">{q.title}</h2>
           </div>
           {me && (q.author_id === me.id || canModerate(me.role)) && (
             <button

@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useLocation, useNavigate, type LinkProps } from "@tanstack/react-router";
 import { ChevronDown, UserRound, type LucideIcon, Hourglass, Images, Megaphone, ClipboardList, LifeBuoy, LogOut, Settings, MessagesSquare, Newspaper, Shield, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -17,9 +17,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
+import { useAdminInbox } from "@/lib/admin-inbox";
 import { useMyCommunityIds } from "@/lib/communities";
 import { useBlockedIds, useMe } from "@/lib/me";
-import { canManageMembers, canModerate } from "@/lib/permissions";
+import { canModerate } from "@/lib/permissions";
 import { OnlineProvider } from "@/lib/presence";
 import { useUnread } from "@/lib/unread";
 import { cn } from "@/lib/utils";
@@ -82,21 +83,8 @@ function AppShell() {
   useMessageNotifications(me?.id, approved, !!me?.profile?.muted_notifications.includes("chat"));
   const unread = useUnread();
   const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
-  // ADMs see how many people are waiting to be accepted.
-  const isAdmin = approved && !!me && canManageMembers(me.role);
-  const pending = useQuery({
-    queryKey: ["pending-count"],
-    enabled: isAdmin,
-    refetchInterval: 30_000,
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "pending");
-      if (error) throw error;
-      return count ?? 0;
-    },
-  });
+  const inbox = useAdminInbox();
+  const attention = inbox.data ? inbox.data.members + inbox.data.reports + inbox.data.tickets : 0;
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -110,7 +98,7 @@ function AppShell() {
   }
 
   if (!approved) {
-    const info = STATUS_TEXT[me.profile?.status ?? "pending"] ?? STATUS_TEXT["pending"]!;
+    const info = STATUS_TEXT[me.profile?.status ?? "pending"] ?? { title: "Aguardando aprovação", text: "Seu pedido aguarda a administração." };
     const Icon = me.profile?.status === "pending" || !me.profile ? Hourglass : ShieldAlert;
     return (
       <main className="bg-blocks flex min-h-screen items-center justify-center px-4">
@@ -137,7 +125,7 @@ function AppShell() {
     { to: "/suporte", label: "Suporte", icon: LifeBuoy },
   ];
   const admin: NavLink | null = canModerate(me.role)
-    ? { to: "/admin", label: "Administração", icon: Shield, badge: pending.data ?? 0, badgeLabel: "pedidos de entrada" }
+    ? { to: "/admin", label: "Administração", icon: Shield, badge: attention, badgeLabel: "pendências" }
     : null;
   const pill =
     "flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-sm font-bold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
@@ -156,13 +144,13 @@ function AppShell() {
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5">
-          <Link to="/feed" className="flex shrink-0 items-center gap-2 font-display text-2xl font-bold text-primary">
+          <Link to="/feed" className="flex shrink-0 items-center gap-2 font-display text-xl font-bold text-foreground sm:text-2xl">
             <img src={logo.url} alt="" className="size-10 rounded-full border border-border object-cover" />
             MiauCraft
           </Link>
           <div className="ml-auto flex items-center gap-2">
             {admin && (
-              <Link to={admin.to} className={cn(pill, "border border-border")} activeProps={activePill}>
+              <Link to={admin.to} aria-label="Administração" title="Administração" className={cn(pill, "border border-border px-2 sm:px-3")} activeProps={activePill}>
                 <admin.icon className="size-4" />
                 <span className="hidden sm:inline">{admin.label}</span>
                 {badge(admin)}
@@ -199,22 +187,22 @@ function AppShell() {
             </DropdownMenu>
           </div>
         </div>
-        <nav
-          aria-label="Menu principal"
-          className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto border-t border-border px-3 py-2 md:flex-wrap md:overflow-visible"
-        >
-          {links.map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              className={cn(pill, l.to === "/feed" && (path.startsWith("/quizzes") || path.startsWith("/wiki")) && activePill.className)}
-              activeProps={activePill}
-            >
-              <l.icon className="size-4" />
-              {l.label}
-              {badge(l)}
-            </Link>
-          ))}
+        <nav aria-label="Menu principal" className="mx-auto max-w-5xl border-t border-border px-3 pb-2 md:py-2">
+          <div className="grid grid-cols-4 gap-1 py-1 md:flex md:flex-wrap md:py-0">
+            {links.slice(0, 4).map((l) => (
+              <Link key={l.to} to={l.to} className={cn("relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-sm px-1 py-2 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted md:flex-row md:gap-2 md:px-3 md:text-sm", l.to === "/feed" && (path.startsWith("/quizzes") || path.startsWith("/wiki")) && activePill.className)} activeProps={activePill}>
+                <span className="flex items-center gap-1"><l.icon className="size-5 md:size-4" />{badge(l)}</span>
+                {l.label}
+              </Link>
+            ))}
+            <div className="col-span-4 flex justify-around gap-1 border-t border-border pt-1 md:contents">
+              {links.slice(4).map((l) => (
+                <Link key={l.to} to={l.to} className="flex min-w-0 items-center gap-1.5 rounded-sm px-2 py-2 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted md:px-3 md:text-sm" activeProps={activePill}>
+                  <l.icon className="size-3.5 md:size-4" />{l.label}
+                </Link>
+              ))}
+            </div>
+          </div>
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">

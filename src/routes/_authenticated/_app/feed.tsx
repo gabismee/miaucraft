@@ -10,6 +10,7 @@ import { QuizBrowser } from "@/components/quiz-list";
 import { RichEditor } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ContentTypeBadge, CONTENT_TYPES } from "@/components/content-type-badge";
 import { timeAgo } from "@/components/user-avatar";
 import { WikiForm, WikiGrid } from "@/components/wiki";
 import { supabase } from "@/integrations/supabase/client";
@@ -67,15 +68,17 @@ function Feed() {
   const [draftImage, setDraftImage] = useState<string | null>(null);
   const [initial, setInitial] = useState("");
   const [showDrafts, setShowDrafts] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
 
   const drafts = useQuery({
     queryKey: ["drafts", me?.id],
     enabled: !!me,
     queryFn: async () => {
+      if (!me) return [];
       const { data, error } = await supabase
         .from("post_drafts")
         .select("id, content, image_url, poll_options, updated_at")
-        .eq("author_id", me!.id)
+        .eq("author_id", me.id)
         .order("updated_at", { ascending: false })
         .limit(50);
       if (error) throw error;
@@ -137,7 +140,8 @@ function Feed() {
     queryKey: ["following-ids", me?.id],
     enabled: !!me && tab === "following",
     queryFn: async () => {
-      const { data, error } = await supabase.from("follows").select("following_id").eq("follower_id", me!.id).limit(1000);
+      if (!me) return [];
+      const { data, error } = await supabase.from("follows").select("following_id").eq("follower_id", me.id).limit(1000);
       if (error) throw error;
       return data.map((f) => f.following_id);
     },
@@ -185,11 +189,16 @@ function Feed() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <h1 className="title-marker text-3xl font-bold">Publicações</h1>
-      <section className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">Publicações</h1>
+        <Button aria-expanded={composerOpen} aria-controls="criar-publicacao" variant={composerOpen ? "outline" : "default"} onClick={() => setComposerOpen((v) => !v)}>
+          {composerOpen ? <X /> : <Plus />}{composerOpen ? "Fechar" : "Nova publicação"}
+        </Button>
+      </div>
+      {composerOpen && <section id="criar-publicacao" aria-label="Criar publicação" className="space-y-3 border-y border-border py-4">
         <div role="group" aria-label="O que você quer criar?" className="grid grid-cols-4 gap-1 rounded-md bg-muted p-1">
           {KINDS.map((k) => (
-            <button
+            <Button variant="ghost"
               key={k.id}
               type="button"
               aria-pressed={kind === k.id}
@@ -201,7 +210,7 @@ function Feed() {
             >
               <k.icon className="size-4" />
               {k.label}
-            </button>
+            </Button>
           ))}
         </div>
         {kind === "quiz" && <QuizForm onDone={() => setType("quiz")} />}
@@ -308,7 +317,7 @@ function Feed() {
         </div>
       </form>
         )}
-      </section>
+      </section>}
       {!!drafts.data?.length && (
         <section className="rounded-sm border border-border bg-card">
           <button
@@ -337,6 +346,7 @@ function Feed() {
                     size="sm"
                     variant="outline"
                     onClick={() => {
+                      setComposerOpen(true);
                       setDraftId(d.id);
                       setDraftImage(d.image_url);
                       setFile(null);
@@ -365,7 +375,7 @@ function Feed() {
           )}
         </section>
       )}
-      <div className="space-y-3 border-t border-border pt-5">
+      <div className="space-y-4">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -378,19 +388,20 @@ function Feed() {
             maxLength={80}
           />
         </div>
-        <div role="group" aria-label="O que mostrar" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="O que mostrar" className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {TYPES.map((t) => (
-            <button
+            <Button variant="ghost"
               key={t}
               aria-pressed={type === t}
               onClick={() => setType(t)}
               className={cn(
-                "rounded-full px-4 py-1.5 text-sm font-bold",
-                type === t ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent",
+                "h-11 gap-1.5 rounded-sm border px-2 text-xs font-semibold sm:text-sm",
+                type === t ? "border-primary bg-accent text-accent-foreground ring-1 ring-primary" : "border-border bg-card text-muted-foreground hover:bg-muted",
               )}
             >
+              {t === "tudo" ? <FileText className="size-4" /> : (() => { const Icon = CONTENT_TYPES[t].icon; return <Icon className="size-4" />; })()}
               {TYPE_LABEL[t]}
-            </button>
+            </Button>
           ))}
         </div>
         {type !== "quiz" && type !== "wiki" && (
@@ -402,7 +413,7 @@ function Feed() {
                 ["saved", "Salvos"],
               ] as const
             ).map(([value, label]) => (
-              <button
+              <Button variant="ghost" size="sm"
                 key={value}
                 aria-pressed={tab === value}
                 onClick={() => setTab(value)}
@@ -412,10 +423,14 @@ function Feed() {
                 )}
               >
                 {label}
-              </button>
+              </Button>
             ))}
           </div>
         )}
+      </div>
+      <div className="flex items-center justify-between border-b border-border pb-3">
+        <h2 className="text-lg font-semibold">{TYPE_LABEL[type]}{type !== "quiz" && type !== "wiki" && tab !== "all" ? ` · ${tab === "saved" ? "Salvos" : "Seguindo"}` : ""}</h2>
+        {type !== "tudo" && <ContentTypeBadge kind={type} />}
       </div>
       {type === "quiz" ? (
         <QuizBrowser search={term} />

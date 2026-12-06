@@ -1343,6 +1343,47 @@ export type Database = {
           },
         ]
       }
+      profile_pins: {
+        Row: {
+          post_id: string | null
+          user_id: string
+          wiki_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          post_id?: string | null
+          user_id: string
+          wiki_id?: string | null
+        }
+        Update: {
+          post_id?: string | null
+          user_id?: string
+          wiki_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_pins_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_pins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_pins_wiki_id_fkey"
+            columns: ["wiki_id"]
+            isOneToOne: false
+            referencedRelation: "wiki_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           accent_color: string | null

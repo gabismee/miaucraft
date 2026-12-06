@@ -113,6 +113,13 @@
       "when": 1796566198035,
       "tag": "0015_quiz_favorites_to_private_saves",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796580092912,
+      "tag": "0016_profile_content_pin",
+      "breakpoints": true
     }
   ]
 }
