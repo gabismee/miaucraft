@@ -216,3 +216,29 @@
   background-color: var(--accent);
   color: var(--accent-foreground);
 }
+
+/* Public entry screens share the server photograph and restrained depth. */
+.public-home,
+.public-entry {
+  --public-depth: 0 20px 60px -25px var(--shadow-color);
+}
+
+.public-home h1,
+.public-home h2,
+.public-home h3,
+.public-entry h1 {
+  letter-spacing: 0;
+}
+
+.home-shade {
+  background: linear-gradient(90deg, color-mix(in oklch, var(--background) 72%, transparent), color-mix(in oklch, var(--background) 12%, transparent)),
+    linear-gradient(0deg, var(--background), transparent 45%);
+}
+
+.entry-shade {
+  background: linear-gradient(0deg, color-mix(in oklch, var(--background) 95%, transparent), color-mix(in oklch, var(--background) 40%, transparent));
+}
+
+.entry-panel {
+  box-shadow: var(--public-depth);
+}

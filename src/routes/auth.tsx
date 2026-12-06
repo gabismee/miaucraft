@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { ArrowLeft, ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
+import scenery from "@/assets/servidor.png.asset.json";
 import logo from "@/assets/smiaup-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +20,8 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "Entre no MiauCraft ou peça permissão para participar da comunidade." },
       { property: "og:title", content: "Entrar — MiauCraft" },
       { property: "og:description", content: "Entre no MiauCraft ou peça permissão para participar da comunidade." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AuthPage,
@@ -91,20 +95,34 @@ function AuthPage() {
 
   const asking = mode === "pedir";
   return (
-    <main className="bg-blocks flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm rounded-sm border border-border bg-card p-6 shadow-block">
-        <Link to="/" className="flex items-center gap-3 font-display text-3xl font-bold text-primary">
-          <img src={logo.url} alt="" width={56} height={56} className="size-12 rounded-md border border-border object-cover" />
+    <main className="public-entry relative isolate flex min-h-svh flex-col bg-background px-5 py-6 sm:px-10 sm:py-8">
+      <img src={scenery.url} alt="" className="absolute inset-0 -z-20 size-full object-cover object-center" />
+      <div className="entry-shade absolute inset-0 -z-10" />
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
+        <Link to="/" className="flex items-center gap-3 font-display text-2xl font-bold text-foreground">
+          <img src={logo.url} alt="" width={48} height={48} className="size-11 rounded-full border border-border object-cover" />
           MiauCraft
         </Link>
-        <h1 className="mt-4 text-xl font-semibold">
+        <Button asChild variant="outline" size="icon" className="border-foreground/20 bg-background/40 backdrop-blur-md">
+          <Link to="/" aria-label="Voltar ao início" title="Voltar ao início"><ArrowLeft /></Link>
+        </Button>
+      </header>
+      <div className="flex flex-1 items-center justify-center py-12 sm:py-16">
+      <section className="entry-panel w-full max-w-[440px] rounded-lg border border-border bg-card/95 p-6 text-card-foreground backdrop-blur-xl sm:p-9">
+        <div className="mb-7 flex items-center gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-md border border-gold/30 bg-gold/10 text-gold">
+            {asking ? <ShieldCheck className="size-6" /> : <LockKeyhole className="size-6" />}
+          </span>
+        <h1 className="text-3xl font-semibold leading-tight">
           {first ? "Primeira entrada" : asking ? "Pedir permissão" : "Entrar"}
         </h1>
-        <form onSubmit={submit} className="mt-4 space-y-3">
-          <div className="space-y-1">
+        </div>
+        <form onSubmit={submit} className="space-y-5">
+          <div className="space-y-2">
             <Label htmlFor="nick">Nick no Miau</Label>
             <Input
               id="nick"
+              className="h-12 border-border bg-background/70 px-4 focus-visible:ring-2"
               value={nick}
               onChange={(e) => setNick(e.target.value)}
               maxLength={24}
@@ -113,10 +131,11 @@ function AuthPage() {
             />
           </div>
           {asking && (
-            <div className="space-y-1">
+            <div className="space-y-2">
               <Label htmlFor="minecraft">Nick no Minecraft</Label>
               <Input
                 id="minecraft"
+                className="h-12 border-border bg-background/70 px-4 focus-visible:ring-2"
                 value={minecraft}
                 onChange={(e) => setMinecraft(e.target.value)}
                 maxLength={32}
@@ -124,10 +143,11 @@ function AuthPage() {
               />
             </div>
           )}
-          <div className="space-y-1">
+          <div className="space-y-2">
             <Label htmlFor="password">{asking ? "Crie uma senha" : "Senha"}</Label>
             <Input
               id="password"
+              className="h-12 border-border bg-background/70 px-4 focus-visible:ring-2"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -136,24 +156,27 @@ function AuthPage() {
             />
           </div>
           {asking && (
-            <p className="rounded-sm bg-muted p-2 text-xs text-muted-foreground">
+            <p className="border-l-2 border-gold/60 pl-3 text-sm leading-relaxed text-muted-foreground">
               {first
                 ? "Você é a primeira pessoa do site e já entra como ADM."
-                : "A senha garante que só você use o seu nick. O site libera quando uma ADM aceitar o seu pedido."}
+                : "A senha garante que só você use o seu nick. O site libera quando um ADM aceitar o seu pedido."}
             </p>
           )}
-          <Button type="submit" className="w-full" disabled={busy}>
+          <Button type="submit" variant="gold" className="h-12 w-full justify-between px-5" disabled={busy}>
             {busy ? "Aguarde…" : asking && !first ? "Pedir permissão" : "Entrar"}
+            <ArrowRight aria-hidden="true" />
           </Button>
         </form>
         {!first && (
-          <button
-            className="mt-4 text-left text-sm text-secondary-foreground hover:underline"
+          <Button
+            variant="link"
+            className="mt-6 h-auto w-full whitespace-normal border-t border-border px-0 pt-5 text-center text-sm text-muted-foreground"
             onClick={() => setMode(asking ? "entrar" : "pedir")}
           >
             {asking ? "Já tenho permissão — entrar" : "Ainda não participo — pedir permissão"}
-          </button>
+          </Button>
         )}
+      </section>
       </div>
     </main>
   );

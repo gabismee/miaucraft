@@ -126,3 +126,8 @@
 - [x] Usar a imagem enviada no fundo da página inicial
 - [x] Remover a chamada de comunidade fechada e substituir os três textos solicitados
 - [x] Adicionar créditos de criação no rodapé
+
+## Pedido visual de entrada e página inicial
+- [x] Trocar "uma ADM" por "um ADM" na explicação da senha
+- [x] Melhorar o design de pedir permissão, entrar e página inicial sem alterar os demais textos
+- [x] Conferir as três telas no computador e no celular
