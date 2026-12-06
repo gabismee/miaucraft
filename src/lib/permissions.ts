@@ -16,5 +16,8 @@ export function topRole(roles: readonly string[]): Role {
 /** Only ADMs approve/refuse, ban, remove members, create invites and change roles. */
 export const canManageMembers = (role: Role) => role === "admin";
 
+/** Only ADMs publish server events. */
+export const canPostEvents = (role: Role) => role === "admin";
+
 /** ADMs and moderators moderate chats, posts, reports and support requests. */
 export const canModerate = (role: Role) => role === "admin" || role === "moderator";

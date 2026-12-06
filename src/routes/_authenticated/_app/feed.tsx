@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
-import { plainText } from "@/lib/rich-text";
+import { plainText, POST_MAX_CHARS } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/feed")({
@@ -47,7 +47,7 @@ function Feed() {
       if (poll && options.length < 2) throw new Error("A enquete precisa de pelo menos 2 opções.");
       if (poll && !typed) throw new Error("Escreva a pergunta da enquete.");
       if (!typed && !file) throw new Error("Escreva algo ou escolha uma imagem.");
-      if (typed.length > 2000) throw new Error("O texto pode ter no máximo 2000 letras.");
+      if (typed.length > POST_MAX_CHARS) throw new Error(`O texto pode ter no máximo ${POST_MAX_CHARS} letras.`);
       const image_url = file ? await uploadImage(me.id, file) : null;
       const { data, error } = await supabase
         .from("posts")
@@ -75,6 +75,7 @@ function Feed() {
     onError: (e) => toast.error(e.message),
   });
 
+  const letters = plainText(text).trim().length;
   const chip = "flex cursor-pointer items-center gap-2 rounded-full border-2 border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted";
 
   return (
@@ -92,6 +93,12 @@ function Feed() {
           onChange={setText}
           placeholder={poll ? "Qual é a pergunta da enquete?" : "O que você construiu hoje?"}
         />
+        <p
+          aria-live="polite"
+          className={cn("text-right text-xs font-bold", letters > POST_MAX_CHARS ? "text-destructive" : "text-muted-foreground")}
+        >
+          {letters}/{POST_MAX_CHARS} letras
+        </p>
         {poll && (
           <div className="space-y-2 rounded-sm bg-muted p-3">
             <p className="text-sm font-bold">Opções da enquete</p>
@@ -151,7 +158,7 @@ function Feed() {
               </button>
             </span>
           )}
-          <Button type="submit" className="ml-auto" disabled={create.isPending}>
+          <Button type="submit" className="ml-auto" disabled={create.isPending || letters > POST_MAX_CHARS}>
             {create.isPending ? "Publicando…" : "Publicar"}
           </Button>
         </div>

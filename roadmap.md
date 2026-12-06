@@ -35,12 +35,12 @@
 - [x] 11 Perfil no estilo Amino/Twitter
 
 ## Pedido 4
-- [ ] 1 Seletor de cor livre + limite de letras nas publicações
-- [ ] 2 Responder mensagem no chat
-- [ ] 3 Anexar arquivo no suporte
-- [ ] 4 Configurações com troca de tema
-- [ ] 5 Aba de eventos do servidor (só ADM publica)
-- [ ] 6 Indicador de digitando + pesquisar mensagens
-- [ ] 7 Marcar membros com @
-- [ ] 8 Reagir a mensagens
-- [ ] 9 Enquete dentro do chat
+- [x] 1 Seletor de cor livre + limite de letras nas publicações
+- [x] 2 Responder mensagem no chat
+- [x] 3 Anexar arquivo no suporte
+- [x] 4 Configurações com troca de tema
+- [x] 5 Aba de eventos do servidor (só ADM publica)
+- [x] 6 Indicador de digitando + pesquisar mensagens
+- [x] 7 Marcar membros com @
+- [x] 8 Reagir a mensagens
+- [x] 9 Enquete dentro do chat

@@ -1,6 +1,6 @@
-import { Bold, Eraser, Italic } from "lucide-react";
+import { Bold, Eraser, Italic, Palette } from "lucide-react";
 import { useRef } from "react";
-import { colorHex, colorKey, parseRich, type Run, TEXT_COLORS, toMarkup } from "@/lib/rich-text";
+import { colorHex, colorKey, parseRich, type Run, TEXT_COLORS, toHex, toMarkup } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 
 /** Shows formatted post text (bold, italic, color). */
@@ -23,6 +23,8 @@ type Style = Omit<Run, "text">;
 
 /** Reads what was typed in the editor into formatted runs. */
 function readEditor(root: HTMLElement): Run[] {
+  // Text painted back with the normal text color counts as "no color".
+  const defaultHex = toHex(getComputedStyle(root).color);
   const out: Run[] = [];
   const walk = (node: Node, style: Style) => {
     if (node.nodeType === Node.TEXT_NODE) {
@@ -42,7 +44,7 @@ function readEditor(root: HTMLElement): Run[] {
     else if (weight === "normal") s.bold = false;
     if (tag === "I" || tag === "EM" || node.style.fontStyle === "italic") s.italic = true;
     const rawColor = node.getAttribute("color") || node.style.color;
-    if (rawColor) s.color = colorKey(rawColor);
+    if (rawColor) s.color = toHex(rawColor) === defaultHex ? null : colorKey(rawColor);
     if ((tag === "DIV" || tag === "P") && node !== root && out.length > 0) out.push({ text: "\n", ...style });
     node.childNodes.forEach((child) => walk(child, s));
   };
@@ -67,10 +69,23 @@ export function RichEditor({
     onChange(toMarkup(readEditor(el)).trim());
   };
 
+  // The color picker takes the focus away, so remember what was selected.
+  const saved = useRef<Range | null>(null);
+  const remember = () => {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && ref.current?.contains(sel.anchorNode)) saved.current = sel.getRangeAt(0).cloneRange();
+  };
+
   const run = (command: string, value?: string) => {
     ref.current?.focus();
+    const sel = window.getSelection();
+    if (saved.current && sel) {
+      sel.removeAllRanges();
+      sel.addRange(saved.current);
+    }
     document.execCommand("styleWithCSS", false, "false");
     document.execCommand(command, false, value);
+    remember();
     emit();
   };
 
@@ -100,6 +115,15 @@ export function RichEditor({
             style={{ backgroundColor: c.hex }}
           />
         ))}
+        <label className={tool + " relative cursor-pointer"} title="Escolher outra cor">
+          <Palette className="size-4" />
+          <input
+            type="color"
+            aria-label="Escolher outra cor"
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+            onChange={(e) => run("foreColor", e.target.value)}
+          />
+        </label>
         <button
           type="button"
           className={tool}
@@ -119,7 +143,13 @@ export function RichEditor({
         contentEditable
         suppressContentEditableWarning
         data-placeholder={placeholder}
-        onInput={emit}
+        onInput={() => {
+          remember();
+          emit();
+        }}
+        onKeyUp={remember}
+        onMouseUp={remember}
+        onBlur={remember}
         onPaste={(e) => {
           e.preventDefault();
           document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));

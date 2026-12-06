@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { Hourglass, LifeBuoy, LogOut, MessagesSquare, Newspaper, PawPrint, Shield, ShieldAlert, Users } from "lucide-react";
+import { CalendarDays, Hourglass, LifeBuoy, LogOut, Settings, MessagesSquare, Newspaper, PawPrint, Shield, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { AnnouncementBanner } from "@/components/announcement-banner";
@@ -114,6 +114,7 @@ function AppShell() {
     { to: "/feed", label: "Publicações", icon: Newspaper },
     { to: "/forum", label: "Fórum", icon: MessagesSquare },
     { to: "/comunidades", label: "Comunidades", icon: Users, badge: totalUnread },
+    { to: "/eventos", label: "Eventos", icon: CalendarDays },
     { to: "/suporte", label: "Suporte", icon: LifeBuoy },
     ...(canModerate(me.role) ? [{ to: "/admin", label: "Administração", icon: Shield, badge: pending.data ?? 0 }] : []),
   ] as const;
@@ -140,6 +141,11 @@ function AppShell() {
                 <span className="text-xs font-bold text-gold">{ROLE_LABEL[me.role]}</span>
               </span>
             </Link>
+            <Button variant="ghost" size="icon" asChild>
+              <Link to="/configuracoes" aria-label="Configurações">
+                <Settings />
+              </Link>
+            </Button>
             <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sair">
               <LogOut />
             </Button>

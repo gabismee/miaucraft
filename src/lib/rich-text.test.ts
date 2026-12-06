@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colorKey, parseRich, plainText, toMarkup } from "./rich-text";
+import { colorKey, parseRich, plainText, POST_MAX_CHARS, toMarkup } from "./rich-text";
 
 describe("formatação das publicações", () => {
   it("guarda negrito, itálico e cor do texto selecionado", () => {
@@ -19,7 +19,14 @@ describe("formatação das publicações", () => {
   it("cor fora da paleta fica como texto comum", () => {
     expect(plainText("[c=preto]oi[/c]")).toBe("[c=preto]oi");
     expect(colorKey("rgb(214, 51, 108)")).toBe("rosa");
-    expect(colorKey("#123456")).toBeNull();
+  });
+  it("aceita qualquer cor escolhida no seletor de cores", () => {
+    expect(colorKey("rgb(18, 52, 86)")).toBe("#123456");
+    expect(parseRich("[c=#123456]oi[/c]")).toEqual([{ text: "oi", bold: false, italic: false, color: "#123456" }]);
+    expect(plainText("[c=#12345]oi")).toBe("[c=#12345]oi");
+  });
+  it("cada publicação tem no máximo 500 letras", () => {
+    expect(POST_MAX_CHARS).toBe(500);
   });
   it("texto sem formatação continua igual", () => {
     expect(plainText("Minha casa nova!\nOlha só")).toBe("Minha casa nova!\nOlha só");

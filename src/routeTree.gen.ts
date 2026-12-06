@@ -14,6 +14,8 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/_app'
 import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticated/_app/admin'
+import { Route as AuthenticatedAppConfiguracoesRouteImport } from './routes/_authenticated/_app/configuracoes'
+import { Route as AuthenticatedAppEventosRouteImport } from './routes/_authenticated/_app/eventos'
 import { Route as AuthenticatedAppFeedRouteImport } from './routes/_authenticated/_app/feed'
 import { Route as AuthenticatedAppPerfilRouteImport } from './routes/_authenticated/_app/perfil'
 import { Route as AuthenticatedAppSuporteRouteImport } from './routes/_authenticated/_app/suporte'
@@ -45,6 +47,17 @@ const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
 const AuthenticatedAppAdminRoute = AuthenticatedAppAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppConfiguracoesRoute =
+  AuthenticatedAppConfiguracoesRouteImport.update({
+    id: '/configuracoes',
+    path: '/configuracoes',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppEventosRoute = AuthenticatedAppEventosRouteImport.update({
+  id: '/eventos',
+  path: '/eventos',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 const AuthenticatedAppFeedRoute = AuthenticatedAppFeedRouteImport.update({
@@ -103,6 +116,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAppAdminRoute
+  '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
+  '/eventos': typeof AuthenticatedAppEventosRoute
   '/feed': typeof AuthenticatedAppFeedRoute
   '/perfil': typeof AuthenticatedAppPerfilRoute
   '/suporte': typeof AuthenticatedAppSuporteRoute
@@ -117,6 +132,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAppAdminRoute
+  '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
+  '/eventos': typeof AuthenticatedAppEventosRoute
   '/feed': typeof AuthenticatedAppFeedRoute
   '/perfil': typeof AuthenticatedAppPerfilRoute
   '/suporte': typeof AuthenticatedAppSuporteRoute
@@ -134,6 +151,8 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/_app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/_app/admin': typeof AuthenticatedAppAdminRoute
+  '/_authenticated/_app/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
+  '/_authenticated/_app/eventos': typeof AuthenticatedAppEventosRoute
   '/_authenticated/_app/feed': typeof AuthenticatedAppFeedRoute
   '/_authenticated/_app/perfil': typeof AuthenticatedAppPerfilRoute
   '/_authenticated/_app/suporte': typeof AuthenticatedAppSuporteRoute
@@ -150,6 +169,8 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/admin'
+    | '/configuracoes'
+    | '/eventos'
     | '/feed'
     | '/perfil'
     | '/suporte'
@@ -164,6 +185,8 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/admin'
+    | '/configuracoes'
+    | '/eventos'
     | '/feed'
     | '/perfil'
     | '/suporte'
@@ -180,6 +203,8 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/_app'
     | '/_authenticated/_app/admin'
+    | '/_authenticated/_app/configuracoes'
+    | '/_authenticated/_app/eventos'
     | '/_authenticated/_app/feed'
     | '/_authenticated/_app/perfil'
     | '/_authenticated/_app/suporte'
@@ -232,6 +257,20 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAppAdminRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/configuracoes': {
+      id: '/_authenticated/_app/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/configuracoes'
+      preLoaderRoute: typeof AuthenticatedAppConfiguracoesRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/eventos': {
+      id: '/_authenticated/_app/eventos'
+      path: '/eventos'
+      fullPath: '/eventos'
+      preLoaderRoute: typeof AuthenticatedAppEventosRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/_app/feed': {
@@ -302,6 +341,8 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAdminRoute: typeof AuthenticatedAppAdminRoute
+  AuthenticatedAppConfiguracoesRoute: typeof AuthenticatedAppConfiguracoesRoute
+  AuthenticatedAppEventosRoute: typeof AuthenticatedAppEventosRoute
   AuthenticatedAppFeedRoute: typeof AuthenticatedAppFeedRoute
   AuthenticatedAppPerfilRoute: typeof AuthenticatedAppPerfilRoute
   AuthenticatedAppSuporteRoute: typeof AuthenticatedAppSuporteRoute
@@ -315,6 +356,8 @@ interface AuthenticatedAppRouteChildren {
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAdminRoute: AuthenticatedAppAdminRoute,
+  AuthenticatedAppConfiguracoesRoute: AuthenticatedAppConfiguracoesRoute,
+  AuthenticatedAppEventosRoute: AuthenticatedAppEventosRoute,
   AuthenticatedAppFeedRoute: AuthenticatedAppFeedRoute,
   AuthenticatedAppPerfilRoute: AuthenticatedAppPerfilRoute,
   AuthenticatedAppSuporteRoute: AuthenticatedAppSuporteRoute,

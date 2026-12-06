@@ -12,6 +12,7 @@ const TEXT: Record<string, string> = {
   comment: "comentou na sua publicação",
   repost: "republicou sua publicação",
   follow: "começou a seguir você",
+  mention: "marcou você em um chat",
 };
 
 /** Bell with likes, comments, reposts and new followers for the signed-in member. */
@@ -25,7 +26,7 @@ export function NotificationBell({ userId }: { userId: string }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("notifications")
-        .select("id, kind, post_id, read_at, created_at, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_url)")
+        .select("id, kind, post_id, community_id, read_at, created_at, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_url)")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(30);
@@ -85,7 +86,16 @@ export function NotificationBell({ userId }: { userId: string }) {
             const className = cn(row, !n.read_at && "bg-accent/60");
             return (
               <li key={n.id}>
-                {n.post_id ? (
+                {n.community_id ? (
+                  <Link
+                    to="/comunidades/$communityId"
+                    params={{ communityId: n.community_id }}
+                    className={className}
+                    onClick={() => onOpenChange(false)}
+                  >
+                    {body}
+                  </Link>
+                ) : n.post_id ? (
                   <Link to="/publicacao/$postId" params={{ postId: n.post_id }} className={className} onClick={() => onOpenChange(false)}>
                     {body}
                   </Link>

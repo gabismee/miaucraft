@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { AttachmentLink } from "@/components/attachment-link";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -298,7 +299,7 @@ function Reports() {
       const { data, error } = await supabase
         .from("message_reports")
         .select(
-          "id, reason, status, created_at, reporter:profiles(display_name), message:messages(id, content, deleted, author:profiles(display_name), community:communities(name))",
+          "id, reason, status, created_at, reporter:profiles(display_name), message:messages(id, content, deleted, author:profiles!messages_author_id_fkey(display_name), community:communities(name))",
         )
         .order("created_at", { ascending: false })
         .limit(200);
@@ -406,6 +407,8 @@ function TicketRow({
     kind: string;
     status: string;
     staff_response: string;
+    attachment_url: string | null;
+    attachment_name: string;
     created_at: string;
     author: { display_name: string } | null;
   };
@@ -421,6 +424,7 @@ function TicketRow({
       </p>
       <h3 className="font-sans text-base font-semibold">{ticket.title}</h3>
       {ticket.description && <p className="whitespace-pre-wrap break-words text-sm">{ticket.description}</p>}
+      {ticket.attachment_url && <AttachmentLink path={ticket.attachment_url} name={ticket.attachment_name} />}
       <Textarea
         value={response}
         onChange={(e) => setResponse(e.target.value)}

@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Check, Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
+import { Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { PollBars } from "@/components/poll-bars";
 import { RichText } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -221,20 +222,17 @@ function PostCard({
 function Poll({ postId, options }: { postId: string; options: PostRow["poll_options"] }) {
   const { data: me } = useMe();
   const qc = useQueryClient();
-  const sorted = [...options].sort((a, b) => a.position - b.position);
-  const total = sorted.reduce((n, o) => n + o.poll_votes.length, 0);
-  const mine = me ? sorted.find((o) => o.poll_votes.some((v) => v.user_id === me.id))?.id : undefined;
 
   const vote = useMutation({
-    mutationFn: async (optionId: string) => {
+    mutationFn: async (v: { optionId: string; mine: string | undefined }) => {
       if (!me) return;
       // One vote per person: clicking another option moves the vote, clicking the same one removes it.
-      if (mine) {
+      if (v.mine) {
         const { error } = await supabase.from("poll_votes").delete().eq("post_id", postId).eq("user_id", me.id);
         if (error) throw error;
       }
-      if (mine !== optionId) {
-        const { error } = await supabase.from("poll_votes").insert({ post_id: postId, user_id: me.id, option_id: optionId });
+      if (v.mine !== v.optionId) {
+        const { error } = await supabase.from("poll_votes").insert({ post_id: postId, user_id: me.id, option_id: v.optionId });
         if (error) throw error;
       }
     },
@@ -243,42 +241,12 @@ function Poll({ postId, options }: { postId: string; options: PostRow["poll_opti
   });
 
   return (
-    <div className="space-y-2">
-      {sorted.map((o) => {
-        const pct = total === 0 ? 0 : Math.round((o.poll_votes.length / total) * 100);
-        const chosen = mine === o.id;
-        return (
-          <button
-            key={o.id}
-            type="button"
-            aria-pressed={chosen}
-            disabled={vote.isPending}
-            onClick={() => vote.mutate(o.id)}
-            className={cn(
-              "relative block w-full overflow-hidden rounded-full border-2 px-4 py-2 text-left text-sm font-bold",
-              chosen ? "border-primary" : "border-border hover:border-primary",
-            )}
-          >
-            <span
-              aria-hidden
-              className={cn("absolute inset-y-0 left-0 transition-all", chosen ? "bg-accent" : "bg-secondary")}
-              style={{ width: `${pct}%` }}
-            />
-            <span className="relative flex items-center justify-between gap-3">
-              <span className="flex min-w-0 items-center gap-1.5">
-                {chosen && <Check className="size-4 shrink-0 text-primary" />}
-                <span className="break-words">{o.label}</span>
-              </span>
-              <span className="shrink-0 text-muted-foreground">{pct}%</span>
-            </span>
-          </button>
-        );
-      })}
-      <p className="text-xs text-muted-foreground">
-        {total} {total === 1 ? "voto" : "votos"}
-        {mine ? " · toque de novo na sua opção para retirar o voto" : ""}
-      </p>
-    </div>
+    <PollBars
+      options={options.map((o) => ({ id: o.id, label: o.label, position: o.position, votes: o.poll_votes }))}
+      myId={me?.id}
+      pending={vote.isPending}
+      onVote={(optionId, mine) => vote.mutate({ optionId, mine })}
+    />
   );
 }
 

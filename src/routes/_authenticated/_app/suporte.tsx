@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { Paperclip, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { AttachmentLink } from "@/components/attachment-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { timeAgo } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadFile } from "@/lib/media";
 import { useMe } from "@/lib/me";
 
 export const Route = createFileRoute("/_authenticated/_app/suporte")({
@@ -22,6 +25,7 @@ function Support() {
   const [kind, setKind] = useState<"erro" | "suporte">("erro");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [file, setFile] = useState<File | null>(null);
 
   const tickets = useQuery({
     queryKey: ["my-tickets", me?.id],
@@ -42,14 +46,21 @@ function Support() {
     mutationFn: async () => {
       if (!me) return;
       if (title.trim().length < 3) throw new Error("Escreva um título para o pedido.");
-      const { error } = await supabase
-        .from("support_tickets")
-        .insert({ author_id: me.id, kind, title: title.trim(), description: description.trim() });
+      const attachment_url = file ? await uploadFile(me.id, file) : null;
+      const { error } = await supabase.from("support_tickets").insert({
+        author_id: me.id,
+        kind,
+        title: title.trim(),
+        description: description.trim(),
+        attachment_url,
+        attachment_name: file ? file.name.slice(0, 120) : "",
+      });
       if (error) throw error;
     },
     onSuccess: () => {
       setTitle("");
       setDescription("");
+      setFile(null);
       toast.success("Pedido enviado para a administração!");
       qc.invalidateQueries({ queryKey: ["my-tickets"] });
     },
@@ -82,9 +93,32 @@ function Support() {
           rows={4}
           maxLength={4000}
         />
-        <Button type="submit" disabled={create.isPending}>
-          Enviar
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex cursor-pointer items-center gap-2 rounded-full border-2 border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
+            <Paperclip className="size-4" /> Anexar arquivo
+            <input
+              type="file"
+              accept="image/*,application/pdf,text/plain"
+              className="sr-only"
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {file && (
+            <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+              <span className="truncate">{file.name}</span>
+              <button type="button" onClick={() => setFile(null)} aria-label="Remover arquivo">
+                <X className="size-3" />
+              </button>
+            </span>
+          )}
+          <Button type="submit" className="ml-auto" disabled={create.isPending}>
+            {create.isPending ? "Enviando…" : "Enviar"}
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">Aceita imagem, PDF ou texto (.txt) de até 5 MB.</p>
       </form>
 
       <h2 className="text-xl font-semibold">Meus pedidos</h2>
@@ -100,6 +134,7 @@ function Support() {
           </div>
           <h3 className="font-sans text-base font-semibold">{t.title}</h3>
           {t.description && <p className="whitespace-pre-wrap break-words text-sm">{t.description}</p>}
+          {t.attachment_url && <AttachmentLink path={t.attachment_url} name={t.attachment_name} />}
           {t.staff_response && (
             <p className="whitespace-pre-wrap rounded-sm border-l-4 border-primary bg-muted p-3 text-sm">
               <span className="font-semibold text-primary">Resposta da equipe: </span>

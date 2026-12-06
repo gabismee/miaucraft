@@ -40,3 +40,6 @@ use the editor.
 - Post text is stored as the small tag markup of `src/lib/rich-text.ts` and rendered with `RichText`, never as HTML. Why: member-written HTML would be an injection risk.
 - A repost is a `posts` row with `repost_of` set; likes, comments and polls always attach to the original post. Why: one source of truth per publication.
 - Notifications are created only by database triggers (`notify_from_activity`); the browser can only read, mark as read and delete its own. Why: members must not forge notifications.
+- Themes are token overrides under `[data-theme="…"]` in `src/styles.css`, listed in `src/lib/theme.ts` and stored per device in localStorage. Why: components stay on semantic tokens and never branch on the theme.
+- Chat "typing" and "something changed" signals go over a Realtime broadcast channel that carries only member ids (`useChatSignals`); message rows still come from `postgres_changes`. Why: reactions and votes refresh for everyone without publishing more tables.
+- Embeds of `profiles` from `posts` or `messages` must name the foreign key (`profiles!messages_author_id_fkey`). Why: likes and reactions make the relationship ambiguous and the query fails.

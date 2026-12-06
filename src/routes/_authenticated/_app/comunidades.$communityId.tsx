@@ -1,9 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Ban, Flag, ImagePlus, LogIn, LogOut, MoreVertical, Pencil, Pin, PinOff, ScrollText, Send, Trash2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Ban,
+  BarChart3,
+  CornerUpLeft,
+  Flag,
+  ImagePlus,
+  LogIn,
+  LogOut,
+  MoreVertical,
+  Pencil,
+  Pin,
+  PinOff,
+  Plus,
+  ScrollText,
+  Search,
+  Send,
+  SmilePlus,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CommunityImage } from "@/components/community-image";
+import { PollBars } from "@/components/poll-bars";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,31 +33,121 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
-import { StoredImage, timeAgo, UserAvatar } from "@/components/user-avatar";
+import { type Author, StoredImage, timeAgo, UserAvatar } from "@/components/user-avatar";
+import { supabase } from "@/integrations/supabase/client";
+import { activeMention, mentionedIds, REACTIONS, splitMentions, typingText } from "@/lib/chat";
 import { membersLabel, useMembership, useMyCommunityIds } from "@/lib/communities";
 import { uploadImage } from "@/lib/media";
-import { supabase } from "@/integrations/supabase/client";
 import { useBlockedIds, useMe } from "@/lib/me";
+import { useMemberDirectory } from "@/lib/members";
 import { canModerate } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/comunidades/$communityId")({
   head: () => ({ meta: [{ title: "Chat — SmiauP" }] }),
   component: Chat,
 });
 
+const MESSAGE_SELECT =
+  "id, content, image_url, pinned, deleted, edited_at, created_at, author_id, reply_to, mentions, author:profiles!messages_author_id_fkey(id, display_name, avatar_url), message_reactions(emoji, user_id), message_poll_options(id, label, position, message_poll_votes(user_id))";
+
+type Message = {
+  id: string;
+  content: string;
+  image_url: string | null;
+  pinned: boolean;
+  deleted: boolean;
+  edited_at: string | null;
+  created_at: string;
+  author_id: string;
+  reply_to: string | null;
+  mentions: string[];
+  author: Author;
+  message_reactions: { emoji: string; user_id: string }[];
+  message_poll_options: { id: string; label: string; position: number; message_poll_votes: { user_id: string }[] }[];
+};
+
+const MAX_POLL_OPTIONS = 4;
+const snippet = (m: Pick<Message, "content" | "image_url" | "deleted">) =>
+  m.deleted ? "Mensagem excluída" : m.content || (m.image_url ? "📷 imagem" : "");
+
+/**
+ * Light signals between the people with this chat open: who is typing, and "something changed"
+ * (a reaction or a vote), so everybody refreshes. Only member ids travel, never names or text.
+ */
+function useChatSignals(communityId: string, myId: string | undefined, onChanged: () => void) {
+  const [typing, setTyping] = useState<Record<string, number>>({});
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const lastTyping = useRef(0);
+  const onChangedRef = useRef(onChanged);
+  onChangedRef.current = onChanged;
+
+  useEffect(() => {
+    if (!myId) return;
+    const channel = supabase
+      .channel(`chat-signals-${communityId}`)
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        const id: unknown = payload?.["id"];
+        if (typeof id === "string" && id !== myId) setTyping((t) => ({ ...t, [id]: Date.now() + 3500 }));
+      })
+      .on("broadcast", { event: "changed" }, () => onChangedRef.current())
+      .subscribe();
+    channelRef.current = channel;
+    const timer = window.setInterval(() => {
+      setTyping((t) => {
+        const now = Date.now();
+        const alive = Object.entries(t).filter(([, until]) => until > now);
+        return alive.length === Object.keys(t).length ? t : Object.fromEntries(alive);
+      });
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+      channelRef.current = null;
+      supabase.removeChannel(channel);
+    };
+  }, [communityId, myId]);
+
+  const send = (event: "typing" | "changed") =>
+    void channelRef.current?.send({ type: "broadcast", event, payload: { id: myId } });
+
+  return {
+    typingIds: Object.keys(typing),
+    stopTyping: (id: string) => setTyping(({ [id]: _gone, ...rest }) => rest),
+    sendTyping: () => {
+      if (Date.now() - lastTyping.current < 2000) return;
+      lastTyping.current = Date.now();
+      send("typing");
+    },
+    sendChanged: () => send("changed"),
+  };
+}
+
 function Chat() {
   const { communityId } = Route.useParams();
   const { data: me } = useMe();
   const qc = useQueryClient();
   const blocked = useBlockedIds();
+  const directory = useMemberDirectory();
   const [text, setText] = useState("");
+  const [caret, setCaret] = useState(0);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [poll, setPoll] = useState<string[] | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [rulesDraft, setRulesDraft] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const [searchFor, setSearchFor] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  // After choosing "Responder" the typing box gets the focus instead of the menu button.
+  const focusInputAfterMenu = useRef(false);
   const key = ["messages", communityId];
+  const refresh = () => qc.invalidateQueries({ queryKey: key });
+  const signals = useChatSignals(communityId, me?.id, refresh);
 
   const community = useQuery({
     queryKey: ["community", communityId],
@@ -44,7 +155,8 @@ function Chat() {
       const { data, error } = await supabase
         .from("communities")
         .select("*, community_members(count)")
-        .eq("id", communityId).maybeSingle();
+        .eq("id", communityId)
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -55,12 +167,12 @@ function Chat() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("messages")
-        .select("id, content, image_url, pinned, deleted, edited_at, created_at, author_id, author:profiles(id, display_name, avatar_url)")
+        .select(MESSAGE_SELECT)
         .eq("community_id", communityId)
         .order("created_at", { ascending: false })
         .limit(150);
       if (error) throw error;
-      return data.reverse();
+      return (data as unknown as Message[]).reverse();
     },
   });
 
@@ -69,7 +181,7 @@ function Chat() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("messages")
-        .select("id, content, image_url, author:profiles(display_name)")
+        .select("id, content, image_url, author:profiles!messages_author_id_fkey(display_name)")
         .eq("community_id", communityId)
         .eq("pinned", true)
         .eq("deleted", false)
@@ -80,51 +192,99 @@ function Chat() {
     },
   });
 
+  const found = useQuery({
+    queryKey: ["messages", communityId, "search", searchFor],
+    enabled: searchOpen && searchFor.length >= 2,
+    queryFn: async () => {
+      const pattern = `%${searchFor.replace(/[\\%_]/g, "\\$&")}%`;
+      const { data, error } = await supabase
+        .from("messages")
+        .select("id, content, created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url)")
+        .eq("community_id", communityId)
+        .eq("deleted", false)
+        .ilike("content", pattern)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return data;
+    },
+  });
+
   // Live updates: new, edited and deleted messages of this community only.
   useEffect(() => {
-    const refresh = () => qc.invalidateQueries({ queryKey: ["messages", communityId] });
     const filter = `community_id=eq.${communityId}`;
+    const onMessage = (payload: { new: unknown }) => {
+      const author = (payload.new as { author_id?: string } | null)?.author_id;
+      if (author) signals.stopTyping(author);
+      qc.invalidateQueries({ queryKey: ["messages", communityId] });
+    };
     const channel = supabase
       .channel(`chat-${communityId}-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter }, refresh)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter }, refresh)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter }, onMessage)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter }, onMessage)
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [communityId, qc]);
 
-  // Seeing the chat marks it as read.
+  // A new last message scrolls down and marks the chat as read.
   const count = messages.data?.length ?? 0;
   const lastId = messages.data?.[count - 1]?.id;
+  const myId = me?.id;
   useEffect(() => {
-    if (!me || !messages.data) return;
+    if (!myId || !messages.isSuccess) return;
     bottom.current?.scrollIntoView({ block: "end" });
     supabase
       .from("community_reads")
-      .upsert({ user_id: me.id, community_id: communityId, last_read_at: new Date().toISOString() })
+      .upsert({ user_id: myId, community_id: communityId, last_read_at: new Date().toISOString() })
       .then(() => qc.invalidateQueries({ queryKey: ["unread"] }));
-  }, [me, communityId, lastId, qc, messages.data]);
+  }, [myId, communityId, lastId, qc, messages.isSuccess]);
 
   const onError = (e: Error) => toast.error(e.message);
-  const refresh = () => qc.invalidateQueries({ queryKey: key });
 
   const send = useMutation({
     mutationFn: async () => {
-      if (!me || (!text.trim() && !file)) return;
+      if (!me) return false;
+      const body = text.trim().slice(0, 2000);
+      const options = poll ? poll.map((o) => o.trim()).filter(Boolean) : [];
+      if (poll && options.length < 2) throw new Error("A enquete precisa de pelo menos 2 opções.");
+      if (poll && !body) throw new Error("Escreva a pergunta da enquete.");
+      if (!body && !file) return false;
       const image_url = file ? await uploadImage(me.id, file) : null;
-      const { error } = await supabase.from("messages").insert({
-        community_id: communityId,
-        author_id: me.id,
-        content: text.trim().slice(0, 2000),
-        image_url,
-      });
+      const { data, error } = await supabase
+        .from("messages")
+        .insert({
+          community_id: communityId,
+          author_id: me.id,
+          content: body,
+          image_url,
+          reply_to: replyTo?.id ?? null,
+          mentions: mentionedIds(body, directory).filter((id) => id !== me.id).slice(0, 20),
+        })
+        .select("id")
+        .single();
       if (error) throw error;
+      if (options.length > 0) {
+        const res = await supabase
+          .from("message_poll_options")
+          .insert(options.map((label, position) => ({ message_id: data.id, label, position })));
+        if (res.error) {
+          await supabase.rpc("delete_message", { _id: data.id });
+          throw res.error;
+        }
+      }
+      return true;
     },
-    onSuccess: () => {
+    onSuccess: (sent) => {
+      if (!sent) return;
       setText("");
       setFile(null);
+      setReplyTo(null);
+      setPoll(null);
       refresh();
+      signals.sendChanged();
     },
     onError,
   });
@@ -157,6 +317,52 @@ function Chat() {
       if (error) throw error;
     },
     onSuccess: refresh,
+    onError,
+  });
+
+  const react = useMutation({
+    mutationFn: async (v: { message: Message; emoji: string }) => {
+      if (!me) return;
+      const mine = v.message.message_reactions.some((r) => r.emoji === v.emoji && r.user_id === me.id);
+      const { error } = mine
+        ? await supabase
+            .from("message_reactions")
+            .delete()
+            .eq("message_id", v.message.id)
+            .eq("user_id", me.id)
+            .eq("emoji", v.emoji)
+        : await supabase.from("message_reactions").insert({ message_id: v.message.id, user_id: me.id, emoji: v.emoji });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      refresh();
+      signals.sendChanged();
+    },
+    onError,
+  });
+
+  const vote = useMutation({
+    mutationFn: async (v: { messageId: string; optionId: string; mine: string | undefined }) => {
+      if (!me) return;
+      if (v.mine) {
+        const { error } = await supabase
+          .from("message_poll_votes")
+          .delete()
+          .eq("message_id", v.messageId)
+          .eq("user_id", me.id);
+        if (error) throw error;
+      }
+      if (v.mine !== v.optionId) {
+        const { error } = await supabase
+          .from("message_poll_votes")
+          .insert({ message_id: v.messageId, user_id: me.id, option_id: v.optionId });
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      refresh();
+      signals.sendChanged();
+    },
     onError,
   });
 
@@ -202,12 +408,45 @@ function Chat() {
   });
 
   const visible = messages.data?.filter((m) => !blocked.includes(m.author_id)) ?? [];
+  const byId = new Map(visible.map((m) => [m.id, m]));
+  const nameOf = (id: string) => directory.find((p) => p.id === id)?.display_name;
   const staff = !!me && canModerate(me.role);
   const canEditRules = staff || (!!me && community.data?.created_by === me.id);
   const rules = community.data?.rules ?? "";
   const joined = useMyCommunityIds();
   const isMember = !!joined?.includes(communityId);
   const membership = useMembership();
+
+  const typingNames = signals.typingIds
+    .filter((id) => !blocked.includes(id))
+    .flatMap((id) => nameOf(id) ?? []);
+
+  // Marking someone: typing "@" opens the list of members.
+  const mention = activeMention(text, caret);
+  const suggestions = mention
+    ? directory
+        .filter((p) => p.id !== me?.id && p.display_name.toLowerCase().includes(mention.query))
+        .slice(0, 6)
+    : [];
+  const pickMention = (name: string) => {
+    if (!mention) return;
+    const next = `${text.slice(0, mention.start)}@${name} ${text.slice(caret)}`;
+    const at = mention.start + name.length + 2;
+    setText(next);
+    setCaret(at);
+    requestAnimationFrame(() => {
+      input.current?.focus();
+      input.current?.setSelectionRange(at, at);
+    });
+  };
+
+  const goTo = (id: string) => {
+    const el = document.getElementById(`msg-${id}`);
+    if (!el) return;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.classList.add("bg-secondary");
+    window.setTimeout(() => el.classList.remove("bg-secondary"), 1500);
+  };
 
   return (
     <div className="flex h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-sm border-2 border-border bg-card shadow-block">
@@ -227,6 +466,15 @@ function Chat() {
           )}
         </div>
         <div className="ml-auto flex shrink-0 gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="Pesquisar mensagens"
+            aria-pressed={searchOpen}
+            onClick={() => setSearchOpen((o) => !o)}
+          >
+            <Search />
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setRulesOpen((o) => !o)}>
             <ScrollText /> <span className="hidden sm:inline">Regras</span>
           </Button>
@@ -242,6 +490,42 @@ function Chat() {
           )}
         </div>
       </div>
+
+      {searchOpen && (
+        <form
+          className="flex gap-2 border-b-2 border-border bg-muted/60 p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSearchFor(searchText.trim());
+          }}
+        >
+          <Input
+            autoFocus
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder="Pesquisar nas mensagens…"
+            aria-label="Pesquisar nas mensagens"
+            maxLength={80}
+            className="bg-card"
+          />
+          <Button type="submit" size="sm" disabled={searchText.trim().length < 2}>
+            Buscar
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            aria-label="Fechar pesquisa"
+            onClick={() => {
+              setSearchOpen(false);
+              setSearchText("");
+              setSearchFor("");
+            }}
+          >
+            <X />
+          </Button>
+        </form>
+      )}
 
       {rulesOpen && (
         <div className="space-y-2 border-b-2 border-border bg-secondary/50 p-3 text-sm">
@@ -298,98 +582,246 @@ function Chat() {
         </ul>
       )}
 
-      <div className="flex-1 space-y-3 overflow-y-auto p-3">
-        {messages.isLoading && <p className="text-muted-foreground">Carregando…</p>}
-        {!messages.isLoading && visible.length === 0 && (
-          <p className="py-10 text-center text-muted-foreground">Nenhuma mensagem ainda. Comece a conversa!</p>
-        )}
-        {visible.map((m) => {
-          const mine = m.author_id === me?.id;
-          const authorName = m.author?.display_name ?? "Jogador";
-          return (
-            <div key={m.id} className="group flex gap-2">
-              <UserAvatar name={authorName} path={m.author?.avatar_url ?? null} className="size-8" />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted-foreground">
-                  <span className={mine ? "font-semibold text-primary" : "font-semibold text-foreground"}>{authorName}</span>{" "}
-                  · {timeAgo(m.created_at)}
-                  {m.edited_at && !m.deleted ? " · editada" : ""}
-                </p>
-                {m.deleted ? (
-                  <p className="text-sm italic text-muted-foreground">Mensagem excluída</p>
-                ) : editing?.id === m.id ? (
-                  <form
-                    className="mt-1 flex gap-2"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      edit.mutate();
-                    }}
-                  >
-                    <Input
-                      autoFocus
-                      value={editing.text}
-                      maxLength={2000}
-                      onChange={(e) => setEditing({ id: m.id, text: e.target.value })}
-                    />
-                    <Button type="submit" size="sm" disabled={edit.isPending}>
-                      Salvar
-                    </Button>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(null)}>
-                      Cancelar
-                    </Button>
-                  </form>
-                ) : (
-                  <>
-                    {m.content && <p className="whitespace-pre-wrap break-words text-sm">{m.content}</p>}
-                    {m.image_url && (
-                      <div className="mt-1">
-                        <StoredImage path={m.image_url} alt={`Imagem enviada por ${authorName}`} small />
+      {searchOpen && searchFor.length >= 2 ? (
+        <div className="flex-1 space-y-2 overflow-y-auto p-3">
+          <p className="text-sm font-bold text-muted-foreground">
+            {found.isLoading
+              ? "Procurando…"
+              : `${found.data?.length ?? 0} ${found.data?.length === 1 ? "mensagem encontrada" : "mensagens encontradas"} com “${searchFor}”`}
+          </p>
+          {found.data
+            ?.filter((m) => !blocked.includes(m.author_id))
+            .map((m) => (
+              <div key={m.id} className="flex gap-2 rounded-sm bg-muted p-2">
+                <UserAvatar name={m.author?.display_name ?? "Jogador"} path={m.author?.avatar_url ?? null} className="size-8" />
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">
+                    <span className="font-semibold text-foreground">{m.author?.display_name ?? "Jogador"}</span> ·{" "}
+                    {timeAgo(m.created_at)}
+                  </p>
+                  <p className="whitespace-pre-wrap break-words text-sm">{m.content}</p>
+                </div>
+              </div>
+            ))}
+        </div>
+      ) : (
+        <div className="flex-1 space-y-2 overflow-y-auto p-3">
+          {messages.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+          {messages.isError && <p className="text-destructive">Não foi possível carregar as mensagens.</p>}
+          {messages.isSuccess && visible.length === 0 && (
+            <p className="py-10 text-center text-muted-foreground">Nenhuma mensagem ainda. Comece a conversa!</p>
+          )}
+          {visible.map((m) => {
+            const mine = m.author_id === me?.id;
+            const authorName = m.author?.display_name ?? "Jogador";
+            const parent = m.reply_to ? byId.get(m.reply_to) : undefined;
+            const marksMe = !!me && m.mentions.includes(me.id);
+            const mentionNames = m.mentions.flatMap((id) => nameOf(id) ?? []);
+            const emojis = REACTIONS.filter((e) => m.message_reactions.some((r) => r.emoji === e));
+            return (
+              <div
+                key={m.id}
+                id={`msg-${m.id}`}
+                className={cn("flex gap-2 rounded-sm p-1 transition-colors", marksMe && !m.deleted && "bg-accent/60")}
+              >
+                <UserAvatar name={authorName} path={m.author?.avatar_url ?? null} className="size-8" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-muted-foreground">
+                    <span className={mine ? "font-semibold text-primary" : "font-semibold text-foreground"}>{authorName}</span>{" "}
+                    · {timeAgo(m.created_at)}
+                    {m.edited_at && !m.deleted ? " · editada" : ""}
+                  </p>
+                  {m.reply_to && !m.deleted && (
+                    <button
+                      type="button"
+                      disabled={!parent}
+                      onClick={() => parent && goTo(parent.id)}
+                      className="mt-0.5 flex max-w-full items-center gap-1.5 rounded-sm border-l-4 border-primary bg-muted px-2 py-1 text-left text-xs text-muted-foreground"
+                    >
+                      <CornerUpLeft className="size-3 shrink-0" />
+                      <span className="truncate">
+                        {parent ? (
+                          <>
+                            <span className="font-bold">{parent.author?.display_name ?? "Jogador"}: </span>
+                            {snippet(parent)}
+                          </>
+                        ) : (
+                          "Resposta a uma mensagem mais antiga"
+                        )}
+                      </span>
+                    </button>
+                  )}
+                  {m.deleted ? (
+                    <p className="text-sm italic text-muted-foreground">Mensagem excluída</p>
+                  ) : editing?.id === m.id ? (
+                    <form
+                      className="mt-1 flex gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        edit.mutate();
+                      }}
+                    >
+                      <Input
+                        autoFocus
+                        value={editing.text}
+                        maxLength={2000}
+                        onChange={(e) => setEditing({ id: m.id, text: e.target.value })}
+                      />
+                      <Button type="submit" size="sm" disabled={edit.isPending}>
+                        Salvar
+                      </Button>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(null)}>
+                        Cancelar
+                      </Button>
+                    </form>
+                  ) : (
+                    <>
+                      {m.content && (
+                        <p className="whitespace-pre-wrap break-words text-sm">
+                          {splitMentions(m.content, mentionNames).map((part, i) =>
+                            part.mention ? (
+                              <span key={i} className="rounded-sm bg-accent px-1 font-bold text-accent-foreground">
+                                {part.text}
+                              </span>
+                            ) : (
+                              part.text
+                            ),
+                          )}
+                        </p>
+                      )}
+                      {m.image_url && (
+                        <div className="mt-1">
+                          <StoredImage path={m.image_url} alt={`Imagem enviada por ${authorName}`} small />
+                        </div>
+                      )}
+                      {m.message_poll_options.length > 0 && (
+                        <div className="mt-2 max-w-md">
+                          <PollBars
+                            options={m.message_poll_options.map((o) => ({
+                              id: o.id,
+                              label: o.label,
+                              position: o.position,
+                              votes: o.message_poll_votes,
+                            }))}
+                            myId={me?.id}
+                            pending={vote.isPending}
+                            onVote={(optionId, chosen) => vote.mutate({ messageId: m.id, optionId, mine: chosen })}
+                          />
+                        </div>
+                      )}
+                      <div className="mt-1 flex flex-wrap items-center gap-1">
+                        {emojis.map((emoji) => {
+                          const who = m.message_reactions.filter((r) => r.emoji === emoji);
+                          const reacted = !!me && who.some((r) => r.user_id === me.id);
+                          return (
+                            <button
+                              key={emoji}
+                              type="button"
+                              aria-pressed={reacted}
+                              aria-label={`Reação ${emoji}: ${who.length}`}
+                              disabled={react.isPending}
+                              onClick={() => react.mutate({ message: m, emoji })}
+                              className={cn(
+                                "flex items-center gap-1 rounded-full border-2 px-2 py-0.5 text-xs font-bold",
+                                reacted ? "border-primary bg-accent" : "border-border bg-background hover:border-primary",
+                              )}
+                            >
+                              <span>{emoji}</span> {who.length}
+                            </button>
+                          );
+                        })}
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <button
+                              type="button"
+                              aria-label="Reagir"
+                              className="flex size-6 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                            >
+                              <SmilePlus className="size-4" />
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent align="start" className="flex w-auto gap-1 p-1.5">
+                            {REACTIONS.map((emoji) => (
+                              <button
+                                key={emoji}
+                                type="button"
+                                aria-label={`Reagir com ${emoji}`}
+                                onClick={() => react.mutate({ message: m, emoji })}
+                                className="flex size-9 items-center justify-center rounded-full text-xl transition-transform hover:scale-125 hover:bg-muted"
+                              >
+                                {emoji}
+                              </button>
+                            ))}
+                          </PopoverContent>
+                        </Popover>
                       </div>
-                    )}
-                  </>
+                    </>
+                  )}
+                </div>
+                {!m.deleted && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button aria-label="Opções da mensagem" className="self-start text-muted-foreground hover:text-foreground">
+                        <MoreVertical className="size-4" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      onCloseAutoFocus={(e) => {
+                        if (!focusInputAfterMenu.current) return;
+                        focusInputAfterMenu.current = false;
+                        e.preventDefault();
+                        input.current?.focus();
+                      }}
+                    >
+                      {isMember && (
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            setReplyTo(m);
+                            focusInputAfterMenu.current = true;
+                          }}
+                        >
+                          <CornerUpLeft /> Responder
+                        </DropdownMenuItem>
+                      )}
+                      {mine && (
+                        <DropdownMenuItem onSelect={() => setEditing({ id: m.id, text: m.content })}>
+                          <Pencil /> Editar
+                        </DropdownMenuItem>
+                      )}
+                      {staff && (
+                        <DropdownMenuItem onSelect={() => pin.mutate({ id: m.id, pinned: !m.pinned })}>
+                          {m.pinned ? <PinOff /> : <Pin />} {m.pinned ? "Desafixar" : "Fixar"}
+                        </DropdownMenuItem>
+                      )}
+                      {(mine || staff) && (
+                        <DropdownMenuItem onSelect={() => remove.mutate(m.id)}>
+                          <Trash2 /> Excluir
+                        </DropdownMenuItem>
+                      )}
+                      {!mine && (
+                        <>
+                          <DropdownMenuItem onSelect={() => report.mutate(m.id)}>
+                            <Flag /> Denunciar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => block.mutate(m.author_id)}>
+                            <Ban /> Bloquear usuário
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
               </div>
-              {!m.deleted && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button aria-label="Opções da mensagem" className="self-start text-muted-foreground hover:text-foreground">
-                      <MoreVertical className="size-4" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {mine && (
-                      <DropdownMenuItem onSelect={() => setEditing({ id: m.id, text: m.content })}>
-                        <Pencil /> Editar
-                      </DropdownMenuItem>
-                    )}
-                    {staff && (
-                      <DropdownMenuItem onSelect={() => pin.mutate({ id: m.id, pinned: !m.pinned })}>
-                        {m.pinned ? <PinOff /> : <Pin />} {m.pinned ? "Desafixar" : "Fixar"}
-                      </DropdownMenuItem>
-                    )}
-                    {(mine || staff) && (
-                      <DropdownMenuItem onSelect={() => remove.mutate(m.id)}>
-                        <Trash2 /> Excluir
-                      </DropdownMenuItem>
-                    )}
-                    {!mine && (
-                      <>
-                        <DropdownMenuItem onSelect={() => report.mutate(m.id)}>
-                          <Flag /> Denunciar
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => block.mutate(m.author_id)}>
-                          <Ban /> Bloquear usuário
-                        </DropdownMenuItem>
-                      </>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-            </div>
-          );
-        })}
-        <div ref={bottom} />
-      </div>
+            );
+          })}
+          <div ref={bottom} />
+        </div>
+      )}
+
+      <p aria-live="polite" className="h-5 px-3 text-xs italic text-muted-foreground">
+        {typingText(typingNames)}
+      </p>
 
       {joined && !isMember ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border p-3">
@@ -399,48 +831,132 @@ function Chat() {
           </Button>
         </div>
       ) : (
-        <>
-      {file && (
-        <p className="flex items-center gap-2 border-t border-border px-3 pt-2 text-xs text-muted-foreground">
-          Imagem: {file.name}
-          <button type="button" onClick={() => setFile(null)} aria-label="Remover imagem">
-            <X className="size-3" />
-          </button>
-        </p>
-      )}
-      <form
-        className="flex items-center gap-2 border-t border-border p-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send.mutate();
-        }}
-      >
-        <label
-          aria-label="Enviar imagem"
-          className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-input hover:bg-muted"
-        >
-          <ImagePlus className="size-4" />
-          <input
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null);
-              e.target.value = "";
+        <div className="relative border-t border-border">
+          {suggestions.length > 0 && (
+            <ul
+              aria-label="Marcar membro"
+              className="absolute bottom-full left-3 z-10 mb-1 w-64 max-w-[calc(100%-1.5rem)] overflow-hidden rounded-sm border-2 border-border bg-popover shadow-block"
+            >
+              {suggestions.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => pickMention(p.display_name)}
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm font-bold hover:bg-muted"
+                  >
+                    <UserAvatar name={p.display_name} path={p.avatar_url} className="size-6 rounded-full" />
+                    <span className="truncate">{p.display_name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {replyTo && (
+            <p className="flex items-center gap-2 px-3 pt-2 text-xs text-muted-foreground">
+              <CornerUpLeft className="size-3 shrink-0" />
+              <span className="min-w-0 flex-1 truncate">
+                Respondendo a <span className="font-bold">{replyTo.author?.display_name ?? "Jogador"}</span>: {snippet(replyTo)}
+              </span>
+              <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancelar resposta">
+                <X className="size-3" />
+              </button>
+            </p>
+          )}
+          {poll && (
+            <div className="space-y-2 px-3 pt-2">
+              <p className="text-xs font-bold text-muted-foreground">Enquete: escreva a pergunta na mensagem e as opções aqui</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {poll.map((o, i) => (
+                  <Input
+                    key={i}
+                    value={o}
+                    maxLength={80}
+                    placeholder={`Opção ${i + 1}`}
+                    aria-label={`Opção ${i + 1} da enquete`}
+                    onChange={(e) => setPoll(poll.map((x, j) => (j === i ? e.target.value : x)))}
+                  />
+                ))}
+              </div>
+              {poll.length < MAX_POLL_OPTIONS && (
+                <Button type="button" variant="outline" size="sm" onClick={() => setPoll([...poll, ""])}>
+                  <Plus /> Adicionar opção
+                </Button>
+              )}
+            </div>
+          )}
+          {file && (
+            <p className="flex items-center gap-2 px-3 pt-2 text-xs text-muted-foreground">
+              Imagem: {file.name}
+              <button type="button" onClick={() => setFile(null)} aria-label="Remover imagem">
+                <X className="size-3" />
+              </button>
+            </p>
+          )}
+          <form
+            className="flex items-center gap-2 p-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send.mutate();
             }}
-          />
-        </label>
-        <Input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={community.data ? `Mensagem sobre ${community.data.topic.toLowerCase()}…` : "Mensagem…"}
-          maxLength={2000}
-        />
-        <Button type="submit" disabled={send.isPending || (!text.trim() && !file)} aria-label="Enviar mensagem">
-          <Send />
-        </Button>
-      </form>
-        </>
+          >
+            <label
+              aria-label="Enviar imagem"
+              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-input hover:bg-muted"
+            >
+              <ImagePlus className="size-4" />
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => {
+                  setFile(e.target.files?.[0] ?? null);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              aria-label="Criar enquete"
+              aria-pressed={!!poll}
+              onClick={() => setPoll(poll ? null : ["", ""])}
+              className={cn(
+                "flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-input hover:bg-muted",
+                poll && "border-primary bg-accent text-accent-foreground",
+              )}
+            >
+              <BarChart3 className="size-4" />
+            </button>
+            <Input
+              ref={input}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setCaret(e.target.selectionStart ?? e.target.value.length);
+                if (e.target.value) signals.sendTyping();
+              }}
+              onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
+              onKeyDown={(e) => {
+                const first = suggestions[0];
+                if (e.key === "Enter" && first) {
+                  e.preventDefault();
+                  pickMention(first.display_name);
+                }
+              }}
+              placeholder={
+                poll
+                  ? "Pergunta da enquete…"
+                  : community.data
+                    ? `Mensagem sobre ${community.data.topic.toLowerCase()}… use @ para marcar alguém`
+                    : "Mensagem…"
+              }
+              maxLength={2000}
+            />
+            <Button type="submit" disabled={send.isPending || (!text.trim() && !file)} aria-label="Enviar mensagem">
+              <Send />
+            </Button>
+          </form>
+        </div>
       )}
     </div>
   );

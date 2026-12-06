@@ -8,17 +8,30 @@ export const TEXT_COLORS = [
   { key: "roxo", label: "Roxo", hex: "#7048e8" },
 ] as const;
 
+/** Most letters a publication may have (formatting does not count). */
+export const POST_MAX_CHARS = 500;
+
+const HEX = /^#[0-9a-f]{6}$/;
+
 export type Run = { text: string; bold: boolean; italic: boolean; color: string | null };
 
-export const colorHex = (key: string | null) => TEXT_COLORS.find((c) => c.key === key)?.hex ?? null;
+/** The color to paint with: a palette name or any "#rrggbb" picked by the member. */
+export const colorHex = (key: string | null) =>
+  key && HEX.test(key) ? key : (TEXT_COLORS.find((c) => c.key === key)?.hex ?? null);
 
-/** Palette key for a browser color value ("#D6336C" or "rgb(214, 51, 108)"), or null. */
-export function colorKey(value: string | null | undefined): string | null {
+/** Browser color value ("#D6336C" or "rgb(214, 51, 108)") as "#rrggbb", or null. */
+export function toHex(value: string | null | undefined): string | null {
   if (!value) return null;
   let hex = value.trim().toLowerCase();
   const rgb = hex.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
   if (rgb) hex = "#" + rgb.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
-  return TEXT_COLORS.find((c) => c.hex === hex)?.key ?? null;
+  return HEX.test(hex) ? hex : null;
+}
+
+/** How a browser color is stored: its palette name when it has one, else the "#rrggbb" itself. */
+export function colorKey(value: string | null | undefined): string | null {
+  const hex = toHex(value);
+  return TEXT_COLORS.find((c) => c.hex === hex)?.key ?? hex;
 }
 
 function mergeRuns(runs: Run[]): Run[] {
@@ -32,7 +45,7 @@ function mergeRuns(runs: Run[]): Run[] {
   return out;
 }
 
-const TAG = /\[(\/?)([bic])(?:=([a-z]+))?\]/g;
+const TAG = /\[(\/?)([bic])(?:=([a-z]+|#[0-9a-f]{6}))?\]/g;
 
 export function parseRich(markup: string): Run[] {
   const runs: Run[] = [];
