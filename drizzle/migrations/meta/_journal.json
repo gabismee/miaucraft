@@ -36,6 +36,13 @@
       "when": 1796516851775,
       "tag": "0004_likes_announcements_pins_rules_chat_images",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796517522110,
+      "tag": "0005_social_features",
+      "breakpoints": true
     }
   ]
 }

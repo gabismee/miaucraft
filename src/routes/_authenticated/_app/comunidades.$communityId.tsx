@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Ban, Flag, ImagePlus, MoreVertical, Pencil, Pin, PinOff, ScrollText, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, Ban, Flag, ImagePlus, LogIn, LogOut, MoreVertical, Pencil, Pin, PinOff, ScrollText, Send, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { CommunityImage } from "@/components/community-image";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { StoredImage, timeAgo, UserAvatar } from "@/components/user-avatar";
+import { membersLabel, useMembership, useMyCommunityIds } from "@/lib/communities";
 import { uploadImage } from "@/lib/media";
 import { supabase } from "@/integrations/supabase/client";
 import { useBlockedIds, useMe } from "@/lib/me";
@@ -39,7 +41,10 @@ function Chat() {
   const community = useQuery({
     queryKey: ["community", communityId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("communities").select("*").eq("id", communityId).maybeSingle();
+      const { data, error } = await supabase
+        .from("communities")
+        .select("*, community_members(count)")
+        .eq("id", communityId).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -200,6 +205,9 @@ function Chat() {
   const staff = !!me && canModerate(me.role);
   const canEditRules = staff || (!!me && community.data?.created_by === me.id);
   const rules = community.data?.rules ?? "";
+  const joined = useMyCommunityIds();
+  const isMember = !!joined?.includes(communityId);
+  const membership = useMembership();
 
   return (
     <div className="flex h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-sm border-2 border-border bg-card shadow-block">
@@ -207,17 +215,32 @@ function Chat() {
         <Link to="/comunidades" aria-label="Voltar às comunidades" className="text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-5" />
         </Link>
+        {community.data && (
+          <CommunityImage path={community.data.image_url} name={community.data.name} className="size-10" />
+        )}
         <div className="min-w-0">
           <h1 className="truncate text-xl font-bold">{community.data?.name ?? "Comunidade"}</h1>
           {community.data && (
-            <p className="truncate text-xs font-semibold uppercase tracking-wide text-secondary-foreground">
-              Aqui só se fala de: {community.data.topic}
+            <p className="truncate text-xs font-semibold text-secondary-foreground">
+              {membersLabel(community.data.community_members[0]?.count ?? 0)} · só sobre {community.data.topic}
             </p>
           )}
         </div>
-        <Button variant="outline" size="sm" className="ml-auto shrink-0" onClick={() => setRulesOpen((o) => !o)}>
-          <ScrollText /> Regras
-        </Button>
+        <div className="ml-auto flex shrink-0 gap-2">
+          <Button variant="outline" size="sm" onClick={() => setRulesOpen((o) => !o)}>
+            <ScrollText /> <span className="hidden sm:inline">Regras</span>
+          </Button>
+          {joined && (
+            <Button
+              size="sm"
+              variant={isMember ? "outline" : "default"}
+              disabled={membership.isPending}
+              onClick={() => membership.mutate({ communityId, join: !isMember })}
+            >
+              {isMember ? (<><LogOut /> Sair</>) : (<><LogIn /> Entrar</>)}
+            </Button>
+          )}
+        </div>
       </div>
 
       {rulesOpen && (
@@ -368,6 +391,15 @@ function Chat() {
         <div ref={bottom} />
       </div>
 
+      {joined && !isMember ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border p-3">
+          <p className="text-sm text-muted-foreground">Entre na comunidade para conversar e receber avisos de mensagens novas.</p>
+          <Button disabled={membership.isPending} onClick={() => membership.mutate({ communityId, join: true })}>
+            <LogIn /> Entrar na comunidade
+          </Button>
+        </div>
+      ) : (
+        <>
       {file && (
         <p className="flex items-center gap-2 border-t border-border px-3 pt-2 text-xs text-muted-foreground">
           Imagem: {file.name}
@@ -408,6 +440,8 @@ function Chat() {
           <Send />
         </Button>
       </form>
+        </>
+      )}
     </div>
   );
 }

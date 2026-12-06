@@ -37,3 +37,6 @@ use the editor.
 - Signed-in pages live under `src/routes/_authenticated/_app/` and read data in the browser with TanStack Query + the Supabase client. Why: the session is browser-only (`ssr: false`).
 - Account deletion is the only service-role operation (`src/lib/admin.functions.ts`). Why: keep privileged code minimal.
 - Accounts have no real e-mail: sign-in maps the login name to an internal address via `src/lib/username.ts`, with e-mail confirmation off. Why: the owner wants entry with no e-mail; e-mail password reset is therefore unavailable.
+- Post text is stored as the small tag markup of `src/lib/rich-text.ts` and rendered with `RichText`, never as HTML. Why: member-written HTML would be an injection risk.
+- A repost is a `posts` row with `repost_of` set; likes, comments and polls always attach to the original post. Why: one source of truth per publication.
+- Notifications are created only by database triggers (`notify_from_activity`); the browser can only read, mark as read and delete its own. Why: members must not forge notifications.

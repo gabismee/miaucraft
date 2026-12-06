@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, MessageSquare, Trash2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Check, Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { RichText } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AuthorLine, StoredImage } from "@/components/user-avatar";
+import { type Author, AuthorLine, StoredImage, timeAgo } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
@@ -12,32 +14,112 @@ import { cn } from "@/lib/utils";
 
 const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : "Algo deu errado.");
 
-/** Posts (newest first) with likes and comments; pass authorId to show one member's posts. */
-export function PostList({ authorId, emptyText }: { authorId?: string; emptyText: string }) {
-  const { data: me } = useMe();
-  const qc = useQueryClient();
+const POST_SELECT =
+  "id, content, image_url, created_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url), post_comments(count), post_likes(user_id), poll_options(id, label, position, poll_votes(user_id))";
 
+type PostRow = {
+  id: string;
+  content: string;
+  image_url: string | null;
+  created_at: string;
+  author_id: string;
+  repost_of: string | null;
+  author: Author;
+  post_comments: { count: number }[];
+  post_likes: { user_id: string }[];
+  poll_options: { id: string; label: string; position: number; poll_votes: { user_id: string }[] }[];
+};
+
+type Filter = {
+  /** Only this member's posts and reposts. */
+  authorId?: string;
+  /** Only posts from these members (the people someone follows). */
+  authorIds?: string[];
+  /** A single post. */
+  postId?: string;
+};
+
+const pill = "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold transition-transform active:scale-90";
+
+/** Posts (newest first) with likes, reposts, polls and comments. */
+export function PostList({ authorId, authorIds, postId, emptyText }: Filter & { emptyText: string }) {
   const posts = useQuery({
-    queryKey: ["posts", authorId ?? "all"],
+    queryKey: ["posts", authorId ?? postId ?? authorIds ?? "all"],
     queryFn: async () => {
-      let q = supabase
-        .from("posts")
-        .select(
-          "id, content, image_url, created_at, author_id, author:profiles!posts_author_id_fkey(id, display_name, avatar_url), post_comments(count), post_likes(user_id)",
-        )
-        .order("created_at", { ascending: false })
-        .limit(50);
+      if (authorIds && authorIds.length === 0) return { rows: [], byId: {}, reposts: [] };
+      let q = supabase.from("posts").select(POST_SELECT).order("created_at", { ascending: false }).limit(50);
       if (authorId) q = q.eq("author_id", authorId);
+      if (authorIds) q = q.in("author_id", authorIds);
+      if (postId) q = q.eq("id", postId);
       const { data, error } = await q;
       if (error) throw error;
-      return data;
+      const rows = data as unknown as PostRow[];
+
+      // A repost shows the original publication, so fetch the originals that are not in the list yet.
+      const have = new Set(rows.map((r) => r.id));
+      const missing = [...new Set(rows.flatMap((r) => (r.repost_of && !have.has(r.repost_of) ? [r.repost_of] : [])))];
+      let originals: PostRow[] = [];
+      if (missing.length > 0) {
+        const res = await supabase.from("posts").select(POST_SELECT).in("id", missing);
+        if (res.error) throw res.error;
+        originals = res.data as unknown as PostRow[];
+      }
+      const byId = Object.fromEntries([...rows, ...originals].map((p) => [p.id, p])) as Record<string, PostRow>;
+
+      const targets = [...new Set(rows.map((r) => r.repost_of ?? r.id))];
+      let reposts: { repost_of: string | null; author_id: string }[] = [];
+      if (targets.length > 0) {
+        const res = await supabase.from("posts").select("repost_of, author_id").in("repost_of", targets).limit(5000);
+        if (res.error) throw res.error;
+        reposts = res.data;
+      }
+      return { rows, byId, reposts };
     },
   });
+
+  return (
+    <div className="space-y-5">
+      {posts.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+      {posts.isError && <p className="text-destructive">Não foi possível carregar as publicações.</p>}
+      {posts.data?.rows.length === 0 && (
+        <p className="rounded-sm border-2 border-dashed border-border bg-card/60 p-8 text-center text-muted-foreground">
+          {emptyText}
+        </p>
+      )}
+      {posts.data?.rows.map((row) => {
+        const post = row.repost_of ? posts.data.byId[row.repost_of] : row;
+        if (!post) return null;
+        return (
+          <PostCard
+            key={row.id}
+            post={post}
+            repostedBy={row.repost_of ? { author: row.author, at: row.created_at } : null}
+            reposters={posts.data.reposts.filter((r) => r.repost_of === post.id).map((r) => r.author_id)}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function PostCard({
+  post: p,
+  repostedBy,
+  reposters,
+}: {
+  post: PostRow;
+  repostedBy: { author: Author; at: string } | null;
+  reposters: string[];
+}) {
+  const { data: me } = useMe();
+  const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: ["posts"] });
+  const liked = !!me && p.post_likes.some((l) => l.user_id === me.id);
+  const reposted = !!me && reposters.includes(me.id);
 
   const remove = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("posts").delete().eq("id", id);
+    mutationFn: async () => {
+      const { error } = await supabase.from("posts").delete().eq("id", p.id);
       if (error) throw error;
     },
     onSuccess: refresh,
@@ -45,72 +127,167 @@ export function PostList({ authorId, emptyText }: { authorId?: string; emptyText
   });
 
   const like = useMutation({
-    mutationFn: async (v: { postId: string; liked: boolean }) => {
+    mutationFn: async () => {
       if (!me) return;
-      const { error } = v.liked
-        ? await supabase.from("post_likes").delete().eq("post_id", v.postId).eq("user_id", me.id)
-        : await supabase.from("post_likes").insert({ post_id: v.postId, user_id: me.id });
+      const { error } = liked
+        ? await supabase.from("post_likes").delete().eq("post_id", p.id).eq("user_id", me.id)
+        : await supabase.from("post_likes").insert({ post_id: p.id, user_id: me.id });
       if (error) throw error;
     },
     onSuccess: refresh,
     onError: fail,
   });
 
+  const repost = useMutation({
+    mutationFn: async () => {
+      if (!me) return;
+      const { error } = reposted
+        ? await supabase.from("posts").delete().eq("repost_of", p.id).eq("author_id", me.id)
+        : await supabase.from("posts").insert({ author_id: me.id, repost_of: p.id });
+      if (error) throw error;
+      toast.success(reposted ? "Republicação desfeita." : "Republicado no seu perfil!");
+    },
+    onSuccess: refresh,
+    onError: fail,
+  });
+
   return (
-    <div className="space-y-5">
-      {posts.isLoading && <p className="text-muted-foreground">Carregando…</p>}
-      {posts.data?.length === 0 && (
-        <p className="rounded-sm border-2 border-dashed border-border bg-card/60 p-8 text-center text-muted-foreground">
-          {emptyText}
+    <article className="space-y-3 rounded-sm border-2 border-border bg-card p-4 shadow-block">
+      {repostedBy && (
+        <p className="flex items-center gap-1.5 text-xs font-bold text-secondary-foreground">
+          <Repeat2 className="size-4" />
+          {repostedBy.author ? (
+            <Link to="/membro/$userId" params={{ userId: repostedBy.author.id }} className="hover:underline">
+              {repostedBy.author.display_name}
+            </Link>
+          ) : (
+            "Jogador"
+          )}{" "}
+          republicou · {timeAgo(repostedBy.at)}
         </p>
       )}
-      {posts.data?.map((p) => {
-        const liked = !!me && p.post_likes.some((l) => l.user_id === me.id);
+      <div className="flex items-start justify-between gap-2">
+        <AuthorLine author={p.author} at={p.created_at} />
+        {me && (p.author_id === me.id || canModerate(me.role)) && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Excluir publicação"
+            onClick={() => {
+              if (window.confirm("Excluir esta publicação?")) remove.mutate();
+            }}
+          >
+            <Trash2 />
+          </Button>
+        )}
+      </div>
+      {p.content && <RichText value={p.content} />}
+      {p.image_url && <StoredImage path={p.image_url} alt="Imagem da publicação" />}
+      {p.poll_options.length > 0 && <Poll postId={p.id} options={p.poll_options} />}
+      <div className="border-t-2 border-dashed border-border pt-2">
+        <Comments
+          postId={p.id}
+          count={p.post_comments[0]?.count ?? 0}
+          actions={
+            <>
+              <button
+                aria-pressed={liked}
+                aria-label={liked ? "Descurtir" : "Curtir"}
+                disabled={like.isPending}
+                onClick={() => like.mutate()}
+                className={cn(pill, liked ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted")}
+              >
+                <Heart className={cn("size-4", liked && "fill-primary")} />
+                {p.post_likes.length}
+              </button>
+              <button
+                aria-pressed={reposted}
+                aria-label={reposted ? "Desfazer republicação" : "Republicar"}
+                disabled={repost.isPending}
+                onClick={() => repost.mutate()}
+                className={cn(pill, reposted ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:bg-muted")}
+              >
+                <Repeat2 className="size-4" />
+                {reposters.length}
+              </button>
+            </>
+          }
+        />
+      </div>
+    </article>
+  );
+}
+
+function Poll({ postId, options }: { postId: string; options: PostRow["poll_options"] }) {
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  const sorted = [...options].sort((a, b) => a.position - b.position);
+  const total = sorted.reduce((n, o) => n + o.poll_votes.length, 0);
+  const mine = me ? sorted.find((o) => o.poll_votes.some((v) => v.user_id === me.id))?.id : undefined;
+
+  const vote = useMutation({
+    mutationFn: async (optionId: string) => {
+      if (!me) return;
+      // One vote per person: clicking another option moves the vote, clicking the same one removes it.
+      if (mine) {
+        const { error } = await supabase.from("poll_votes").delete().eq("post_id", postId).eq("user_id", me.id);
+        if (error) throw error;
+      }
+      if (mine !== optionId) {
+        const { error } = await supabase.from("poll_votes").insert({ post_id: postId, user_id: me.id, option_id: optionId });
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["posts"] }),
+    onError: fail,
+  });
+
+  return (
+    <div className="space-y-2">
+      {sorted.map((o) => {
+        const pct = total === 0 ? 0 : Math.round((o.poll_votes.length / total) * 100);
+        const chosen = mine === o.id;
         return (
-          <article key={p.id} className="space-y-3 rounded-sm border-2 border-border bg-card p-4 shadow-block">
-            <div className="flex items-start justify-between gap-2">
-              <AuthorLine author={p.author} at={p.created_at} />
-              {me && (p.author_id === me.id || canModerate(me.role)) && (
-                <Button variant="ghost" size="icon" aria-label="Excluir publicação" onClick={() => remove.mutate(p.id)}>
-                  <Trash2 />
-                </Button>
-              )}
-            </div>
-            {p.content && <p className="whitespace-pre-wrap break-words">{p.content}</p>}
-            {p.image_url && <StoredImage path={p.image_url} alt="Imagem da publicação" />}
-            <div className="border-t-2 border-dashed border-border pt-2">
-              <Comments
-                postId={p.id}
-                count={p.post_comments[0]?.count ?? 0}
-                likeButton={
-                  <button
-                    aria-pressed={liked}
-                    aria-label={liked ? "Descurtir" : "Curtir"}
-                    disabled={like.isPending}
-                    onClick={() => like.mutate({ postId: p.id, liked })}
-                    className={cn(
-                      "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold transition-transform active:scale-90",
-                      liked ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted",
-                    )}
-                  >
-                    <Heart className={cn("size-4", liked && "fill-primary")} />
-                    {p.post_likes.length}
-                  </button>
-                }
-              />
-            </div>
-          </article>
+          <button
+            key={o.id}
+            type="button"
+            aria-pressed={chosen}
+            disabled={vote.isPending}
+            onClick={() => vote.mutate(o.id)}
+            className={cn(
+              "relative block w-full overflow-hidden rounded-full border-2 px-4 py-2 text-left text-sm font-bold",
+              chosen ? "border-primary" : "border-border hover:border-primary",
+            )}
+          >
+            <span
+              aria-hidden
+              className={cn("absolute inset-y-0 left-0 transition-all", chosen ? "bg-accent" : "bg-secondary")}
+              style={{ width: `${pct}%` }}
+            />
+            <span className="relative flex items-center justify-between gap-3">
+              <span className="flex min-w-0 items-center gap-1.5">
+                {chosen && <Check className="size-4 shrink-0 text-primary" />}
+                <span className="break-words">{o.label}</span>
+              </span>
+              <span className="shrink-0 text-muted-foreground">{pct}%</span>
+            </span>
+          </button>
         );
       })}
+      <p className="text-xs text-muted-foreground">
+        {total} {total === 1 ? "voto" : "votos"}
+        {mine ? " · toque de novo na sua opção para retirar o voto" : ""}
+      </p>
     </div>
   );
 }
 
-function Comments({ postId, count, likeButton }: { postId: string; count: number; likeButton: React.ReactNode }) {
+function Comments({ postId, count, actions }: { postId: string; count: number; actions: React.ReactNode }) {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
 
   const comments = useQuery({
     queryKey: ["comments", postId],
@@ -118,7 +295,7 @@ function Comments({ postId, count, likeButton }: { postId: string; count: number
     queryFn: async () => {
       const { data, error } = await supabase
         .from("post_comments")
-        .select("id, content, created_at, author_id, author:profiles(id, display_name, avatar_url)")
+        .select("id, content, created_at, edited_at, author_id, author:profiles(id, display_name, avatar_url)")
         .eq("post_id", postId)
         .order("created_at")
         .limit(200);
@@ -147,6 +324,19 @@ function Comments({ postId, count, likeButton }: { postId: string; count: number
     onError: fail,
   });
 
+  const edit = useMutation({
+    mutationFn: async () => {
+      if (!editing || !editing.text.trim()) return;
+      const { error } = await supabase.from("post_comments").update({ content: editing.text.trim() }).eq("id", editing.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setEditing(null);
+      refresh();
+    },
+    onError: fail,
+  });
+
   const remove = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("post_comments").delete().eq("id", id);
@@ -158,11 +348,11 @@ function Comments({ postId, count, likeButton }: { postId: string; count: number
 
   return (
     <div>
-      <div className="flex items-center gap-2">
-        {likeButton}
+      <div className="flex flex-wrap items-center gap-2">
+        {actions}
         <button
           onClick={() => setOpen((o) => !o)}
-          className="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold text-muted-foreground hover:bg-muted"
+          className={cn(pill, "text-muted-foreground hover:bg-muted")}
         >
           <MessageSquare className="size-4" />
           {count} {count === 1 ? "comentário" : "comentários"}
@@ -174,13 +364,48 @@ function Comments({ postId, count, likeButton }: { postId: string; count: number
             <div key={c.id} className="rounded-sm bg-muted p-3">
               <div className="flex items-start justify-between gap-2">
                 <AuthorLine author={c.author} at={c.created_at} />
-                {me && (c.author_id === me.id || canModerate(me.role)) && (
-                  <button aria-label="Excluir comentário" onClick={() => remove.mutate(c.id)}>
-                    <Trash2 className="size-4 text-muted-foreground hover:text-destructive" />
-                  </button>
-                )}
+                <div className="flex gap-2">
+                  {me && c.author_id === me.id && (
+                    <button aria-label="Editar comentário" onClick={() => setEditing({ id: c.id, text: c.content })}>
+                      <Pencil className="size-4 text-muted-foreground hover:text-primary" />
+                    </button>
+                  )}
+                  {me && (c.author_id === me.id || canModerate(me.role)) && (
+                    <button aria-label="Excluir comentário" onClick={() => remove.mutate(c.id)}>
+                      <Trash2 className="size-4 text-muted-foreground hover:text-destructive" />
+                    </button>
+                  )}
+                </div>
               </div>
-              <p className="mt-2 whitespace-pre-wrap break-words text-sm">{c.content}</p>
+              {editing?.id === c.id ? (
+                <form
+                  className="mt-2 flex flex-wrap gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    edit.mutate();
+                  }}
+                >
+                  <Input
+                    autoFocus
+                    aria-label="Editar comentário"
+                    className="min-w-40 flex-1 bg-card"
+                    value={editing.text}
+                    maxLength={1000}
+                    onChange={(e) => setEditing({ id: c.id, text: e.target.value })}
+                  />
+                  <Button type="submit" size="sm" disabled={edit.isPending || !editing.text.trim()}>
+                    Salvar
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(null)}>
+                    Cancelar
+                  </Button>
+                </form>
+              ) : (
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm">
+                  {c.content}
+                  {c.edited_at && <span className="text-xs text-muted-foreground"> (editado)</span>}
+                </p>
+              )}
             </div>
           ))}
           <form

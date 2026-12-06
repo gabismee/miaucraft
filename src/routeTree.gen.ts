@@ -22,6 +22,7 @@ import { Route as AuthenticatedAppComunidadesCommunityIdRouteImport } from './ro
 import { Route as AuthenticatedAppForumIndexRouteImport } from './routes/_authenticated/_app/forum.index'
 import { Route as AuthenticatedAppForumTopicIdRouteImport } from './routes/_authenticated/_app/forum.$topicId'
 import { Route as AuthenticatedAppMembroUserIdRouteImport } from './routes/_authenticated/_app/membro.$userId'
+import { Route as AuthenticatedAppPublicacaoPostIdRouteImport } from './routes/_authenticated/_app/publicacao.$postId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -91,6 +92,12 @@ const AuthenticatedAppMembroUserIdRoute =
     path: '/membro/$userId',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppPublicacaoPostIdRoute =
+  AuthenticatedAppPublicacaoPostIdRouteImport.update({
+    id: '/publicacao/$postId',
+    path: '/publicacao/$postId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/comunidades/$communityId': typeof AuthenticatedAppComunidadesCommunityIdRoute
   '/forum/$topicId': typeof AuthenticatedAppForumTopicIdRoute
   '/membro/$userId': typeof AuthenticatedAppMembroUserIdRoute
+  '/publicacao/$postId': typeof AuthenticatedAppPublicacaoPostIdRoute
   '/comunidades/': typeof AuthenticatedAppComunidadesIndexRoute
   '/forum/': typeof AuthenticatedAppForumIndexRoute
 }
@@ -115,6 +123,7 @@ export interface FileRoutesByTo {
   '/comunidades/$communityId': typeof AuthenticatedAppComunidadesCommunityIdRoute
   '/forum/$topicId': typeof AuthenticatedAppForumTopicIdRoute
   '/membro/$userId': typeof AuthenticatedAppMembroUserIdRoute
+  '/publicacao/$postId': typeof AuthenticatedAppPublicacaoPostIdRoute
   '/comunidades': typeof AuthenticatedAppComunidadesIndexRoute
   '/forum': typeof AuthenticatedAppForumIndexRoute
 }
@@ -131,6 +140,7 @@ export interface FileRoutesById {
   '/_authenticated/_app/comunidades/$communityId': typeof AuthenticatedAppComunidadesCommunityIdRoute
   '/_authenticated/_app/forum/$topicId': typeof AuthenticatedAppForumTopicIdRoute
   '/_authenticated/_app/membro/$userId': typeof AuthenticatedAppMembroUserIdRoute
+  '/_authenticated/_app/publicacao/$postId': typeof AuthenticatedAppPublicacaoPostIdRoute
   '/_authenticated/_app/comunidades/': typeof AuthenticatedAppComunidadesIndexRoute
   '/_authenticated/_app/forum/': typeof AuthenticatedAppForumIndexRoute
 }
@@ -146,6 +156,7 @@ export interface FileRouteTypes {
     | '/comunidades/$communityId'
     | '/forum/$topicId'
     | '/membro/$userId'
+    | '/publicacao/$postId'
     | '/comunidades/'
     | '/forum/'
   fileRoutesByTo: FileRoutesByTo
@@ -159,6 +170,7 @@ export interface FileRouteTypes {
     | '/comunidades/$communityId'
     | '/forum/$topicId'
     | '/membro/$userId'
+    | '/publicacao/$postId'
     | '/comunidades'
     | '/forum'
   id:
@@ -174,6 +186,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/comunidades/$communityId'
     | '/_authenticated/_app/forum/$topicId'
     | '/_authenticated/_app/membro/$userId'
+    | '/_authenticated/_app/publicacao/$postId'
     | '/_authenticated/_app/comunidades/'
     | '/_authenticated/_app/forum/'
   fileRoutesById: FileRoutesById
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppMembroUserIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/_app/publicacao/$postId': {
+      id: '/_authenticated/_app/publicacao/$postId'
+      path: '/publicacao/$postId'
+      fullPath: '/publicacao/$postId'
+      preLoaderRoute: typeof AuthenticatedAppPublicacaoPostIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
   }
 }
 
@@ -288,6 +308,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppComunidadesCommunityIdRoute: typeof AuthenticatedAppComunidadesCommunityIdRoute
   AuthenticatedAppForumTopicIdRoute: typeof AuthenticatedAppForumTopicIdRoute
   AuthenticatedAppMembroUserIdRoute: typeof AuthenticatedAppMembroUserIdRoute
+  AuthenticatedAppPublicacaoPostIdRoute: typeof AuthenticatedAppPublicacaoPostIdRoute
   AuthenticatedAppComunidadesIndexRoute: typeof AuthenticatedAppComunidadesIndexRoute
   AuthenticatedAppForumIndexRoute: typeof AuthenticatedAppForumIndexRoute
 }
@@ -301,6 +322,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
     AuthenticatedAppComunidadesCommunityIdRoute,
   AuthenticatedAppForumTopicIdRoute: AuthenticatedAppForumTopicIdRoute,
   AuthenticatedAppMembroUserIdRoute: AuthenticatedAppMembroUserIdRoute,
+  AuthenticatedAppPublicacaoPostIdRoute: AuthenticatedAppPublicacaoPostIdRoute,
   AuthenticatedAppComunidadesIndexRoute: AuthenticatedAppComunidadesIndexRoute,
   AuthenticatedAppForumIndexRoute: AuthenticatedAppForumIndexRoute,
 }

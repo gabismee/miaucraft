@@ -20,3 +20,16 @@
 - [x] Mensagens fixadas e regras em cada comunidade
 - [x] Criar comunidade (já existe — deixar mais visível)
 - [x] Site mais bonitinho e estilizado
+
+## Pedido 3
+- [x] 1 Formatação nas publicações (negrito, itálico, cor)
+- [x] 2 Enquete nas publicações
+- [x] 3 Republicar publicações
+- [x] 4 Imagem e regras ao criar comunidade
+- [x] 5 Entrar e sair da comunidade
+- [x] 6 Quantidade de membros por comunidade
+- [x] 7 Editar comentário
+- [x] 8 Ícone de notificações
+- [x] 9 Seguir pessoas e ver seguidores
+- [x] 10 Bio no perfil
+- [x] 11 Perfil no estilo Amino/Twitter

@@ -4,9 +4,11 @@ import { Hourglass, LifeBuoy, LogOut, MessagesSquare, Newspaper, PawPrint, Shiel
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { AnnouncementBanner } from "@/components/announcement-banner";
+import { NotificationBell } from "@/components/notification-bell";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
+import { useMyCommunityIds } from "@/lib/communities";
 import { useBlockedIds, useMe } from "@/lib/me";
 import { canManageMembers, canModerate, ROLE_LABEL } from "@/lib/permissions";
 import { useUnread } from "@/lib/unread";
@@ -21,6 +23,10 @@ function useMessageNotifications(myId: string | undefined, enabled: boolean) {
   const blocked = useBlockedIds();
   const blockedRef = useRef(blocked);
   blockedRef.current = blocked;
+  // Only communities the member joined notify.
+  const joined = useMyCommunityIds();
+  const joinedRef = useRef(joined);
+  joinedRef.current = joined;
 
   useEffect(() => {
     if (!myId || !enabled) return;
@@ -29,6 +35,7 @@ function useMessageNotifications(myId: string | undefined, enabled: boolean) {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async (payload) => {
         const msg = payload.new as { author_id: string; community_id: string };
         if (msg.author_id === myId || blockedRef.current.includes(msg.author_id)) return;
+        if (!joinedRef.current?.includes(msg.community_id)) return;
         queryClient.invalidateQueries({ queryKey: ["unread"] });
         if (window.location.pathname === `/comunidades/${msg.community_id}`) return;
         const { data } = await supabase.from("communities").select("name").eq("id", msg.community_id).maybeSingle();
@@ -122,6 +129,7 @@ function AppShell() {
             SmiauP
           </Link>
           <div className="ml-auto flex items-center gap-2">
+            <NotificationBell userId={me.id} />
             <Link
               to="/perfil"
               className="flex items-center gap-2 rounded-full border-2 border-border bg-background py-1 pr-3 pl-1 hover:border-primary"

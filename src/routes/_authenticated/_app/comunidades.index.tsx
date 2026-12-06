@@ -1,11 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Plus, Trash2 } from "lucide-react";
+import { ImagePlus, LogIn, LogOut, Plus, Trash2, Users, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { CommunityImage } from "@/components/community-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import { membersLabel, useMembership, useMyCommunityIds } from "@/lib/communities";
+import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
 import { useUnread } from "@/lib/unread";
@@ -19,15 +23,23 @@ function Communities() {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const unread = useUnread();
+  const joined = useMyCommunityIds() ?? [];
+  const membership = useMembership();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [topic, setTopic] = useState("");
   const [description, setDescription] = useState("");
+  const [rules, setRules] = useState("");
+  const [file, setFile] = useState<File | null>(null);
 
   const list = useQuery({
     queryKey: ["communities"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("communities").select("*").order("created_at").limit(200);
+      const { data, error } = await supabase
+        .from("communities")
+        .select("*, community_members(count)")
+        .order("created_at")
+        .limit(200);
       if (error) throw error;
       return data;
     },
@@ -37,11 +49,14 @@ function Communities() {
     mutationFn: async () => {
       if (!me) return;
       if (name.trim().length < 2 || topic.trim().length < 2) throw new Error("Informe o nome e o assunto da comunidade.");
+      const image_url = file ? await uploadImage(me.id, file) : null;
       const { error } = await supabase.from("communities").insert({
         created_by: me.id,
         name: name.trim(),
         topic: topic.trim(),
         description: description.trim(),
+        rules: rules.trim().slice(0, 2000),
+        image_url,
       });
       if (error) throw error;
     },
@@ -49,8 +64,11 @@ function Communities() {
       setName("");
       setTopic("");
       setDescription("");
+      setRules("");
+      setFile(null);
       setOpen(false);
       qc.invalidateQueries({ queryKey: ["communities"] });
+      qc.invalidateQueries({ queryKey: ["my-communities"] });
     },
     onError: (e) => toast.error(e.message),
   });
@@ -93,28 +111,72 @@ function Communities() {
             placeholder="Descrição curta"
             maxLength={200}
           />
-          <Button type="submit" disabled={create.isPending}>
-            Criar
-          </Button>
+          <Textarea
+            value={rules}
+            onChange={(e) => setRules(e.target.value)}
+            placeholder="Regras da comunidade (uma por linha)"
+            aria-label="Regras da comunidade"
+            maxLength={2000}
+            rows={4}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex cursor-pointer items-center gap-2 rounded-full border-2 border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
+              <ImagePlus className="size-4" /> Imagem da comunidade
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+            </label>
+            {file && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                {file.name}
+                <button type="button" onClick={() => setFile(null)} aria-label="Remover imagem">
+                  <X className="size-3" />
+                </button>
+              </span>
+            )}
+            <Button type="submit" className="ml-auto" disabled={create.isPending}>
+              {create.isPending ? "Criando…" : "Criar"}
+            </Button>
+          </div>
         </form>
       )}
       <ul className="grid gap-4 sm:grid-cols-2">
         {list.data?.map((c) => {
           const n = unread[c.id] ?? 0;
+          const isMember = joined.includes(c.id);
           return (
-            <li key={c.id} className="relative rounded-sm border-2 border-border bg-card shadow-block hover:border-primary">
-              <Link to="/comunidades/$communityId" params={{ communityId: c.id }} className="block p-4 pr-12">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-semibold">{c.name}</h2>
-                  {n > 0 && (
-                    <span className="rounded-sm bg-destructive px-1.5 text-xs font-bold text-destructive-foreground">
-                      {n > 99 ? "99+" : n} {n === 1 ? "nova" : "novas"}
-                    </span>
-                  )}
+            <li key={c.id} className="relative flex flex-col rounded-sm border-2 border-border bg-card shadow-block hover:border-primary">
+              <Link to="/comunidades/$communityId" params={{ communityId: c.id }} className="flex flex-1 gap-3 p-4 pr-12">
+                <CommunityImage path={c.image_url} name={c.name} />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="break-words text-xl font-semibold">{c.name}</h2>
+                    {n > 0 && (
+                      <span className="rounded-sm bg-destructive px-1.5 text-xs font-bold text-destructive-foreground">
+                        {n > 99 ? "99+" : n} {n === 1 ? "nova" : "novas"}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-secondary-foreground">Só sobre: {c.topic}</p>
+                  {c.description && <p className="mt-2 text-sm text-muted-foreground">{c.description}</p>}
                 </div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-foreground">Só sobre: {c.topic}</p>
-                {c.description && <p className="mt-2 text-sm text-muted-foreground">{c.description}</p>}
               </Link>
+              <div className="flex items-center justify-between gap-2 border-t-2 border-dashed border-border px-4 py-2">
+                <span className="flex items-center gap-1.5 text-sm font-bold text-muted-foreground">
+                  <Users className="size-4" /> {membersLabel(c.community_members[0]?.count ?? 0)}
+                </span>
+                <Button
+                  size="sm"
+                  variant={isMember ? "outline" : "default"}
+                  disabled={membership.isPending}
+                  onClick={() => membership.mutate({ communityId: c.id, join: !isMember })}
+                >
+                  {isMember ? (<><LogOut /> Sair</>) : (<><LogIn /> Entrar</>)}
+                </Button>
+              </div>
               {me && (c.created_by === me.id || canModerate(me.role)) && (
                 <button
                   aria-label={`Excluir comunidade ${c.name}`}
