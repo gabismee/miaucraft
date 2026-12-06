@@ -1,0 +1,237 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CheckCircle2, ImagePlus, MessageCircle, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { AuthorLine, StoredImage } from "@/components/user-avatar";
+import { supabase } from "@/integrations/supabase/client";
+import { uploadImage } from "@/lib/media";
+import { useMe } from "@/lib/me";
+import { canModerate } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_authenticated/_app/mercado")({
+  head: () => ({ meta: [{ title: "Mercado: trocas e serviços — SmiauP" }] }),
+  component: Market,
+});
+
+const KINDS = {
+  troca: { label: "Troca", price: "O que você quer em troca?" },
+  venda: { label: "Venda", price: "Preço (ex.: 10 diamantes)" },
+  servico: { label: "Serviço", price: "Quanto cobra? (ex.: 5 esmeraldas por hora)" },
+  procuro: { label: "Procuro", price: "O que oferece em troca?" },
+} as const;
+type Kind = keyof typeof KINDS;
+const isKind = (k: string): k is Kind => k in KINDS;
+
+function Market() {
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState<Kind | "todos">("todos");
+  const [kind, setKind] = useState<Kind>("troca");
+  const [title, setTitle] = useState("");
+  const [price, setPrice] = useState("");
+  const [description, setDescription] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+
+  const list = useQuery({
+    queryKey: ["market"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("market_listings")
+        .select("*, author:profiles(id, display_name, avatar_url)")
+        .order("closed")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      return data;
+    },
+  });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["market"] });
+  const onError = (e: Error) => toast.error(e.message);
+
+  const create = useMutation({
+    mutationFn: async () => {
+      if (!me) return;
+      if (title.trim().length < 2) throw new Error("Escreva o que você está anunciando.");
+      const image_url = file ? await uploadImage(me.id, file) : null;
+      const { error } = await supabase.from("market_listings").insert({
+        author_id: me.id,
+        kind,
+        title: title.trim(),
+        price: price.trim(),
+        description: description.trim(),
+        image_url,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setTitle("");
+      setPrice("");
+      setDescription("");
+      setFile(null);
+      setOpen(false);
+      refresh();
+    },
+    onError,
+  });
+
+  const setClosed = useMutation({
+    mutationFn: async (v: { id: string; closed: boolean }) => {
+      const { error } = await supabase.from("market_listings").update({ closed: v.closed }).eq("id", v.id);
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+    onError,
+  });
+
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("market_listings").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+    onError,
+  });
+
+  const shown = list.data?.filter((l) => filter === "todos" || l.kind === filter) ?? [];
+  const pill = (active: boolean) =>
+    cn(
+      "rounded-full px-4 py-1.5 text-sm font-bold",
+      active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent",
+    );
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="title-marker text-3xl font-bold">Mercado</h1>
+        <Button variant={open ? "outline" : "gold"} onClick={() => setOpen((o) => !o)}>
+          {open ? "Cancelar" : (<><Plus /> Novo anúncio</>)}
+        </Button>
+      </div>
+      <p className="text-sm text-muted-foreground">Trocas, vendas e serviços entre os membros do servidor.</p>
+
+      {open && (
+        <form
+          className="space-y-3 rounded-sm border-2 border-border bg-card p-4 shadow-block"
+          onSubmit={(e) => {
+            e.preventDefault();
+            create.mutate();
+          }}
+        >
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(KINDS) as Kind[]).map((k) => (
+              <button key={k} type="button" aria-pressed={kind === k} className={pill(kind === k)} onClick={() => setKind(k)}>
+                {KINDS[k].label}
+              </button>
+            ))}
+          </div>
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="O que é? (ex.: Picareta de netherite)" maxLength={80} />
+          <Input value={price} onChange={(e) => setPrice(e.target.value)} placeholder={KINDS[kind].price} maxLength={80} />
+          <Textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Detalhes (opcional)"
+            rows={3}
+            maxLength={1000}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex cursor-pointer items-center gap-2 rounded-full border-2 border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
+              <ImagePlus className="size-4" /> Imagem
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            </label>
+            {file && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                {file.name}
+                <button type="button" onClick={() => setFile(null)} aria-label="Remover imagem">
+                  <X className="size-3" />
+                </button>
+              </span>
+            )}
+            <Button type="submit" className="ml-auto" disabled={create.isPending}>
+              {create.isPending ? "Anunciando…" : "Anunciar"}
+            </Button>
+          </div>
+        </form>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        <button aria-pressed={filter === "todos"} className={pill(filter === "todos")} onClick={() => setFilter("todos")}>
+          Todos
+        </button>
+        {(Object.keys(KINDS) as Kind[]).map((k) => (
+          <button key={k} aria-pressed={filter === k} className={pill(filter === k)} onClick={() => setFilter(k)}>
+            {KINDS[k].label}
+          </button>
+        ))}
+      </div>
+
+      {list.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+      {list.data && shown.length === 0 && (
+        <p className="rounded-sm border-2 border-dashed border-border bg-card/60 p-8 text-center text-muted-foreground">
+          Nenhum anúncio por aqui ainda.
+        </p>
+      )}
+      <ul className="grid gap-4 sm:grid-cols-2">
+        {shown.map((l) => {
+          const mine = me?.id === l.author_id;
+          return (
+            <li
+              key={l.id}
+              className={cn("flex flex-col gap-3 rounded-sm border-2 border-border bg-card p-4 shadow-block", l.closed && "opacity-70")}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <AuthorLine author={l.author} at={l.created_at} />
+                {me && (mine || canModerate(me.role)) && (
+                  <button
+                    aria-label={`Apagar anúncio ${l.title}`}
+                    className="text-muted-foreground hover:text-destructive"
+                    onClick={() => {
+                      if (window.confirm(`Apagar o anúncio "${l.title}"?`)) remove.mutate(l.id);
+                    }}
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-secondary-foreground">
+                  {isKind(l.kind) ? KINDS[l.kind].label : l.kind}
+                </span>
+                {l.closed && <span className="rounded-full bg-muted px-2.5 py-0.5 text-muted-foreground">Concluído</span>}
+              </div>
+              <h2 className="break-words text-xl font-semibold">{l.title}</h2>
+              {l.price && <p className="break-words font-bold text-gold">{l.price}</p>}
+              {l.description && <p className="whitespace-pre-wrap break-words text-sm">{l.description}</p>}
+              {l.image_url && <StoredImage path={l.image_url} alt={`Imagem do anúncio ${l.title}`} />}
+              <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                {mine ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={setClosed.isPending}
+                    onClick={() => setClosed.mutate({ id: l.id, closed: !l.closed })}
+                  >
+                    {l.closed ? (<><RotateCcw /> Reabrir</>) : (<><CheckCircle2 /> Marcar como concluído</>)}
+                  </Button>
+                ) : (
+                  !l.closed && (
+                    <Button size="sm" variant="outline" asChild>
+                      <Link to="/membro/$userId" params={{ userId: l.author_id }} search={{ aba: "mural" }}>
+                        <MessageCircle /> Deixar recado para combinar
+                      </Link>
+                    </Button>
+                  )
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

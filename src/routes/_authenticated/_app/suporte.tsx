@@ -11,6 +11,7 @@ import { timeAgo } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadFile } from "@/lib/media";
 import { useMe } from "@/lib/me";
+import { TICKET_KINDS, type TicketKind, ticketLabel } from "@/lib/support";
 
 export const Route = createFileRoute("/_authenticated/_app/suporte")({
   head: () => ({ meta: [{ title: "Suporte — SmiauP" }] }),
@@ -22,7 +23,7 @@ const STATUS: Record<string, string> = { aberto: "Aberto", em_andamento: "Em and
 function Support() {
   const { data: me } = useMe();
   const qc = useQueryClient();
-  const [kind, setKind] = useState<"erro" | "suporte">("erro");
+  const [kind, setKind] = useState<TicketKind>("erro");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -61,7 +62,7 @@ function Support() {
       setTitle("");
       setDescription("");
       setFile(null);
-      toast.success("Pedido enviado para a administração!");
+      toast.success("Enviado para a administração!");
       qc.invalidateQueries({ queryKey: ["my-tickets"] });
     },
     onError: (e) => toast.error(e.message),
@@ -77,19 +78,18 @@ function Support() {
           create.mutate();
         }}
       >
-        <div className="flex gap-2">
-          <Button type="button" variant={kind === "erro" ? "default" : "outline"} onClick={() => setKind("erro")}>
-            Reportar erro
-          </Button>
-          <Button type="button" variant={kind === "suporte" ? "default" : "outline"} onClick={() => setKind("suporte")}>
-            Pedir suporte
-          </Button>
+        <div className="flex flex-wrap gap-2">
+          {(Object.keys(TICKET_KINDS) as TicketKind[]).map((k) => (
+            <Button key={k} type="button" variant={kind === k ? "default" : "outline"} onClick={() => setKind(k)}>
+              {TICKET_KINDS[k].button}
+            </Button>
+          ))}
         </div>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título" maxLength={120} />
         <Textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder={kind === "erro" ? "O que aconteceu? Como repetir o erro?" : "Com o que você precisa de ajuda?"}
+          placeholder={TICKET_KINDS[kind].placeholder}
           rows={4}
           maxLength={4000}
         />
@@ -98,7 +98,7 @@ function Support() {
             <Paperclip className="size-4" /> Anexar arquivo
             <input
               type="file"
-              accept="image/*,application/pdf,text/plain"
+              accept="image/*,video/mp4,video/webm,video/quicktime,application/pdf,text/plain"
               className="sr-only"
               onChange={(e) => {
                 setFile(e.target.files?.[0] ?? null);
@@ -118,7 +118,7 @@ function Support() {
             {create.isPending ? "Enviando…" : "Enviar"}
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">Aceita imagem, PDF ou texto (.txt) de até 5 MB.</p>
+        <p className="text-xs text-muted-foreground">Aceita imagem, PDF ou texto (.txt) de até 5 MB, ou vídeo de até 50 MB.</p>
       </form>
 
       <h2 className="text-xl font-semibold">Meus pedidos</h2>
@@ -127,7 +127,7 @@ function Support() {
         <article key={t.id} className="space-y-2 rounded-sm border-2 border-border bg-card p-4">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-sm bg-secondary px-2 py-0.5 font-semibold text-secondary-foreground">
-              {t.kind === "erro" ? "Erro" : "Suporte"}
+              {ticketLabel(t.kind)}
             </span>
             <span className="rounded-sm bg-muted px-2 py-0.5 font-semibold">{STATUS[t.status] ?? t.status}</span>
             <span className="text-muted-foreground">{timeAgo(t.created_at)}</span>

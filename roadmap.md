@@ -44,3 +44,14 @@
 - [x] 7 Marcar membros com @
 - [x] 8 Reagir a mensagens
 - [x] 9 Enquete dentro do chat
+
+## Pedido 5
+- [x] 1 Coroa no lugar de "ADM"
+- [x] 2 Mural de recados no perfil
+- [x] 3 Vídeo no suporte
+- [x] 4 Denúncia no suporte
+- [x] 5 Aba de trocas/serviços
+- [x] 6 Galeria de mídia
+- [x] 7 Sugestões no suporte
+- [x] 8 Escolher notificações nas configurações
+- [x] 9 Aba de avisos/atualizações

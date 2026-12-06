@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { AdminCrown } from "@/components/role-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useSignedUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
@@ -38,13 +39,16 @@ export function AuthorLine({ author, at }: { author: Author; at: string }) {
       <UserAvatar name={name} path={author?.avatar_url ?? null} />
       <div className="min-w-0 leading-tight">
         {author ? (
-          <Link
-            to="/membro/$userId"
-            params={{ userId: author.id }}
-            className="block truncate text-sm font-bold hover:text-primary hover:underline"
-          >
-            {name}
-          </Link>
+          <span className="flex items-center gap-1">
+            <Link
+              to="/membro/$userId"
+              params={{ userId: author.id }}
+              className="block truncate text-sm font-bold hover:text-primary hover:underline"
+            >
+              {name}
+            </Link>
+            <AdminCrown userId={author.id} />
+          </span>
         ) : (
           <p className="truncate text-sm font-bold">{name}</p>
         )}

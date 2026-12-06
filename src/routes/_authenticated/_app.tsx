@@ -1,17 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Hourglass, LifeBuoy, LogOut, Settings, MessagesSquare, Newspaper, Shield, ShieldAlert, Users } from "lucide-react";
+import { CalendarDays, Hourglass, Images, Megaphone, Store, LifeBuoy, LogOut, Settings, MessagesSquare, Newspaper, Shield, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import logo from "@/assets/smiaup-logo.png.asset.json";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { NotificationBell } from "@/components/notification-bell";
+import { RoleBadge } from "@/components/role-badge";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyCommunityIds } from "@/lib/communities";
 import { useBlockedIds, useMe } from "@/lib/me";
-import { canManageMembers, canModerate, ROLE_LABEL } from "@/lib/permissions";
+import { canManageMembers, canModerate } from "@/lib/permissions";
 import { useUnread } from "@/lib/unread";
 
 export const Route = createFileRoute("/_authenticated/_app")({
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/_app")({
 });
 
 /** Toast + refresh the unread badges whenever someone else writes in any community. */
-function useMessageNotifications(myId: string | undefined, enabled: boolean) {
+function useMessageNotifications(myId: string | undefined, enabled: boolean, quiet: boolean) {
   const queryClient = useQueryClient();
   const blocked = useBlockedIds();
   const blockedRef = useRef(blocked);
@@ -28,6 +29,9 @@ function useMessageNotifications(myId: string | undefined, enabled: boolean) {
   const joined = useMyCommunityIds();
   const joinedRef = useRef(joined);
   joinedRef.current = joined;
+  // Members can turn the on-screen chat alert off in Configurações.
+  const quietRef = useRef(quiet);
+  quietRef.current = quiet;
 
   useEffect(() => {
     if (!myId || !enabled) return;
@@ -38,7 +42,7 @@ function useMessageNotifications(myId: string | undefined, enabled: boolean) {
         if (msg.author_id === myId || blockedRef.current.includes(msg.author_id)) return;
         if (!joinedRef.current?.includes(msg.community_id)) return;
         queryClient.invalidateQueries({ queryKey: ["unread"] });
-        if (window.location.pathname === `/comunidades/${msg.community_id}`) return;
+        if (quietRef.current || window.location.pathname === `/comunidades/${msg.community_id}`) return;
         const { data } = await supabase.from("communities").select("name").eq("id", msg.community_id).maybeSingle();
         toast(`Nova mensagem em ${data?.name ?? "uma comunidade"}`, { id: `msg-${msg.community_id}` });
       })
@@ -63,7 +67,7 @@ function AppShell() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const approved = me?.profile?.status === "approved";
-  useMessageNotifications(me?.id, approved);
+  useMessageNotifications(me?.id, approved, !!me?.profile?.muted_notifications.includes("chat"));
   const unread = useUnread();
   const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
   // ADMs see how many people are waiting to be accepted.
@@ -116,6 +120,9 @@ function AppShell() {
     { to: "/forum", label: "Fórum", icon: MessagesSquare },
     { to: "/comunidades", label: "Comunidades", icon: Users, badge: totalUnread },
     { to: "/eventos", label: "Eventos", icon: CalendarDays },
+    { to: "/galeria", label: "Galeria", icon: Images },
+    { to: "/mercado", label: "Mercado", icon: Store },
+    { to: "/avisos", label: "Avisos", icon: Megaphone },
     { to: "/suporte", label: "Suporte", icon: LifeBuoy },
     ...(canModerate(me.role) ? [{ to: "/admin", label: "Administração", icon: Shield, badge: pending.data ?? 0 }] : []),
   ] as const;
@@ -137,7 +144,7 @@ function AppShell() {
               <UserAvatar name={name} path={me.profile?.avatar_url ?? null} className="size-8 rounded-full" />
               <span className="hidden text-sm sm:block">
                 <span className="font-bold">{name}</span>{" "}
-                <span className="text-xs font-bold text-gold">{ROLE_LABEL[me.role]}</span>
+                <RoleBadge role={me.role} />
               </span>
             </Link>
             <Button variant="ghost" size="icon" asChild>

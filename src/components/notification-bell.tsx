@@ -13,6 +13,8 @@ const TEXT: Record<string, string> = {
   repost: "republicou sua publicação",
   follow: "começou a seguir você",
   mention: "marcou você em um chat",
+  wall: "deixou um recado no seu mural",
+  announcement: "publicou um aviso",
 };
 
 /** Bell with likes, comments, reposts and new followers for the signed-in member. */
@@ -86,7 +88,15 @@ export function NotificationBell({ userId }: { userId: string }) {
             const className = cn(row, !n.read_at && "bg-accent/60");
             return (
               <li key={n.id}>
-                {n.community_id ? (
+                {n.kind === "announcement" ? (
+                  <Link to="/avisos" className={className} onClick={() => onOpenChange(false)}>
+                    {body}
+                  </Link>
+                ) : n.kind === "wall" ? (
+                  <Link to="/perfil" search={{ aba: "mural" }} className={className} onClick={() => onOpenChange(false)}>
+                    {body}
+                  </Link>
+                ) : n.community_id ? (
                   <Link
                     to="/comunidades/$communityId"
                     params={{ communityId: n.community_id }}

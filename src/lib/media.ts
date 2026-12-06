@@ -16,12 +16,16 @@ export async function uploadImage(userId: string, file: File): Promise<string> {
 }
 
 const FILE_TYPES = ["application/pdf", "text/plain"];
+const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
-/** Uploads an image, PDF or text file (support attachments) and returns its storage path. */
+/** Uploads an image, video, PDF or text file (support attachments) and returns its storage path. */
 export async function uploadFile(userId: string, file: File): Promise<string> {
-  if (!file.type.startsWith("image/") && !FILE_TYPES.includes(file.type))
-    throw new Error("Envie uma imagem, um PDF ou um arquivo de texto (.txt).");
-  if (file.size > MAX_IMAGE_BYTES) throw new Error("O arquivo precisa ter no máximo 5 MB.");
+  const video = VIDEO_TYPES.includes(file.type);
+  if (!video && !file.type.startsWith("image/") && !FILE_TYPES.includes(file.type))
+    throw new Error("Envie uma imagem, um vídeo (MP4, WebM ou MOV), um PDF ou um arquivo de texto (.txt).");
+  if (video && file.size > MAX_VIDEO_BYTES) throw new Error("O vídeo precisa ter no máximo 50 MB.");
+  if (!video && file.size > MAX_IMAGE_BYTES) throw new Error("O arquivo precisa ter no máximo 5 MB.");
   const ext = (file.name.split(".").pop() ?? "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
   const path = `${userId}/${crypto.randomUUID()}.${ext || "bin"}`;
   const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });

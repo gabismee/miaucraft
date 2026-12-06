@@ -355,6 +355,51 @@ export type Database = {
           },
         ]
       }
+      market_listings: {
+        Row: {
+          author_id: string
+          closed: boolean
+          created_at: string
+          description: string
+          id: string
+          image_url: string | null
+          kind: string
+          price: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          closed?: boolean
+          created_at?: string
+          description?: string
+          id?: string
+          image_url?: string | null
+          kind: string
+          price?: string
+          title: string
+        }
+        Update: {
+          author_id?: string
+          closed?: boolean
+          created_at?: string
+          description?: string
+          id?: string
+          image_url?: string | null
+          kind?: string
+          price?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "market_listings_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_poll_options: {
         Row: {
           id: string
@@ -826,6 +871,7 @@ export type Database = {
           display_name: string
           id: string
           minecraft_nick: string
+          muted_notifications: string[]
           status: string
         }
         ComputedFields: never
@@ -837,6 +883,7 @@ export type Database = {
           display_name?: string
           id: string
           minecraft_nick?: string
+          muted_notifications?: string[]
           status?: string
         }
         Update: {
@@ -847,6 +894,7 @@ export type Database = {
           display_name?: string
           id?: string
           minecraft_nick?: string
+          muted_notifications?: string[]
           status?: string
         }
         Relationships: []
@@ -951,6 +999,46 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      wall_messages: {
+        Row: {
+          author_id: string
+          content: string
+          created_at: string
+          id: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          content: string
+          created_at?: string
+          id?: string
+          profile_id: string
+        }
+        Update: {
+          author_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wall_messages_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wall_messages_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

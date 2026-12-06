@@ -1,5 +1,11 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, UserRound } from "lucide-react";
+import { toast } from "sonner";
+import { Switch } from "@/components/ui/switch";
+import { supabase } from "@/integrations/supabase/client";
+import { meQuery, useMe } from "@/lib/me";
+import { NOTIFICATION_KINDS, type NotificationKind, toggleMuted } from "@/lib/notifications";
 import { THEMES, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +16,22 @@ export const Route = createFileRoute("/_authenticated/_app/configuracoes")({
 
 function Settings() {
   const { theme, setTheme } = useTheme();
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  const muted = me?.profile?.muted_notifications ?? [];
+
+  const setReceive = useMutation({
+    mutationFn: async (v: { kind: NotificationKind; receive: boolean }) => {
+      if (!me) return;
+      const { error } = await supabase
+        .from("profiles")
+        .update({ muted_notifications: toggleMuted(muted, v.kind, v.receive) })
+        .eq("id", me.id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: meQuery.queryKey }),
+    onError: (e) => toast.error(e.message),
+  });
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <h1 className="title-marker text-3xl font-bold">Configurações</h1>
@@ -51,6 +73,29 @@ function Settings() {
             );
           })}
         </div>
+      </section>
+
+      <section className="space-y-4 rounded-sm border-2 border-border bg-card p-5 shadow-block">
+        <div>
+          <h2 className="text-xl font-semibold">Notificações</h2>
+          <p className="text-sm text-muted-foreground">Escolha o que você quer receber.</p>
+        </div>
+        <ul className="divide-y-2 divide-dashed divide-border">
+          {NOTIFICATION_KINDS.map((k) => (
+            <li key={k.id} className="flex items-center justify-between gap-4 py-3">
+              <label htmlFor={`notif-${k.id}`} className="min-w-0 cursor-pointer">
+                <span className="block font-bold">{k.label}</span>
+                <span className="block text-xs text-muted-foreground">{k.hint}</span>
+              </label>
+              <Switch
+                id={`notif-${k.id}`}
+                checked={!muted.includes(k.id)}
+                disabled={!me || setReceive.isPending}
+                onCheckedChange={(receive) => setReceive.mutate({ kind: k.id, receive })}
+              />
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="space-y-3 rounded-sm border-2 border-border bg-card p-5 shadow-block">

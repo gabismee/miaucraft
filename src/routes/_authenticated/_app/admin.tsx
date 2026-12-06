@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { timeAgo, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
+import { ticketLabel } from "@/lib/support";
 import { removeMember } from "@/lib/admin.functions";
 import { useMe } from "@/lib/me";
 import { canManageMembers, canModerate, ROLE_LABEL, topRole, type Role } from "@/lib/permissions";
@@ -419,7 +420,7 @@ function TicketRow({
   return (
     <li className="space-y-2 rounded-sm border-2 border-border bg-card p-3">
       <p className="text-xs text-muted-foreground">
-        <span className="font-semibold text-secondary-foreground">{ticket.kind === "erro" ? "Erro" : "Suporte"}</span> ·{" "}
+        <span className="font-semibold text-secondary-foreground">{ticketLabel(ticket.kind)}</span> ·{" "}
         {ticket.author?.display_name ?? "Jogador"} · {timeAgo(ticket.created_at)}
       </p>
       <h3 className="font-sans text-base font-semibold">{ticket.title}</h3>

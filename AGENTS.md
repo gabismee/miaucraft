@@ -43,3 +43,5 @@ use the editor.
 - Themes are token overrides under `[data-theme="…"]` in `src/styles.css`, listed in `src/lib/theme.ts` and stored per device in localStorage. Why: components stay on semantic tokens and never branch on the theme.
 - Chat "typing" and "something changed" signals go over a Realtime broadcast channel that carries only member ids (`useChatSignals`); message rows still come from `postgres_changes`. Why: reactions and votes refresh for everyone without publishing more tables.
 - Embeds of `profiles` from `posts` or `messages` must name the foreign key (`profiles!messages_author_id_fkey`). Why: likes and reactions make the relationship ambiguous and the query fails.
+- A member's muted notification kinds live in `profiles.muted_notifications` and are honored inside the notification triggers; only the on-screen chat alert (`chat`) is checked in the browser. Why: muted kinds must never be stored at all.
+- Role display goes through `src/components/role-badge.tsx` (`RoleBadge`, `AdminCrown`). Why: one place decides how each role looks.

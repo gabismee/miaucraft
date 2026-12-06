@@ -14,9 +14,12 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/_app'
 import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticated/_app/admin'
+import { Route as AuthenticatedAppAvisosRouteImport } from './routes/_authenticated/_app/avisos'
 import { Route as AuthenticatedAppConfiguracoesRouteImport } from './routes/_authenticated/_app/configuracoes'
 import { Route as AuthenticatedAppEventosRouteImport } from './routes/_authenticated/_app/eventos'
 import { Route as AuthenticatedAppFeedRouteImport } from './routes/_authenticated/_app/feed'
+import { Route as AuthenticatedAppGaleriaRouteImport } from './routes/_authenticated/_app/galeria'
+import { Route as AuthenticatedAppMercadoRouteImport } from './routes/_authenticated/_app/mercado'
 import { Route as AuthenticatedAppPerfilRouteImport } from './routes/_authenticated/_app/perfil'
 import { Route as AuthenticatedAppSuporteRouteImport } from './routes/_authenticated/_app/suporte'
 import { Route as AuthenticatedAppComunidadesIndexRouteImport } from './routes/_authenticated/_app/comunidades.index'
@@ -49,6 +52,11 @@ const AuthenticatedAppAdminRoute = AuthenticatedAppAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppAvisosRoute = AuthenticatedAppAvisosRouteImport.update({
+  id: '/avisos',
+  path: '/avisos',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppConfiguracoesRoute =
   AuthenticatedAppConfiguracoesRouteImport.update({
     id: '/configuracoes',
@@ -63,6 +71,16 @@ const AuthenticatedAppEventosRoute = AuthenticatedAppEventosRouteImport.update({
 const AuthenticatedAppFeedRoute = AuthenticatedAppFeedRouteImport.update({
   id: '/feed',
   path: '/feed',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppGaleriaRoute = AuthenticatedAppGaleriaRouteImport.update({
+  id: '/galeria',
+  path: '/galeria',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppMercadoRoute = AuthenticatedAppMercadoRouteImport.update({
+  id: '/mercado',
+  path: '/mercado',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 const AuthenticatedAppPerfilRoute = AuthenticatedAppPerfilRouteImport.update({
@@ -116,9 +134,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAppAdminRoute
+  '/avisos': typeof AuthenticatedAppAvisosRoute
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
   '/eventos': typeof AuthenticatedAppEventosRoute
   '/feed': typeof AuthenticatedAppFeedRoute
+  '/galeria': typeof AuthenticatedAppGaleriaRoute
+  '/mercado': typeof AuthenticatedAppMercadoRoute
   '/perfil': typeof AuthenticatedAppPerfilRoute
   '/suporte': typeof AuthenticatedAppSuporteRoute
   '/comunidades/$communityId': typeof AuthenticatedAppComunidadesCommunityIdRoute
@@ -132,9 +153,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAppAdminRoute
+  '/avisos': typeof AuthenticatedAppAvisosRoute
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
   '/eventos': typeof AuthenticatedAppEventosRoute
   '/feed': typeof AuthenticatedAppFeedRoute
+  '/galeria': typeof AuthenticatedAppGaleriaRoute
+  '/mercado': typeof AuthenticatedAppMercadoRoute
   '/perfil': typeof AuthenticatedAppPerfilRoute
   '/suporte': typeof AuthenticatedAppSuporteRoute
   '/comunidades/$communityId': typeof AuthenticatedAppComunidadesCommunityIdRoute
@@ -151,9 +175,12 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/_app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/_app/admin': typeof AuthenticatedAppAdminRoute
+  '/_authenticated/_app/avisos': typeof AuthenticatedAppAvisosRoute
   '/_authenticated/_app/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
   '/_authenticated/_app/eventos': typeof AuthenticatedAppEventosRoute
   '/_authenticated/_app/feed': typeof AuthenticatedAppFeedRoute
+  '/_authenticated/_app/galeria': typeof AuthenticatedAppGaleriaRoute
+  '/_authenticated/_app/mercado': typeof AuthenticatedAppMercadoRoute
   '/_authenticated/_app/perfil': typeof AuthenticatedAppPerfilRoute
   '/_authenticated/_app/suporte': typeof AuthenticatedAppSuporteRoute
   '/_authenticated/_app/comunidades/$communityId': typeof AuthenticatedAppComunidadesCommunityIdRoute
@@ -169,9 +196,12 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/admin'
+    | '/avisos'
     | '/configuracoes'
     | '/eventos'
     | '/feed'
+    | '/galeria'
+    | '/mercado'
     | '/perfil'
     | '/suporte'
     | '/comunidades/$communityId'
@@ -185,9 +215,12 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/admin'
+    | '/avisos'
     | '/configuracoes'
     | '/eventos'
     | '/feed'
+    | '/galeria'
+    | '/mercado'
     | '/perfil'
     | '/suporte'
     | '/comunidades/$communityId'
@@ -203,9 +236,12 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/_app'
     | '/_authenticated/_app/admin'
+    | '/_authenticated/_app/avisos'
     | '/_authenticated/_app/configuracoes'
     | '/_authenticated/_app/eventos'
     | '/_authenticated/_app/feed'
+    | '/_authenticated/_app/galeria'
+    | '/_authenticated/_app/mercado'
     | '/_authenticated/_app/perfil'
     | '/_authenticated/_app/suporte'
     | '/_authenticated/_app/comunidades/$communityId'
@@ -259,6 +295,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAdminRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/_app/avisos': {
+      id: '/_authenticated/_app/avisos'
+      path: '/avisos'
+      fullPath: '/avisos'
+      preLoaderRoute: typeof AuthenticatedAppAvisosRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/_app/configuracoes': {
       id: '/_authenticated/_app/configuracoes'
       path: '/configuracoes'
@@ -278,6 +321,20 @@ declare module '@tanstack/react-router' {
       path: '/feed'
       fullPath: '/feed'
       preLoaderRoute: typeof AuthenticatedAppFeedRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/galeria': {
+      id: '/_authenticated/_app/galeria'
+      path: '/galeria'
+      fullPath: '/galeria'
+      preLoaderRoute: typeof AuthenticatedAppGaleriaRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/mercado': {
+      id: '/_authenticated/_app/mercado'
+      path: '/mercado'
+      fullPath: '/mercado'
+      preLoaderRoute: typeof AuthenticatedAppMercadoRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/_app/perfil': {
@@ -341,9 +398,12 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAdminRoute: typeof AuthenticatedAppAdminRoute
+  AuthenticatedAppAvisosRoute: typeof AuthenticatedAppAvisosRoute
   AuthenticatedAppConfiguracoesRoute: typeof AuthenticatedAppConfiguracoesRoute
   AuthenticatedAppEventosRoute: typeof AuthenticatedAppEventosRoute
   AuthenticatedAppFeedRoute: typeof AuthenticatedAppFeedRoute
+  AuthenticatedAppGaleriaRoute: typeof AuthenticatedAppGaleriaRoute
+  AuthenticatedAppMercadoRoute: typeof AuthenticatedAppMercadoRoute
   AuthenticatedAppPerfilRoute: typeof AuthenticatedAppPerfilRoute
   AuthenticatedAppSuporteRoute: typeof AuthenticatedAppSuporteRoute
   AuthenticatedAppComunidadesCommunityIdRoute: typeof AuthenticatedAppComunidadesCommunityIdRoute
@@ -356,9 +416,12 @@ interface AuthenticatedAppRouteChildren {
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAdminRoute: AuthenticatedAppAdminRoute,
+  AuthenticatedAppAvisosRoute: AuthenticatedAppAvisosRoute,
   AuthenticatedAppConfiguracoesRoute: AuthenticatedAppConfiguracoesRoute,
   AuthenticatedAppEventosRoute: AuthenticatedAppEventosRoute,
   AuthenticatedAppFeedRoute: AuthenticatedAppFeedRoute,
+  AuthenticatedAppGaleriaRoute: AuthenticatedAppGaleriaRoute,
+  AuthenticatedAppMercadoRoute: AuthenticatedAppMercadoRoute,
   AuthenticatedAppPerfilRoute: AuthenticatedAppPerfilRoute,
   AuthenticatedAppSuporteRoute: AuthenticatedAppSuporteRoute,
   AuthenticatedAppComunidadesCommunityIdRoute:

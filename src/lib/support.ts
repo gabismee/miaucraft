@@ -1,0 +1,16 @@
+/** What a member can send to the team through Suporte. */
+export const TICKET_KINDS = {
+  erro: { label: "Erro", button: "Reportar erro", placeholder: "O que aconteceu? Como repetir o erro?" },
+  suporte: { label: "Suporte", button: "Pedir suporte", placeholder: "Com o que você precisa de ajuda?" },
+  denuncia: {
+    label: "Denúncia",
+    button: "Fazer denúncia",
+    placeholder: "Quem você está denunciando? O que aconteceu e onde? Anexe uma imagem ou vídeo se tiver.",
+  },
+  sugestao: { label: "Sugestão", button: "Dar sugestão", placeholder: "Qual é a sua ideia para o site ou para o servidor?" },
+} as const;
+
+export type TicketKind = keyof typeof TICKET_KINDS;
+
+export const ticketLabel = (kind: string) =>
+  kind in TICKET_KINDS ? TICKET_KINDS[kind as TicketKind].label : "Suporte";

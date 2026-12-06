@@ -4,6 +4,8 @@ import { CalendarDays, Camera, ImagePlus, Pencil, Pickaxe, UserCheck, UserPlus }
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PostList } from "@/components/post-list";
+import { ProfileWall } from "@/components/profile-wall";
+import { CrownIcon } from "@/components/role-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -20,11 +22,12 @@ const BIO_MAX = 300;
 const onError = (e: Error) => toast.error(e.message);
 
 /** Profile page in the style of a social network: cover, photo, bio, followers and posts. */
-export function ProfileView({ userId }: { userId: string }) {
+export function ProfileView({ userId, initialTab = "posts" }: { userId: string; initialTab?: "posts" | "wall" }) {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const mine = me?.id === userId;
   const [editOpen, setEditOpen] = useState(false);
+  const [tab, setTab] = useState(initialTab);
   const [listOpen, setListOpen] = useState<"followers" | "following" | null>(null);
 
   const member = useQuery({
@@ -138,9 +141,13 @@ export function ProfileView({ userId }: { userId: string }) {
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <h1 className="min-w-0 break-words text-2xl font-bold">{m.display_name}</h1>
-            <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
-              {ROLE_LABEL[m.role]}
-            </span>
+            {m.role === "admin" ? (
+              <CrownIcon className="size-6" />
+            ) : (
+              <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
+                {ROLE_LABEL[m.role]}
+              </span>
+            )}
           </div>
           {m.bio ? (
             <p className="mt-3 whitespace-pre-wrap break-words">{m.bio}</p>
@@ -163,11 +170,35 @@ export function ProfileView({ userId }: { userId: string }) {
         </div>
       </section>
 
-      <h2 className="title-marker text-2xl font-bold">Publicações</h2>
-      <PostList
-        authorId={userId}
-        emptyText={mine ? "Você ainda não publicou nada." : "Este membro ainda não publicou nada."}
-      />
+      <div className="flex gap-2 border-b-2 border-border">
+        {(
+          [
+            ["posts", "Publicações"],
+            ["wall", "Mural"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            aria-pressed={tab === value}
+            onClick={() => setTab(value)}
+            className={
+              tab === value
+                ? "-mb-0.5 border-b-4 border-primary px-4 py-2 font-display text-lg font-bold text-primary"
+                : "-mb-0.5 border-b-4 border-transparent px-4 py-2 font-display text-lg font-bold text-muted-foreground hover:text-foreground"
+            }
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "posts" ? (
+        <PostList
+          authorId={userId}
+          emptyText={mine ? "Você ainda não publicou nada." : "Este membro ainda não publicou nada."}
+        />
+      ) : (
+        <ProfileWall profileId={userId} />
+      )}
 
       <FollowList userId={userId} kind={listOpen} onClose={() => setListOpen(null)} />
       {mine && <EditProfile open={editOpen} onOpenChange={setEditOpen} />}
