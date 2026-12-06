@@ -61,4 +61,4 @@ use the editor.
 - Silenced communities are `community_reads.muted`; `unread_counts` skips them. Why: private per member.
 - `admin_log` is written only by database triggers/definer functions (and `removeMember`); staff read it, `src/lib/admin-log.ts` words it. Why: staff cannot forge or erase their trail.
 - Gallery pictures use their own `gallery_*` tables, not `posts`. Why: they only take likes and comments and stay out of feeds.
-- Chat favourites are owner-only `message_favorites` rows; deleted chat messages are hidden by `isShownInChat` (`src/lib/chat.ts`). Why: favourites are private; rows stay soft-deleted.
+- Chat favourites are owner-only `message_favorites` rows; `isShownInChat` (`src/lib/chat.ts`) hides deleted messages. Why: private; rows stay soft-deleted.
