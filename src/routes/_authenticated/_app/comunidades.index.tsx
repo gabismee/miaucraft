@@ -110,7 +110,7 @@ function Communities() {
                     </span>
                   )}
                 </div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-accent">Só sobre: {c.topic}</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-secondary-foreground">Só sobre: {c.topic}</p>
                 {c.description && <p className="mt-2 text-sm text-muted-foreground">{c.description}</p>}
               </Link>
               {me && (c.created_by === me.id || canModerate(me.role)) && (

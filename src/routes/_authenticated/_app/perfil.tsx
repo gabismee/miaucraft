@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
 import { ROLE_LABEL } from "@/lib/permissions";
+import { usernameFromAddress } from "@/lib/username";
 
 export const Route = createFileRoute("/_authenticated/_app/perfil")({
   head: () => ({ meta: [{ title: "Meu perfil — SmiauP" }] }),
@@ -82,7 +83,7 @@ function Profile() {
           <UserAvatar name={current} path={me.profile?.avatar_url ?? null} className="size-24 text-3xl" />
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">
-              {me.email} · <span className="font-semibold text-gold">{ROLE_LABEL[me.role]}</span>
+              Nome de entrada: {usernameFromAddress(me.email)} · <span className="font-semibold text-gold">{ROLE_LABEL[me.role]}</span>
             </p>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-input px-3 py-1.5 text-sm hover:bg-muted">
               <Camera className="size-4" /> {avatar.isPending ? "Enviando…" : "Trocar foto"}

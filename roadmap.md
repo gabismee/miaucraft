@@ -8,3 +8,5 @@
 - [x] Comunidades com chat (não lidas, editar/excluir, bloquear, denunciar)
 - [x] Painel de administração (membros, convites, cargos, denúncias)
 - [x] Usar o nome "SmiauP" em todo o site
+- [x] Entrada sem e-mail: só convite + nome e senha
+- [x] Novo visual claro, fofo e arredondado (a dona não gostou do escuro pixelado)

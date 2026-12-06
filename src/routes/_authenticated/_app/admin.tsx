@@ -405,7 +405,7 @@ function TicketRow({
   return (
     <li className="space-y-2 rounded-sm border border-border bg-card p-3">
       <p className="text-xs text-muted-foreground">
-        <span className="font-semibold text-accent">{ticket.kind === "erro" ? "Erro" : "Suporte"}</span> ·{" "}
+        <span className="font-semibold text-secondary-foreground">{ticket.kind === "erro" ? "Erro" : "Suporte"}</span> ·{" "}
         {ticket.author?.display_name ?? "Jogador"} · {timeAgo(ticket.created_at)}
       </p>
       <h3 className="font-sans text-base font-semibold">{ticket.title}</h3>

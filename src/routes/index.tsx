@@ -34,8 +34,8 @@ function Index() {
   return (
     <main className="bg-blocks flex min-h-screen flex-col items-center justify-center px-4 py-16">
       <div className="w-full max-w-3xl text-center">
-        <p className="font-display text-sm uppercase tracking-widest text-accent">Comunidade de Minecraft</p>
-        <h1 className="mt-3 text-6xl font-bold text-primary drop-shadow-[4px_4px_0_var(--shadow-color)] sm:text-8xl">
+        <p className="text-sm font-bold uppercase tracking-widest text-secondary-foreground">Comunidade de Minecraft</p>
+        <h1 className="mt-3 text-6xl font-bold text-primary sm:text-8xl">
           SmiauP
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground">
@@ -46,7 +46,7 @@ function Index() {
             <Link to="/auth">Entrar</Link>
           </Button>
           <Button asChild size="lg" variant="gold">
-            <Link to="/auth" search={{ modo: "cadastro" }}>
+            <Link to="/auth" search={{ modo: "convite" }}>
               Tenho um convite
             </Link>
           </Button>

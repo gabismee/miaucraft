@@ -159,7 +159,7 @@ function Chat() {
         <div className="min-w-0">
           <h1 className="truncate text-xl font-bold">{community.data?.name ?? "Comunidade"}</h1>
           {community.data && (
-            <p className="truncate text-xs font-semibold uppercase tracking-wide text-accent">
+            <p className="truncate text-xs font-semibold uppercase tracking-wide text-secondary-foreground">
               Aqui só se fala de: {community.data.topic}
             </p>
           )}
