@@ -60,8 +60,11 @@ function AuthPage() {
         if (error) throw new Error("Nome ou senha incorretos.");
       } else {
         if (password.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
-        const { data: status } = await supabase.rpc("signup_status", { _code: code });
+        const { data: status } = await supabase.rpc("signup_check", { _code: code, _username: username });
         if (status === "invalid") throw new Error("Código de convite inválido ou já utilizado.");
+        if (status === "wrong_name") {
+          throw new Error("Este convite foi feito para outro nome. Use o nome que a ADM combinou com você.");
+        }
         const { data, error } = await supabase.auth.signUp({
           email: loginAddress(username),
           password,
@@ -133,7 +136,7 @@ function AuthPage() {
             <p className="rounded-sm bg-muted p-2 text-xs text-muted-foreground">
               {first
                 ? "Você é a primeira pessoa do site e já entra como ADM, sem convite."
-                : "Guarde o nome e a senha: é com eles que você entra depois. Um ADM ainda precisa aprovar sua entrada."}
+                : "Use exatamente o nome que a ADM combinou com você: o convite só vale para ele. Guarde o nome e a senha para entrar depois."}
             </p>
           )}
           <Button type="submit" className="w-full" disabled={busy}>

@@ -169,6 +169,7 @@ export type Database = {
           note: string
           used_at: string | null
           used_by: string | null
+          username: string
         }
         ComputedFields: never
         Insert: {
@@ -179,6 +180,7 @@ export type Database = {
           note?: string
           used_at?: string | null
           used_by?: string | null
+          username?: string
         }
         Update: {
           code?: string
@@ -188,6 +190,7 @@ export type Database = {
           note?: string
           used_at?: string | null
           used_by?: string | null
+          username?: string
         }
         Relationships: [
           {
@@ -516,6 +519,10 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      signup_check: {
+        Args: { _code: string; _username: string }
+        Returns: string
+      }
       signup_status: { Args: { _code: string }; Returns: string }
       unread_counts: {
         Args: Record<PropertyKey, never>

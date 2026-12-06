@@ -12,6 +12,7 @@ import { timeAgo, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { removeMember } from "@/lib/admin.functions";
 import { useMe } from "@/lib/me";
+import { isValidUsername, normalizeUsername } from "@/lib/username";
 import { canManageMembers, canModerate, ROLE_LABEL, topRole, type Role } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_authenticated/_app/admin")({
@@ -200,7 +201,7 @@ function Invites({ myId }: { myId: string }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("invites")
-        .select("id, code, note, used_at, created_at, used:profiles!invites_used_by_fkey(display_name)")
+        .select("id, code, note, username, used_at, created_at, used:profiles!invites_used_by_fkey(display_name)")
         .order("created_at", { ascending: false })
         .limit(500);
       if (error) throw error;
@@ -211,7 +212,11 @@ function Invites({ myId }: { myId: string }) {
 
   const create = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("invites").insert({ created_by: myId, note: note.trim() });
+      const username = normalizeUsername(note);
+      if (!isValidUsername(username)) {
+        throw new Error("Escreva o nome da pessoa: de 3 a 24 letras ou números, sem espaços.");
+      }
+      const { error } = await supabase.from("invites").insert({ created_by: myId, note: note.trim(), username });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -248,20 +253,22 @@ function Invites({ myId }: { myId: string }) {
           className="max-w-xs"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Para quem é o convite? (opcional)"
-          maxLength={60}
+          placeholder="Nome da pessoa convidada"
+          maxLength={24}
         />
         <Button type="submit" disabled={create.isPending}>
           Gerar convite
         </Button>
       </form>
-      <p className="text-sm text-muted-foreground">Cada convite vale para uma única pessoa.</p>
+      <p className="text-sm text-muted-foreground">
+        Cada convite vale uma única vez e só funciona com o nome que você escrever aqui. Combine esse nome com a pessoa.
+      </p>
       <ul className="space-y-2">
         {invites.data?.map((i) => (
           <li key={i.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card p-3">
             <code className="rounded-sm bg-muted px-2 py-1 font-mono text-sm">{i.code}</code>
             <span className="min-w-0 flex-1 text-sm text-muted-foreground">
-              {i.note || "Sem anotação"} ·{" "}
+              para <strong className="text-foreground">{i.username || "—"}</strong> ·{" "}
               {i.used_at ? `usado por ${i.used?.display_name ?? "alguém"}` : "ainda não usado"}
             </span>
             {!i.used_at && (
