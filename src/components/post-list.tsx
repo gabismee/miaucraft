@@ -23,7 +23,7 @@ export function PostList({ authorId, emptyText }: { authorId?: string; emptyText
       let q = supabase
         .from("posts")
         .select(
-          "id, content, image_url, created_at, author_id, author:profiles(id, display_name, avatar_url), post_comments(count), post_likes(user_id)",
+          "id, content, image_url, created_at, author_id, author:profiles!posts_author_id_fkey(id, display_name, avatar_url), post_comments(count), post_likes(user_id)",
         )
         .order("created_at", { ascending: false })
         .limit(50);

@@ -142,19 +142,22 @@
 @layer base {
   body {
     font-family: var(--font-sans);
-    /* soft confetti dots over pastel glows */
+    /* soft confetti dots; the pastel glows sit behind, on <html> */
+    background-color: transparent;
     background-image:
-      radial-gradient(oklch(0.88 0.06 15 / 0.55) 1.5px, transparent 1.6px),
-      radial-gradient(oklch(0.86 0.07 170 / 0.55) 1.5px, transparent 1.6px), var(--gradient-sky);
-    background-size:
-      44px 44px,
-      44px 44px,
-      100% 100%;
+      radial-gradient(oklch(0.88 0.06 15 / 0.5) 1.5px, transparent 1.6px),
+      radial-gradient(oklch(0.86 0.07 170 / 0.5) 1.5px, transparent 1.6px);
+    background-size: 44px 44px;
     background-position:
       0 0,
-      22px 22px,
-      0 0;
+      22px 22px;
+    min-height: 100vh;
+  }
+  html {
+    background-color: var(--background);
+    background-image: var(--gradient-sky);
     background-attachment: fixed;
+    background-repeat: no-repeat;
   }
   h1,
   h2,
