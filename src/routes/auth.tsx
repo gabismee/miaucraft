@@ -67,7 +67,9 @@ function AuthPage() {
           throw new Error(
             /registered|exists/i.test(error.message)
               ? "Esse nick já está em uso. Escolha outro."
-              : "Não foi possível enviar o pedido. Tente de novo.",
+              : /weak|guess|password/i.test(error.message)
+                ? "Essa senha é fácil demais de adivinhar. Escolha outra, misturando letras e números."
+                : "Não foi possível enviar o pedido. Tente de novo.",
           );
         }
         if (!data.session) {
