@@ -377,6 +377,7 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          minecraft_nick: string
           status: string
         }
         ComputedFields: never
@@ -385,6 +386,7 @@ export type Database = {
           created_at?: string
           display_name?: string
           id: string
+          minecraft_nick?: string
           status?: string
         }
         Update: {
@@ -392,6 +394,7 @@ export type Database = {
           created_at?: string
           display_name?: string
           id?: string
+          minecraft_nick?: string
           status?: string
         }
         Relationships: []

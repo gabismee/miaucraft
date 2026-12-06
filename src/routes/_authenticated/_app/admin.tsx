@@ -1,18 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { timeAgo, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { removeMember } from "@/lib/admin.functions";
 import { useMe } from "@/lib/me";
-import { isValidUsername, normalizeUsername } from "@/lib/username";
 import { canManageMembers, canModerate, ROLE_LABEL, topRole, type Role } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_authenticated/_app/admin")({
@@ -41,18 +39,12 @@ function Admin() {
       <Tabs defaultValue={admin ? "membros" : "denuncias"}>
         <TabsList className="h-auto flex-wrap">
           {admin && <TabsTrigger value="membros">Membros</TabsTrigger>}
-          {admin && <TabsTrigger value="convites">Convites</TabsTrigger>}
           <TabsTrigger value="denuncias">Denúncias</TabsTrigger>
           <TabsTrigger value="suporte">Suporte</TabsTrigger>
         </TabsList>
         {admin && (
           <TabsContent value="membros">
             <Members myId={me.id} />
-          </TabsContent>
-        )}
-        {admin && (
-          <TabsContent value="convites">
-            <Invites myId={me.id} />
           </TabsContent>
         )}
         <TabsContent value="denuncias">
@@ -73,16 +65,14 @@ function Members({ myId }: { myId: string }) {
   const members = useQuery({
     queryKey: ["admin-members"],
     queryFn: async () => {
-      const [profiles, roles, invites] = await Promise.all([
+      const [profiles, roles] = await Promise.all([
         supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(1000),
         supabase.from("user_roles").select("user_id, role").limit(1000),
-        supabase.from("invites").select("used_by, note").not("used_by", "is", null).limit(1000),
       ]);
       if (profiles.error) throw profiles.error;
       return profiles.data.map((p) => ({
         ...p,
         role: topRole((roles.data ?? []).filter((r) => r.user_id === p.id).map((r) => r.role)),
-        inviteNote: invites.data?.find((i) => i.used_by === p.id)?.note ?? "",
       }));
     },
   });
@@ -143,8 +133,8 @@ function Members({ myId }: { myId: string }) {
               <span className={m.status === "pending" ? "font-semibold text-gold" : m.status === "banned" ? "font-semibold text-destructive" : ""}>
                 {STATUS_LABEL[m.status] ?? m.status}
               </span>{" "}
-              · entrou {timeAgo(m.created_at)}
-              {m.inviteNote ? ` · convite: ${m.inviteNote}` : ""}
+              · Minecraft: <strong className="text-foreground">{m.minecraft_nick || "—"}</strong> · pediu{" "}
+              {timeAgo(m.created_at)}
             </p>
           </div>
           {m.id !== myId && (
@@ -197,100 +187,6 @@ function Members({ myId }: { myId: string }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function Invites({ myId }: { myId: string }) {
-  const qc = useQueryClient();
-  const [note, setNote] = useState("");
-
-  const invites = useQuery({
-    queryKey: ["invites"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("invites")
-        .select("id, code, note, username, used_at, created_at, used:profiles!invites_used_by_fkey(display_name)")
-        .order("created_at", { ascending: false })
-        .limit(500);
-      if (error) throw error;
-      return data;
-    },
-  });
-  const refresh = () => qc.invalidateQueries({ queryKey: ["invites"] });
-
-  const create = useMutation({
-    mutationFn: async () => {
-      const username = normalizeUsername(note);
-      if (!isValidUsername(username)) {
-        throw new Error("Escreva o nome da pessoa: de 3 a 24 letras ou números, sem espaços.");
-      }
-      const { error } = await supabase.from("invites").insert({ created_by: myId, note: note.trim(), username });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      setNote("");
-      refresh();
-    },
-    onError,
-  });
-
-  const remove = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("invites").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: refresh,
-    onError,
-  });
-
-  async function copy(code: string) {
-    await navigator.clipboard.writeText(`${window.location.origin}/auth?convite=${code}`);
-    toast.success("Link do convite copiado!");
-  }
-
-  return (
-    <div className="space-y-4">
-      <form
-        className="flex flex-wrap gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          create.mutate();
-        }}
-      >
-        <Input
-          className="max-w-xs"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="Nome da pessoa convidada"
-          maxLength={24}
-        />
-        <Button type="submit" disabled={create.isPending}>
-          Gerar convite
-        </Button>
-      </form>
-      <p className="text-sm text-muted-foreground">
-        Cada convite vale uma única vez e só funciona com o nome que você escrever aqui. Combine esse nome com a pessoa.
-      </p>
-      <ul className="space-y-2">
-        {invites.data?.map((i) => (
-          <li key={i.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card p-3">
-            <code className="rounded-sm bg-muted px-2 py-1 font-mono text-sm">{i.code}</code>
-            <span className="min-w-0 flex-1 text-sm text-muted-foreground">
-              para <strong className="text-foreground">{i.username || "—"}</strong> ·{" "}
-              {i.used_at ? `usado por ${i.used?.display_name ?? "alguém"}` : "ainda não usado"}
-            </span>
-            {!i.used_at && (
-              <Button size="sm" variant="outline" onClick={() => copy(i.code)}>
-                <Copy /> Copiar link
-              </Button>
-            )}
-            <Button size="icon" variant="ghost" aria-label="Apagar convite" onClick={() => remove.mutate(i.id)}>
-              <Trash2 />
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

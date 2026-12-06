@@ -5,16 +5,16 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SmiauP — Comunidade de Minecraft por convite" },
+      { title: "SmiauP — Comunidade fechada de Minecraft" },
       {
         name: "description",
         content:
           "SmiauP é uma comunidade fechada de Minecraft com publicações, fórum, suporte e chats por assunto como mineração e construção.",
       },
-      { property: "og:title", content: "SmiauP — Comunidade de Minecraft por convite" },
+      { property: "og:title", content: "SmiauP — Comunidade fechada de Minecraft" },
       {
         property: "og:description",
-        content: "Publicações, fórum e chats por assunto. Entrada só com convite e aprovação.",
+        content: "Publicações, fórum e chats por assunto. Entrada só com aprovação da administração.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -27,7 +27,7 @@ const features = [
   { icon: Pickaxe, title: "Mineração", text: "Um chat só para falar de minérios, cavernas e farms." },
   { icon: Hammer, title: "Construção", text: "Mostre suas builds e troque ideias de decoração." },
   { icon: MessagesSquare, title: "Fórum", text: "Sugestões e dúvidas, com respostas da galera." },
-  { icon: ShieldCheck, title: "Só convidados", text: "Entrada por convite e aprovação da administração." },
+  { icon: ShieldCheck, title: "Só com permissão", text: "Você pede para entrar e a administração aceita." },
 ];
 
 function Index() {
@@ -39,15 +39,15 @@ function Index() {
           SmiauP
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground">
-          Publicações, fórum e chats por assunto — um cantinho fechado só para quem foi convidado.
+          Publicações, fórum e chats por assunto — um cantinho fechado, só para quem a administração aceitar.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button asChild size="lg">
             <Link to="/auth">Entrar</Link>
           </Button>
           <Button asChild size="lg" variant="gold">
-            <Link to="/auth" search={{ modo: "convite" }}>
-              Tenho um convite
+            <Link to="/auth" search={{ modo: "pedir" }}>
+              Pedir permissão
             </Link>
           </Button>
         </div>

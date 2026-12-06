@@ -36,4 +36,4 @@ use the editor.
 - Images live in the private `media` bucket; tables store the storage path and the UI resolves it with `useSignedUrl`. Why: public buckets are blocked in this workspace.
 - Signed-in pages live under `src/routes/_authenticated/_app/` and read data in the browser with TanStack Query + the Supabase client. Why: the session is browser-only (`ssr: false`).
 - Account deletion is the only service-role operation (`src/lib/admin.functions.ts`). Why: keep privileged code minimal.
-- Accounts have no real e-mail: sign-in maps the login name to an internal address via `src/lib/username.ts`, with e-mail confirmation off. Why: the owner wants invite-only entry with no e-mail; e-mail password reset is therefore unavailable.
+- Accounts have no real e-mail: sign-in maps the login name to an internal address via `src/lib/username.ts`, with e-mail confirmation off. Why: the owner wants entry with no e-mail; e-mail password reset is therefore unavailable.

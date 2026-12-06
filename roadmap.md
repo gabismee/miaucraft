@@ -10,3 +10,4 @@
 - [x] Usar o nome "SmiauP" em todo o site
 - [x] Entrada sem e-mail: só convite + nome e senha
 - [x] Novo visual claro, fofo e arredondado (a dona não gostou do escuro pixelado)
+- [x] Entrada sem convite: nick no Miau + nick no Minecraft + pedir permissão

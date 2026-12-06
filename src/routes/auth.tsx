@@ -7,19 +7,16 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { isValidUsername, loginAddress, normalizeUsername } from "@/lib/username";
 
-type Search = { modo?: "convite"; convite?: string };
+type Search = { modo?: "pedir" };
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): Search => ({
-    ...(s["modo"] === "convite" || typeof s["convite"] === "string" ? { modo: "convite" as const } : {}),
-    ...(typeof s["convite"] === "string" ? { convite: s["convite"].slice(0, 40) } : {}),
-  }),
+  validateSearch: (s: Record<string, unknown>): Search => (s["modo"] === "pedir" ? { modo: "pedir" } : {}),
   head: () => ({
     meta: [
       { title: "Entrar — SmiauP" },
-      { name: "description", content: "Entre no SmiauP com seu nome e senha, ou use o seu convite." },
+      { name: "description", content: "Entre no SmiauP ou peça permissão para participar da comunidade." },
       { property: "og:title", content: "Entrar — SmiauP" },
-      { property: "og:description", content: "Entre no SmiauP com seu nome e senha, ou use o seu convite." },
+      { property: "og:description", content: "Entre no SmiauP ou peça permissão para participar da comunidade." },
     ],
   }),
   component: AuthPage,
@@ -28,12 +25,12 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"entrar" | "convite">(search.modo ? "convite" : "entrar");
+  const [mode, setMode] = useState<"entrar" | "pedir">(search.modo ?? "entrar");
   const [first, setFirst] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [name, setName] = useState("");
+  const [nick, setNick] = useState("");
+  const [minecraft, setMinecraft] = useState("");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState(search.convite ?? "");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -42,7 +39,7 @@ function AuthPage() {
     supabase.rpc("signup_status", { _code: "" }).then(({ data }) => {
       if (data === "first") {
         setFirst(true);
-        setMode("convite");
+        setMode("pedir");
       }
     });
   }, [navigate]);
@@ -51,30 +48,26 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const username = normalizeUsername(name);
+      const username = normalizeUsername(nick);
       if (!isValidUsername(username)) {
-        throw new Error("O nome precisa ter de 3 a 24 letras ou números, sem espaços.");
+        throw new Error("O nick precisa ter de 3 a 24 letras ou números, sem espaços.");
       }
       if (mode === "entrar") {
         const { error } = await supabase.auth.signInWithPassword({ email: loginAddress(username), password });
-        if (error) throw new Error("Nome ou senha incorretos.");
+        if (error) throw new Error("Nick ou senha incorretos.");
       } else {
+        if (minecraft.trim().length < 3) throw new Error("Informe o seu nick no Minecraft.");
         if (password.length < 8) throw new Error("A senha precisa ter pelo menos 8 caracteres.");
-        const { data: status } = await supabase.rpc("signup_check", { _code: code, _username: username });
-        if (status === "invalid") throw new Error("Código de convite inválido ou já utilizado.");
-        if (status === "wrong_name") {
-          throw new Error("Este convite foi feito para outro nome. Use o nome que a ADM combinou com você.");
-        }
         const { data, error } = await supabase.auth.signUp({
           email: loginAddress(username),
           password,
-          options: { data: { display_name: name.trim(), invite_code: code.trim() } },
+          options: { data: { display_name: nick.trim(), minecraft_nick: minecraft.trim() } },
         });
         if (error) {
           throw new Error(
             /registered|exists/i.test(error.message)
-              ? "Esse nome já está em uso. Escolha outro."
-              : "Não foi possível usar o convite. Confira os dados.",
+              ? "Esse nick já está em uso. Escolha outro."
+              : "Não foi possível enviar o pedido. Tente de novo.",
           );
         }
         if (!data.session) {
@@ -82,7 +75,7 @@ function AuthPage() {
             email: loginAddress(username),
             password,
           });
-          if (signInError) throw new Error("Esse nome já está em uso. Escolha outro.");
+          if (signInError) throw new Error("Esse nick já está em uso. Escolha outro.");
         }
       }
       navigate({ to: "/feed", replace: true });
@@ -93,7 +86,7 @@ function AuthPage() {
     }
   }
 
-  const invite = mode === "convite";
+  const asking = mode === "pedir";
   return (
     <main className="bg-blocks flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm rounded-sm border border-border bg-card p-6 shadow-block">
@@ -101,54 +94,60 @@ function AuthPage() {
           SmiauP
         </Link>
         <h1 className="mt-4 text-xl font-semibold">
-          {first ? "Primeira entrada" : invite ? "Usar meu convite" : "Entrar"}
+          {first ? "Primeira entrada" : asking ? "Pedir permissão" : "Entrar"}
         </h1>
         <form onSubmit={submit} className="mt-4 space-y-3">
-          {invite && !first && (
-            <div className="space-y-1">
-              <Label htmlFor="code">Código do convite</Label>
-              <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} required />
-            </div>
-          )}
           <div className="space-y-1">
-            <Label htmlFor="name">{invite ? "Escolha um nome" : "Nome"}</Label>
+            <Label htmlFor="nick">Nick no Miau</Label>
             <Input
-              id="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              id="nick"
+              value={nick}
+              onChange={(e) => setNick(e.target.value)}
               maxLength={24}
               autoComplete="username"
               required
             />
           </div>
+          {asking && (
+            <div className="space-y-1">
+              <Label htmlFor="minecraft">Nick no Minecraft</Label>
+              <Input
+                id="minecraft"
+                value={minecraft}
+                onChange={(e) => setMinecraft(e.target.value)}
+                maxLength={32}
+                required
+              />
+            </div>
+          )}
           <div className="space-y-1">
-            <Label htmlFor="password">{invite ? "Escolha uma senha" : "Senha"}</Label>
+            <Label htmlFor="password">{asking ? "Crie uma senha" : "Senha"}</Label>
             <Input
               id="password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoComplete={invite ? "new-password" : "current-password"}
+              autoComplete={asking ? "new-password" : "current-password"}
               required
             />
           </div>
-          {invite && (
+          {asking && (
             <p className="rounded-sm bg-muted p-2 text-xs text-muted-foreground">
               {first
-                ? "Você é a primeira pessoa do site e já entra como ADM, sem convite."
-                : "Use exatamente o nome que a ADM combinou com você: o convite só vale para ele. Guarde o nome e a senha para entrar depois."}
+                ? "Você é a primeira pessoa do site e já entra como ADM."
+                : "A senha garante que só você use o seu nick. O site libera quando uma ADM aceitar o seu pedido."}
             </p>
           )}
           <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? "Aguarde…" : "Entrar"}
+            {busy ? "Aguarde…" : asking && !first ? "Pedir permissão" : "Entrar"}
           </Button>
         </form>
         {!first && (
           <button
             className="mt-4 text-left text-sm text-secondary-foreground hover:underline"
-            onClick={() => setMode(invite ? "entrar" : "convite")}
+            onClick={() => setMode(asking ? "entrar" : "pedir")}
           >
-            {invite ? "Já usei meu convite — entrar" : "Tenho um convite"}
+            {asking ? "Já tenho permissão — entrar" : "Ainda não participo — pedir permissão"}
           </button>
         )}
       </div>
