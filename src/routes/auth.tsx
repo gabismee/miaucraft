@@ -14,10 +14,10 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): Search => (s["modo"] === "pedir" ? { modo: "pedir" } : {}),
   head: () => ({
     meta: [
-      { title: "Entrar — SmiauP" },
-      { name: "description", content: "Entre no SmiauP ou peça permissão para participar da comunidade." },
-      { property: "og:title", content: "Entrar — SmiauP" },
-      { property: "og:description", content: "Entre no SmiauP ou peça permissão para participar da comunidade." },
+      { title: "Entrar — MiauCraft" },
+      { name: "description", content: "Entre no MiauCraft ou peça permissão para participar da comunidade." },
+      { property: "og:title", content: "Entrar — MiauCraft" },
+      { property: "og:description", content: "Entre no MiauCraft ou peça permissão para participar da comunidade." },
     ],
   }),
   component: AuthPage,
@@ -95,7 +95,7 @@ function AuthPage() {
       <div className="w-full max-w-sm rounded-sm border border-border bg-card p-6 shadow-block">
         <Link to="/" className="flex items-center gap-3 font-display text-3xl font-bold text-primary">
           <img src={logo.url} alt="" width={56} height={56} className="size-12 rounded-md border border-border object-cover" />
-          SmiauP
+          MiauCraft
         </Link>
         <h1 className="mt-4 text-xl font-semibold">
           {first ? "Primeira entrada" : asking ? "Pedir permissão" : "Entrar"}

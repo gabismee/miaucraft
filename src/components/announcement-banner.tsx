@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Megaphone, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ServerBadge } from "@/components/server-tag";
 import { supabase } from "@/integrations/supabase/client";
 
 const KEY = "smiaup-avisos-fechados";
@@ -22,7 +23,7 @@ export function AnnouncementBanner() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("announcements")
-        .select("id, content")
+        .select("id, content, server")
         .eq("active", true)
         .order("created_at", { ascending: false })
         .limit(3);
@@ -52,7 +53,9 @@ export function AnnouncementBanner() {
             <Megaphone className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-semibold uppercase tracking-wide text-gold">Aviso da administração</p>
+            <p className="flex flex-wrap items-center gap-2 font-display text-sm font-semibold uppercase tracking-wide text-gold">
+              Aviso da administração <ServerBadge server={a.server} />
+            </p>
             <p className="whitespace-pre-wrap break-words">{a.content}</p>
           </div>
           <button aria-label="Fechar aviso" onClick={() => close(a.id)} className="text-muted-foreground hover:text-foreground">

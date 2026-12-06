@@ -48,7 +48,7 @@ import { canModerate } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/comunidades/$communityId")({
-  head: () => ({ meta: [{ title: "Chat — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Chat — MiauCraft" }] }),
   component: Chat,
 });
 

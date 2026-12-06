@@ -14,7 +14,7 @@ import { useMe } from "@/lib/me";
 import { TICKET_KINDS, type TicketKind, ticketLabel } from "@/lib/support";
 
 export const Route = createFileRoute("/_authenticated/_app/suporte")({
-  head: () => ({ meta: [{ title: "Suporte — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Suporte — MiauCraft" }] }),
   component: Support,
 });
 

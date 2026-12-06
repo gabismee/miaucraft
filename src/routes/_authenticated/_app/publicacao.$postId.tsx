@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { PostList } from "@/components/post-list";
 
 export const Route = createFileRoute("/_authenticated/_app/publicacao/$postId")({
-  head: () => ({ meta: [{ title: "Publicação — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Publicação — MiauCraft" }] }),
   component: PostPage,
 });
 

@@ -12,7 +12,7 @@ import { rankQuiz } from "@/lib/quiz";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/quizzes/$quizId")({
-  head: () => ({ meta: [{ title: "Quiz — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Quiz — MiauCraft" }] }),
   component: QuizPage,
 });
 

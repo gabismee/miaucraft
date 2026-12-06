@@ -160,7 +160,7 @@ function AppShell() {
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5">
           <Link to="/feed" className="flex shrink-0 items-center gap-2 font-display text-2xl font-bold text-primary">
             <img src={logo.url} alt="" className="size-10 rounded-full border border-border object-cover" />
-            SmiauP
+            MiauCraft
           </Link>
           <div className="ml-auto flex items-center gap-2">
             {admin && (

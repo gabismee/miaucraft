@@ -15,7 +15,7 @@ import { plainText, POST_MAX_CHARS } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/feed")({
-  head: () => ({ meta: [{ title: "Publicações — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Publicações — MiauCraft" }] }),
   component: Feed,
 });
 

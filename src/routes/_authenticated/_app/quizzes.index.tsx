@@ -16,7 +16,7 @@ import { cleanQuestions, type DraftQuestion, QUIZ_LIMITS, rankMembers } from "@/
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/quizzes/")({
-  head: () => ({ meta: [{ title: "Quizzes — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Quizzes — MiauCraft" }] }),
   component: Quizzes,
 });
 

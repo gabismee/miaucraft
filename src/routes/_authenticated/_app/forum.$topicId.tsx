@@ -13,7 +13,7 @@ import { useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_authenticated/_app/forum/$topicId")({
-  head: () => ({ meta: [{ title: "Tópico — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Tópico — MiauCraft" }] }),
   component: Topic,
 });
 

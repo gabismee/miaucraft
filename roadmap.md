@@ -90,3 +90,9 @@
 - [x] 9 Menu com todas as opções aparecendo (sem "Mais")
 - [x] 10 Wiki estilo Amino
 - [x] 11 Salvar publicações
+
+## Pedido MiauCraft + tema escuro + tela inicial + apagar na administração
+- [x] 1 Novo design da tela inicial
+- [x] 2 Apagar na administração o que chega dos membros (denúncias, suporte)
+- [x] 3 Modo escuro por padrão; claro/escuro e cor de destaque livre nas configurações
+- [x] 4 Nome MiauCraft; marcar avisos, eventos, comunidades, Mural e Fórum como SMiauP (survival) ou CMiauP (creative)

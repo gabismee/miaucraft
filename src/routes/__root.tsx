@@ -14,7 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { applyTheme, storedTheme } from "@/lib/theme";
+import { applyTheme, storedAccent, storedMode } from "@/lib/theme";
 
 function NotFoundComponent() {
   return (
@@ -84,9 +84,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "SmiauP — Comunidade de Minecraft" },
+      { title: "MiauCraft — Comunidade de Minecraft" },
       { name: "description", content: "Comunidade fechada de Minecraft: publicações, fórum e chats por assunto." },
-      { property: "og:title", content: "SmiauP — Comunidade de Minecraft" },
+      { property: "og:title", content: "MiauCraft — Comunidade de Minecraft" },
       { property: "og:description", content: "Comunidade fechada de Minecraft: publicações, fórum e chats por assunto." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -129,7 +129,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
 
-  useEffect(() => applyTheme(storedTheme()), []);
+  useEffect(() => applyTheme(storedMode(), storedAccent()), []);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {

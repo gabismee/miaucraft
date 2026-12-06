@@ -14,7 +14,7 @@ import { canModerate } from "@/lib/permissions";
 import { WIKI_LIMITS } from "@/lib/wiki";
 
 export const Route = createFileRoute("/_authenticated/_app/wiki/$entryId")({
-  head: () => ({ meta: [{ title: "Página da wiki — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Página da wiki — MiauCraft" }] }),
   component: WikiEntry,
 });
 

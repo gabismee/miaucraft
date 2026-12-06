@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { StoredImage, UserAvatar } from "@/components/user-avatar";
+import { ServerBadge, ServerFilterBar, ServerPicker } from "@/components/server-tag";
+import { matchesServer, type ServerFilter, type ServerId } from "@/lib/servers";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
@@ -17,7 +19,7 @@ import { canPostEvents } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/eventos")({
-  head: () => ({ meta: [{ title: "Eventos do servidor — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Eventos do servidor — MiauCraft" }] }),
   component: Events,
 });
 
@@ -30,6 +32,8 @@ function Events() {
   const [when, setWhen] = useState("");
   const [description, setDescription] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [server, setServer] = useState<ServerId>("ambos");
+  const [filter, setFilter] = useState<ServerFilter>("todos");
 
   const events = useQuery({
     queryKey: ["events"],
@@ -57,6 +61,7 @@ function Events() {
         description: description.trim(),
         starts_at: date.toISOString(),
         image_url,
+        server,
       });
       if (error) throw error;
     },
@@ -95,8 +100,9 @@ function Events() {
   });
 
   const now = Date.now();
-  const upcoming = events.data?.filter((e) => new Date(e.starts_at).getTime() >= now) ?? [];
-  const past = (events.data?.filter((e) => new Date(e.starts_at).getTime() < now) ?? []).reverse();
+  const visible = (events.data ?? []).filter((e) => matchesServer(e.server, filter));
+  const upcoming = visible.filter((e) => new Date(e.starts_at).getTime() >= now);
+  const past = visible.filter((e) => new Date(e.starts_at).getTime() < now).reverse();
 
   const card = (e: NonNullable<typeof events.data>[number], done: boolean) => {
     const date = new Date(e.starts_at);
@@ -110,7 +116,10 @@ function Events() {
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="break-words text-xl font-semibold">{e.title}</h3>
+            <div className="min-w-0 space-y-1">
+              <ServerBadge server={e.server} />
+              <h3 className="break-words text-xl font-semibold">{e.title}</h3>
+            </div>
             {admin && (
               <button
                 aria-label={`Apagar evento ${e.title}`}
@@ -202,6 +211,7 @@ function Events() {
             rows={4}
             maxLength={2000}
           />
+          <ServerPicker value={server} onChange={setServer} />
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
               <ImagePlus className="size-4" /> Imagem
@@ -221,6 +231,8 @@ function Events() {
           </div>
         </form>
       )}
+
+      <ServerFilterBar value={filter} onChange={setFilter} />
 
       {events.isLoading && <p className="text-muted-foreground">Carregando…</p>}
       {events.data && upcoming.length === 0 && (

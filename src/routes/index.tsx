@@ -1,21 +1,33 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Hammer, MessagesSquare, PawPrint, Pickaxe, ShieldCheck } from "lucide-react";
+import {
+  BookOpen,
+  CalendarDays,
+  ClipboardList,
+  Gamepad2,
+  MessagesSquare,
+  Paintbrush,
+  PawPrint,
+  Pickaxe,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import hero from "@/assets/miaucraft-hero.jpg.asset.json";
 import logo from "@/assets/smiaup-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SmiauP — Comunidade fechada de Minecraft" },
+      { title: "MiauCraft — Comunidade fechada de Minecraft" },
       {
         name: "description",
         content:
-          "SmiauP é uma comunidade fechada de Minecraft com publicações, fórum, suporte e chats por assunto como mineração e construção.",
+          "MiauCraft é a comunidade fechada dos servidores SMiauP (survival) e CMiauP (creative): publicações, quizzes, fórum, eventos, wiki e chats por assunto.",
       },
-      { property: "og:title", content: "SmiauP — Comunidade fechada de Minecraft" },
+      { property: "og:title", content: "MiauCraft — Comunidade fechada de Minecraft" },
       {
         property: "og:description",
-        content: "Publicações, fórum e chats por assunto. Entrada só com aprovação da administração.",
+        content: "Dois servidores, uma comunidade: SMiauP (survival) e CMiauP (creative). Entrada só com aprovação da administração.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -24,55 +36,160 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+const servers = [
+  {
+    name: "SMiauP",
+    mode: "Survival",
+    icon: Pickaxe,
+    bar: "bg-survival",
+    text: "Mineração, farms, bases e aventuras com a galera. Tudo conquistado bloco a bloco.",
+  },
+  {
+    name: "CMiauP",
+    mode: "Creative",
+    icon: Paintbrush,
+    bar: "bg-creative",
+    text: "Blocos infinitos para construir o que você imaginar e mostrar suas builds.",
+  },
+];
+
 const features = [
-  { icon: Pickaxe, title: "Mineração", text: "Um chat só para falar de minérios, cavernas e farms." },
-  { icon: Hammer, title: "Construção", text: "Mostre suas builds e troque ideias de decoração." },
-  { icon: MessagesSquare, title: "Fórum", text: "Sugestões e dúvidas, com respostas da galera." },
-  { icon: ShieldCheck, title: "Só com permissão", text: "Você pede para entrar e a administração aceita." },
+  { icon: Gamepad2, title: "Publicações e quizzes", text: "Poste suas builds, crie enquetes e dispute o ranking dos quizzes." },
+  { icon: Users, title: "Comunidades com chat", text: "Um chat para cada assunto: mineração, construção, redstone…" },
+  { icon: MessagesSquare, title: "Fórum", text: "Sugestões e dúvidas, com votos e respostas da galera." },
+  { icon: CalendarDays, title: "Eventos", text: "Veja o que vai rolar nos servidores e marque presença." },
+  { icon: ClipboardList, title: "Mural", text: "Trocas, doações, serviços e gente procurando grupo." },
+  { icon: BookOpen, title: "Wiki", text: "Guias e páginas escritas pelos próprios membros." },
+];
+
+const steps = [
+  { title: "Peça permissão", text: "Informe seu nick no Miau e no Minecraft e crie uma senha." },
+  { title: "A administração aceita", text: "Seu pedido chega para as ADMs, que liberam a sua entrada." },
+  { title: "Entre e participe", text: "Com a conta aprovada, o site inteiro fica aberto para você." },
 ];
 
 function Index() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center px-4 py-12">
-      <div className="grid items-center gap-8 md:grid-cols-2">
-        <div className="text-center md:text-left">
-          <p className="inline-flex items-center gap-2 rounded-full bg-secondary px-4 py-1.5 text-sm font-bold text-secondary-foreground">
-            <PawPrint className="size-4" /> Comunidade de Minecraft
+    <main className="min-h-screen bg-background">
+      {/* The illustration is a night scene, so this part always uses the dark colors. */}
+      <section data-theme="escuro" className="relative isolate overflow-hidden text-foreground">
+        <img
+          src={hero.url}
+          alt=""
+          width={1536}
+          height={1024}
+          className="absolute inset-0 -z-20 size-full object-cover object-[35%_center]"
+        />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background/70 via-background/45 to-background" />
+
+        <header className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4">
+          <span className="flex items-center gap-2 font-display text-xl font-bold">
+            <img src={logo.url} alt="" width={40} height={40} className="size-10 rounded-full border border-border object-cover" />
+            MiauCraft
+          </span>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/auth">Entrar</Link>
+          </Button>
+        </header>
+
+        <div className="mx-auto max-w-5xl px-4 pt-14 pb-28 sm:pt-24 sm:pb-40">
+          <p className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-4 py-1.5 text-sm font-bold backdrop-blur">
+            <PawPrint className="size-4 text-primary" /> Comunidade fechada de Minecraft
           </p>
-          <h1 className="mt-4 text-6xl font-bold text-primary sm:text-8xl">SmiauP</h1>
-          <p className="mt-4 text-lg text-muted-foreground">
-            Publicações, fórum e chats por assunto — um cantinho fechado, só para quem a administração aceitar.
+          <h1 className="mt-5 text-6xl font-extrabold leading-none sm:text-8xl">
+            Miau<span className="text-primary">Craft</span>
+          </h1>
+          <p className="mt-5 max-w-xl text-lg font-medium sm:text-xl">
+            Dois servidores, uma comunidade. Sobreviva no <strong>SMiauP</strong>, crie sem limites no <strong>CMiauP</strong> e
+            encontre a galera aqui.
           </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3 md:justify-start">
-            <Button asChild size="lg">
-              <Link to="/auth">Entrar</Link>
-            </Button>
+          <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg" variant="gold">
               <Link to="/auth" search={{ modo: "pedir" }}>
                 Pedir permissão
               </Link>
             </Button>
+            <Button asChild size="lg">
+              <Link to="/auth">Já tenho conta</Link>
+            </Button>
           </div>
+          <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+            <ShieldCheck className="size-4" /> Só entra quem a administração aceitar.
+          </p>
         </div>
-        <img
-          src={logo.url}
-          alt="Ícone do SmiauP: gatinha preta com capacete de mineração"
-          width={256}
-          height={256}
-          className="mx-auto size-56 rounded-2xl border border-border object-cover shadow-block sm:size-64"
-        />
+      </section>
+
+      <div className="mx-auto max-w-5xl space-y-16 px-4 pb-16">
+        <section aria-labelledby="servidores" className="-mt-16 sm:-mt-24">
+          <h2 id="servidores" className="sr-only">
+            Nossos servidores
+          </h2>
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {servers.map((s) => (
+              <li key={s.name} className="relative overflow-hidden rounded-lg border border-border bg-card p-6 shadow-block">
+                <span className={`absolute inset-x-0 top-0 h-1.5 ${s.bar}`} />
+                <div className="flex items-center gap-3">
+                  <span className={`flex size-12 items-center justify-center rounded-md text-server-foreground ${s.bar}`}>
+                    <s.icon className="size-6" />
+                  </span>
+                  <div>
+                    <h3 className="text-2xl font-bold leading-tight">{s.name}</h3>
+                    <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{s.mode}</p>
+                  </div>
+                </div>
+                <p className="mt-4 text-muted-foreground">{s.text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="recursos">
+          <h2 id="recursos" className="text-3xl font-bold sm:text-4xl">
+            Tudo o que rola por aqui
+          </h2>
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {features.map((f) => (
+              <li key={f.title} className="rounded-lg border border-border bg-card p-5 shadow-block">
+                <span className="icon-blob">
+                  <f.icon className="size-5" />
+                </span>
+                <h3 className="mt-3 text-lg font-semibold">{f.title}</h3>
+                <p className="text-sm text-muted-foreground">{f.text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="como-entrar" className="rounded-lg border border-border bg-card p-6 shadow-block sm:p-8">
+          <h2 id="como-entrar" className="text-3xl font-bold sm:text-4xl">
+            Como entrar
+          </h2>
+          <ol className="mt-6 grid gap-6 sm:grid-cols-3">
+            {steps.map((s, i) => (
+              <li key={s.title}>
+                <span className="flex size-10 items-center justify-center rounded-full bg-primary font-display text-lg font-bold text-primary-foreground">
+                  {i + 1}
+                </span>
+                <h3 className="mt-3 text-lg font-semibold">{s.title}</h3>
+                <p className="text-sm text-muted-foreground">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+          <Button asChild size="lg" variant="gold" className="mt-8">
+            <Link to="/auth" search={{ modo: "pedir" }}>
+              Pedir permissão
+            </Link>
+          </Button>
+        </section>
+
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 text-sm text-muted-foreground">
+          <span className="flex items-center gap-2 font-bold text-foreground">
+            <img src={logo.url} alt="Ícone do MiauCraft: gatinha preta com capacete de mineração" width={32} height={32} className="size-8 rounded-full object-cover" />
+            MiauCraft
+          </span>
+          <span>SMiauP (survival) · CMiauP (creative)</span>
+        </footer>
       </div>
-      <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {features.map((f) => (
-          <li key={f.title} className="rounded-sm border border-border bg-card p-4 shadow-block">
-            <span className="icon-blob">
-              <f.icon className="size-5" />
-            </span>
-            <h2 className="mt-3 text-lg font-semibold">{f.title}</h2>
-            <p className="text-sm text-muted-foreground">{f.text}</p>
-          </li>
-        ))}
-      </ul>
     </main>
   );
 }

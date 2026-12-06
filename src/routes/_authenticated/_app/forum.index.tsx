@@ -8,13 +8,15 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { timeAgo, UserAvatar } from "@/components/user-avatar";
 import { VoteButtons } from "@/components/vote-buttons";
+import { ServerBadge, ServerFilterBar, ServerPicker } from "@/components/server-tag";
+import { matchesServer, type ServerFilter, type ServerId } from "@/lib/servers";
 import { supabase } from "@/integrations/supabase/client";
 import { myVote, nextVote, scoreOf, sortBy, type SortMode } from "@/lib/forum";
 import { useMe } from "@/lib/me";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/forum/")({
-  head: () => ({ meta: [{ title: "Fórum — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Fórum — MiauCraft" }] }),
   component: Forum,
 });
 
@@ -36,6 +38,8 @@ function Forum() {
   const [category, setCategory] = useState<Category>("geral");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [server, setServer] = useState<ServerId>("ambos");
+  const [serverFilter, setServerFilter] = useState<ServerFilter>("todos");
 
   const topics = useQuery({
     queryKey: ["topics"],
@@ -43,7 +47,7 @@ function Forum() {
       const { data, error } = await supabase
         .from("forum_topics")
         .select(
-          "id, title, body, category, created_at, author:profiles!forum_topics_author_id_fkey(id, display_name, avatar_url), forum_replies(count), forum_topic_votes(user_id, value)",
+          "id, title, body, category, server, created_at, author:profiles!forum_topics_author_id_fkey(id, display_name, avatar_url), forum_replies(count), forum_topic_votes(user_id, value)",
         )
         .order("created_at", { ascending: false })
         .limit(200);
@@ -58,7 +62,7 @@ function Forum() {
       if (title.trim().length < 3) throw new Error("Dê um título ao tópico.");
       const { error } = await supabase
         .from("forum_topics")
-        .insert({ author_id: me.id, category, title: title.trim(), body: body.trim() });
+        .insert({ author_id: me.id, category, server, title: title.trim(), body: body.trim() });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -87,7 +91,7 @@ function Forum() {
   });
 
   const shown = sortBy(
-    (topics.data ?? []).filter((t) => filter === "todas" || t.category === filter),
+    (topics.data ?? []).filter((t) => (filter === "todas" || t.category === filter) && matchesServer(t.server, serverFilter)),
     sort,
   );
 
@@ -129,6 +133,7 @@ function Forum() {
                 </button>
               ))}
             </div>
+            <ServerPicker value={server} onChange={setServer} />
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título" aria-label="Título" maxLength={120} autoFocus />
             <Textarea
               value={body}
@@ -189,6 +194,7 @@ function Forum() {
                   <span className="rounded-full bg-secondary px-2 py-0.5 font-bold text-secondary-foreground">
                     {CATEGORIES[t.category as Category] ?? "Geral"}
                   </span>
+                  <ServerBadge server={t.server} />
                   <span>
                     por <span className="font-semibold text-foreground">{t.author?.display_name ?? "Jogador"}</span>
                   </span>
@@ -208,7 +214,7 @@ function Forum() {
 
       <aside className="space-y-3 lg:sticky lg:top-32 lg:self-start">
         <section className="overflow-hidden rounded-sm border border-border bg-card">
-          <h1 className="bg-primary px-4 py-2.5 text-base font-bold text-primary-foreground">Fórum do SmiauP</h1>
+          <h1 className="bg-primary px-4 py-2.5 text-base font-bold text-primary-foreground">Fórum do MiauCraft</h1>
           <div className="space-y-3 p-4 text-sm">
             <p className="text-muted-foreground">Sugestões, dúvidas e conversas do servidor. Vote no que achar mais útil.</p>
             <p>
@@ -219,6 +225,10 @@ function Forum() {
               <Plus /> Criar tópico
             </Button>
           </div>
+        </section>
+        <section className="space-y-2 rounded-sm border border-border bg-card p-4">
+          <h2 className="text-sm font-bold">Servidor</h2>
+          <ServerFilterBar value={serverFilter} onChange={setServerFilter} />
         </section>
         <section className="rounded-sm border border-border bg-card p-4">
           <h2 className="text-sm font-bold">Categorias</h2>

@@ -21,6 +21,7 @@ export type Database = {
           content: string
           created_at: string
           id: string
+          server: string
         }
         ComputedFields: never
         Insert: {
@@ -29,6 +30,7 @@ export type Database = {
           content: string
           created_at?: string
           id?: string
+          server?: string
         }
         Update: {
           active?: boolean
@@ -36,6 +38,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
+          server?: string
         }
         Relationships: [
           {
@@ -56,6 +59,7 @@ export type Database = {
           image_url: string | null
           name: string
           rules: string
+          server: string
           topic: string
         }
         ComputedFields: never
@@ -67,6 +71,7 @@ export type Database = {
           image_url?: string | null
           name: string
           rules?: string
+          server?: string
           topic?: string
         }
         Update: {
@@ -77,6 +82,7 @@ export type Database = {
           image_url?: string | null
           name?: string
           rules?: string
+          server?: string
           topic?: string
         }
         Relationships: [
@@ -201,6 +207,7 @@ export type Database = {
           description: string
           id: string
           image_url: string | null
+          server: string
           starts_at: string
           title: string
         }
@@ -211,6 +218,7 @@ export type Database = {
           description?: string
           id?: string
           image_url?: string | null
+          server?: string
           starts_at: string
           title: string
         }
@@ -220,6 +228,7 @@ export type Database = {
           description?: string
           id?: string
           image_url?: string | null
+          server?: string
           starts_at?: string
           title?: string
         }
@@ -398,6 +407,7 @@ export type Database = {
           category: string
           created_at: string
           id: string
+          server: string
           title: string
         }
         ComputedFields: never
@@ -407,6 +417,7 @@ export type Database = {
           category?: string
           created_at?: string
           id?: string
+          server?: string
           title: string
         }
         Update: {
@@ -415,6 +426,7 @@ export type Database = {
           category?: string
           created_at?: string
           id?: string
+          server?: string
           title?: string
         }
         Relationships: [
@@ -486,6 +498,7 @@ export type Database = {
           image_url: string | null
           kind: string
           price: string
+          server: string
           title: string
         }
         ComputedFields: never
@@ -498,6 +511,7 @@ export type Database = {
           image_url?: string | null
           kind: string
           price?: string
+          server?: string
           title: string
         }
         Update: {
@@ -509,6 +523,7 @@ export type Database = {
           image_url?: string | null
           kind?: string
           price?: string
+          server?: string
           title?: string
         }
         Relationships: [

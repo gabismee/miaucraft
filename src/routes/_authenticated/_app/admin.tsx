@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { timeAgo, UserAvatar } from "@/components/user-avatar";
+import { ServerBadge, ServerPicker } from "@/components/server-tag";
+import type { ServerId } from "@/lib/servers";
 import { supabase } from "@/integrations/supabase/client";
 import { ticketLabel } from "@/lib/support";
 import { removeMember } from "@/lib/admin.functions";
@@ -16,7 +18,7 @@ import { useMe } from "@/lib/me";
 import { canManageMembers, canModerate, ROLE_LABEL, topRole, type Role } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_authenticated/_app/admin")({
-  head: () => ({ meta: [{ title: "Administração — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Administração — MiauCraft" }] }),
   component: Admin,
 });
 
@@ -199,13 +201,14 @@ function Members({ myId }: { myId: string }) {
 function Announcements({ myId }: { myId: string }) {
   const qc = useQueryClient();
   const [text, setText] = useState("");
+  const [server, setServer] = useState<ServerId>("ambos");
 
   const list = useQuery({
     queryKey: ["announcements-all"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("announcements")
-        .select("id, content, active, created_at")
+        .select("id, content, active, server, created_at")
         .order("created_at", { ascending: false })
         .limit(100);
       if (error) throw error;
@@ -220,7 +223,7 @@ function Announcements({ myId }: { myId: string }) {
   const create = useMutation({
     mutationFn: async () => {
       if (text.trim().length < 3) throw new Error("Escreva o aviso.");
-      const { error } = await supabase.from("announcements").insert({ author_id: myId, content: text.trim() });
+      const { error } = await supabase.from("announcements").insert({ author_id: myId, content: text.trim(), server });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -265,6 +268,7 @@ function Announcements({ myId }: { myId: string }) {
           maxLength={500}
           className="bg-card"
         />
+        <ServerPicker value={server} onChange={setServer} />
         <Button type="submit" disabled={create.isPending}>
           Publicar aviso
         </Button>
@@ -274,7 +278,7 @@ function Announcements({ myId }: { myId: string }) {
         {list.data?.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card p-3">
             <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">
-              {a.content}
+              {a.content} <ServerBadge server={a.server} />
               <span className="block text-xs text-muted-foreground">
                 {a.active ? "Aparecendo para todos" : "Desativado"} · {timeAgo(a.created_at)}
               </span>
@@ -323,18 +327,43 @@ function Reports() {
     onError,
   });
 
+  // Staff can clear a report from the list; the reported message itself is not touched.
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("message_reports").delete().eq("id", id);
+      if (error) throw new Error("Não foi possível apagar a denúncia.");
+    },
+    onSuccess: () => {
+      toast.success("Denúncia apagada.");
+      refresh();
+    },
+    onError,
+  });
+
   return (
     <ul className="space-y-2">
       {reports.data?.length === 0 && <li className="text-muted-foreground">Nenhuma denúncia.</li>}
       {reports.data?.map((r) => (
         <li key={r.id} className="space-y-2 rounded-sm border border-border bg-card p-3">
-          <p className="text-xs text-muted-foreground">
-            <span className={r.status === "pendente" ? "font-semibold text-gold" : ""}>
-              {r.status === "pendente" ? "Pendente" : "Resolvida"}
-            </span>{" "}
-            · denunciada por {r.reporter?.display_name ?? "alguém"} {timeAgo(r.created_at)} em{" "}
-            {r.message?.community?.name ?? "comunidade"}
-          </p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-xs text-muted-foreground">
+              <span className={r.status === "pendente" ? "font-semibold text-gold" : ""}>
+                {r.status === "pendente" ? "Pendente" : "Resolvida"}
+              </span>{" "}
+              · denunciada por {r.reporter?.display_name ?? "alguém"} {timeAgo(r.created_at)} em{" "}
+              {r.message?.community?.name ?? "comunidade"}
+            </p>
+            <button
+              aria-label="Apagar denúncia"
+              className="shrink-0 text-muted-foreground hover:text-destructive"
+              disabled={remove.isPending}
+              onClick={() => {
+                if (window.confirm("Apagar esta denúncia da lista?")) remove.mutate(r.id);
+              }}
+            >
+              <Trash2 className="size-4" />
+            </button>
+          </div>
           <blockquote className="rounded-sm bg-muted p-2 text-sm">
             <span className="font-semibold">{r.message?.author?.display_name ?? "Jogador"}: </span>
             {r.message?.deleted ? <em>mensagem excluída</em> : r.message?.content}
@@ -388,11 +417,25 @@ function Tickets() {
     onError,
   });
 
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("support_tickets").delete().eq("id", id);
+      if (error) throw new Error("Não foi possível apagar o pedido.");
+    },
+    onSuccess: () => {
+      toast.success("Pedido apagado.");
+      qc.invalidateQueries({ queryKey: ["all-tickets"] });
+    },
+    onError,
+  });
+
   return (
     <ul className="space-y-2">
       {tickets.data?.length === 0 && <li className="text-muted-foreground">Nenhum pedido.</li>}
       {tickets.data?.map((t) => (
-        <TicketRow key={t.id} ticket={t} onSave={(status, staff_response) => update.mutate({ id: t.id, status, staff_response })} />
+        <TicketRow key={t.id} ticket={t} onSave={(status, staff_response) => update.mutate({ id: t.id, status, staff_response })}
+          onDelete={() => remove.mutate(t.id)}
+        />
       ))}
     </ul>
   );
@@ -401,6 +444,7 @@ function Tickets() {
 function TicketRow({
   ticket,
   onSave,
+  onDelete,
 }: {
   ticket: {
     title: string;
@@ -414,6 +458,7 @@ function TicketRow({
     author: { display_name: string } | null;
   };
   onSave: (status: string, response: string) => void;
+  onDelete: () => void;
 }) {
   const [status, setStatus] = useState(ticket.status);
   const [response, setResponse] = useState(ticket.staff_response);
@@ -441,6 +486,16 @@ function TicketRow({
         </select>
         <Button size="sm" onClick={() => onSave(status, response.trim())}>
           Salvar
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="ml-auto text-muted-foreground hover:text-destructive"
+          onClick={() => {
+            if (window.confirm(`Apagar "${ticket.title}" para sempre?`)) onDelete();
+          }}
+        >
+          <Trash2 /> Apagar
         </Button>
       </div>
     </li>

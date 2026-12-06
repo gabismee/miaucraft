@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AuthorLine, StoredImage } from "@/components/user-avatar";
+import { ServerBadge, ServerFilterBar, ServerPicker } from "@/components/server-tag";
+import { matchesServer, type ServerFilter, type ServerId } from "@/lib/servers";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
@@ -14,7 +16,7 @@ import { canModerate } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/mural")({
-  head: () => ({ meta: [{ title: "Mural: trocas, doações e grupos — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Mural: trocas, doações e grupos — MiauCraft" }] }),
   component: Market,
 });
 
@@ -39,6 +41,8 @@ function Market() {
   const [price, setPrice] = useState("");
   const [description, setDescription] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [server, setServer] = useState<ServerId>("ambos");
+  const [serverFilter, setServerFilter] = useState<ServerFilter>("todos");
 
   const list = useQuery({
     queryKey: ["market"],
@@ -68,6 +72,7 @@ function Market() {
         price: price.trim(),
         description: description.trim(),
         image_url,
+        server,
       });
       if (error) throw error;
     },
@@ -100,7 +105,7 @@ function Market() {
     onError,
   });
 
-  const shown = list.data?.filter((l) => filter === "todos" || l.kind === filter) ?? [];
+  const shown = list.data?.filter((l) => (filter === "todos" || l.kind === filter) && matchesServer(l.server, serverFilter)) ?? [];
   const pill = (active: boolean) =>
     cn(
       "rounded-full px-4 py-1.5 text-sm font-bold",
@@ -141,6 +146,7 @@ function Market() {
             rows={3}
             maxLength={1000}
           />
+          <ServerPicker value={server} onChange={setServer} />
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
               <ImagePlus className="size-4" /> Imagem
@@ -171,6 +177,8 @@ function Market() {
           </button>
         ))}
       </div>
+
+      <ServerFilterBar value={serverFilter} onChange={setServerFilter} />
 
       {list.isLoading && <p className="text-muted-foreground">Carregando…</p>}
       {list.data && shown.length === 0 && (
@@ -204,6 +212,7 @@ function Market() {
                 <span className="rounded-full bg-secondary px-2.5 py-0.5 text-secondary-foreground">
                   {isKind(l.kind) ? KINDS[l.kind].label : l.kind}
                 </span>
+                <ServerBadge server={l.server} />
                 {l.closed && <span className="rounded-full bg-muted px-2.5 py-0.5 text-muted-foreground">Concluído</span>}
               </div>
               <h2 className="break-words text-xl font-semibold">{l.title}</h2>

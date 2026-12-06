@@ -33,6 +33,9 @@
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --color-online: oklch(0.68 0.17 150);
+  --color-survival: oklch(0.74 0.16 150);
+  --color-creative: oklch(0.76 0.12 230);
+  --color-server-foreground: oklch(0.2 0.03 260);
   --color-gold: var(--gold);
   --color-gold-foreground: var(--gold-foreground);
   --shadow-block: 0 1px 2px 0 var(--shadow-color), 0 10px 24px -18px var(--shadow-color);
@@ -82,7 +85,7 @@
 }
 
 :root,
-[data-theme="rosa"] {
+[data-theme="claro"] {
   --radius: 0.75rem;
   /* Quiet warm-grey paper, ink text, one violet accent and a touch of gold */
   --background: oklch(0.972 0.004 90);
@@ -126,28 +129,9 @@
   color-scheme: light;
 }
 
-/* Themes the member picks in Configurações; each one only swaps tokens. */
-[data-theme="menta"] {
-  --primary: oklch(0.46 0.1 165);
-  --primary-foreground: oklch(0.99 0.005 165);
-  --primary-deep: oklch(0.38 0.09 165);
-  --ring: oklch(0.46 0.1 165);
-  --accent: oklch(0.945 0.025 165);
-  --accent-foreground: oklch(0.34 0.07 165);
-  --sidebar-primary: oklch(0.46 0.1 165);
-}
-
-[data-theme="lavanda"] {
-  --primary: oklch(0.52 0.18 10);
-  --primary-foreground: oklch(0.99 0.005 10);
-  --primary-deep: oklch(0.44 0.17 10);
-  --ring: oklch(0.52 0.18 10);
-  --accent: oklch(0.95 0.022 10);
-  --accent-foreground: oklch(0.4 0.13 10);
-  --sidebar-primary: oklch(0.52 0.18 10);
-}
-
-[data-theme="noite"] {
+/* Dark is the default look; "claro" above is the member's other choice in Configurações. */
+:root:not([data-theme="claro"]),
+[data-theme="escuro"] {
   --background: oklch(0.19 0.012 290);
   --foreground: oklch(0.94 0.006 290);
   --card: oklch(0.235 0.014 290);

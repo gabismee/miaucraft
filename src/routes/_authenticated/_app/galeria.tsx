@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSignedUrl } from "@/lib/media";
 
 export const Route = createFileRoute("/_authenticated/_app/galeria")({
-  head: () => ({ meta: [{ title: "Galeria — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Galeria — MiauCraft" }] }),
   component: Gallery,
 });
 

@@ -7,6 +7,8 @@ import { CommunityImage } from "@/components/community-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ServerBadge, ServerFilterBar, ServerPicker } from "@/components/server-tag";
+import { matchesServer, type ServerFilter, type ServerId } from "@/lib/servers";
 import { supabase } from "@/integrations/supabase/client";
 import { COMMUNITY_LIMITS, membersLabel, useMembership, useMyCommunityIds } from "@/lib/communities";
 import { uploadImage } from "@/lib/media";
@@ -15,7 +17,7 @@ import { canModerate } from "@/lib/permissions";
 import { useUnread } from "@/lib/unread";
 
 export const Route = createFileRoute("/_authenticated/_app/comunidades/")({
-  head: () => ({ meta: [{ title: "Comunidades — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Comunidades — MiauCraft" }] }),
   component: Communities,
 });
 
@@ -37,6 +39,8 @@ function Communities() {
   const [description, setDescription] = useState("");
   const [rules, setRules] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [server, setServer] = useState<ServerId>("ambos");
+  const [filter, setFilter] = useState<ServerFilter>("todos");
 
   const list = useQuery({
     queryKey: ["communities"],
@@ -63,6 +67,7 @@ function Communities() {
         description: description.trim(),
         rules: rules.trim().slice(0, COMMUNITY_LIMITS.rules),
         image_url,
+        server,
       });
       if (error) throw error;
     },
@@ -146,6 +151,7 @@ function Communities() {
             />
             {counter(rules, COMMUNITY_LIMITS.rules)}
           </div>
+          <ServerPicker value={server} onChange={setServer} />
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
               <ImagePlus className="size-4" /> Imagem da comunidade
@@ -170,8 +176,9 @@ function Communities() {
           </div>
         </form>
       )}
+      <ServerFilterBar value={filter} onChange={setFilter} />
       <ul className="grid gap-4 sm:grid-cols-2">
-        {list.data?.map((c) => {
+        {list.data?.filter((c) => matchesServer(c.server, filter)).map((c) => {
           const n = unread[c.id] ?? 0;
           const isMember = joined.includes(c.id);
           return (
@@ -181,6 +188,7 @@ function Communities() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="break-words text-xl font-semibold">{c.name}</h2>
+                    <ServerBadge server={c.server} />
                     {n > 0 && (
                       <span className="rounded-sm bg-destructive px-1.5 text-xs font-bold text-destructive-foreground">
                         {n > 99 ? "99+" : n} {n === 1 ? "nova" : "novas"}

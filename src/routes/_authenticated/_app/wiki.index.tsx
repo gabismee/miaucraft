@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { WIKI_LIMITS } from "@/lib/wiki";
 
 export const Route = createFileRoute("/_authenticated/_app/wiki/")({
-  head: () => ({ meta: [{ title: "Wiki — SmiauP" }] }),
+  head: () => ({ meta: [{ title: "Wiki — MiauCraft" }] }),
   component: Wiki,
 });
 
