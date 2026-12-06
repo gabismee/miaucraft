@@ -15,7 +15,9 @@ import { timeAgo, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadImage, useSignedUrl } from "@/lib/media";
 import { useMe } from "@/lib/me";
-import { ROLE_LABEL, topRole } from "@/lib/permissions";
+import { canWriteOnWall, ROLE_LABEL, topRole } from "@/lib/permissions";
+import { accentStyle, isHexColor } from "@/lib/profile-colors";
+import { cn } from "@/lib/utils";
 import { usernameFromAddress } from "@/lib/username";
 
 const BIO_MAX = 300;
@@ -88,33 +90,58 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
 
   const coverUrl = useSignedUrl(member.data?.cover_url);
 
+  // The owner's background colour paints the whole page while the profile is open.
+  const background = member.data?.background_color;
+  useEffect(() => {
+    if (!isHexColor(background)) return;
+    document.body.style.background = background;
+    return () => {
+      document.body.style.background = "";
+    };
+  }, [background]);
+
   if (member.isLoading) return <p className="text-muted-foreground">Carregando…</p>;
   if (!member.data) return <p className="text-muted-foreground">Membro não encontrado.</p>;
   const m = member.data;
 
-  const stat = (n: number, label: string, onClick?: () => void) =>
-    onClick ? (
-      <button onClick={onClick} className="hover:underline">
-        <span className="font-extrabold text-foreground">{n}</span> {label}
+  const accent = isHexColor(m.accent_color) ? m.accent_color : null;
+  const canWrite = canWriteOnWall(m.wall_permission, { isOwner: mine, follows: !!iFollow.data });
+
+  const stat = (n: number, label: string, onClick?: () => void) => {
+    const inner = (
+      <>
+        <span className="block font-display text-xl font-bold text-foreground">{n}</span>
+        <span className="block text-xs text-muted-foreground">{label}</span>
+      </>
+    );
+    return onClick ? (
+      <button onClick={onClick} className="px-2 py-2.5 transition-colors hover:bg-muted">
+        {inner}
       </button>
     ) : (
-      <span>
-        <span className="font-extrabold text-foreground">{n}</span> {label}
-      </span>
+      <div className="px-2 py-2.5">{inner}</div>
     );
+  };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-5" style={accentStyle(accent)}>
       <section className="overflow-hidden rounded-sm border-2 border-border bg-card shadow-block">
-        <div className="h-36 bg-gradient-to-br from-accent via-secondary to-accent sm:h-48">
+        <div
+          className={cn("h-36 sm:h-48", !accent && "bg-gradient-to-br from-accent via-secondary to-accent")}
+          style={
+            accent
+              ? { background: `linear-gradient(135deg, ${accent}, color-mix(in oklab, ${accent} 40%, white))` }
+              : undefined
+          }
+        >
           {coverUrl && <img src={coverUrl} alt="" className="size-full object-cover" />}
         </div>
         <div className="px-5 pb-5">
-          <div className="-mt-14 flex items-end justify-between gap-3">
+          <div className="flex items-end justify-between gap-3">
             <UserAvatar
               name={m.display_name}
               path={m.avatar_url}
-              className="size-28 rounded-full border-4 border-card text-4xl"
+              className="-mt-14 size-28 rounded-full border-4 border-card text-4xl ring-2 ring-primary"
             />
             {mine ? (
               <Button variant="outline" className="rounded-full font-bold" onClick={() => setEditOpen(true)}>
@@ -139,30 +166,35 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
               </Button>
             )}
           </div>
+
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <h1 className="min-w-0 break-words text-2xl font-bold">{m.display_name}</h1>
+            <h1 className="min-w-0 break-words text-2xl font-bold leading-tight">{m.display_name}</h1>
             {m.role === "admin" ? (
               <CrownIcon className="size-6" />
             ) : (
-              <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
-                {ROLE_LABEL[m.role]}
-              </span>
+              m.role !== "user" && (
+                <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">
+                  {ROLE_LABEL[m.role]}
+                </span>
+              )
             )}
           </div>
-          {m.bio ? (
-            <p className="mt-3 whitespace-pre-wrap break-words">{m.bio}</p>
-          ) : (
-            mine && <p className="mt-3 text-sm text-muted-foreground">Você ainda não escreveu uma bio.</p>
-          )}
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <Pickaxe className="size-4" /> {m.minecraft_nick || "sem nick do Minecraft"}
+              <Pickaxe className="size-4 text-primary" /> {m.minecraft_nick || "sem nick do Minecraft"}
             </span>
             <span className="flex items-center gap-1.5">
-              <CalendarDays className="size-4" /> Entrou {timeAgo(m.created_at)}
+              <CalendarDays className="size-4 text-primary" /> Entrou {timeAgo(m.created_at)}
             </span>
           </div>
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+
+          {m.bio ? (
+            <p className="mt-4 whitespace-pre-wrap break-words">{m.bio}</p>
+          ) : (
+            mine && <p className="mt-4 text-sm text-muted-foreground">Você ainda não escreveu uma bio.</p>
+          )}
+
+          <div className="mt-4 grid grid-cols-3 divide-x-2 divide-border overflow-hidden rounded-sm border-2 border-border text-center">
             {stat(m.posts, m.posts === 1 ? "publicação" : "publicações")}
             {stat(m.following, "seguindo", () => setListOpen("following"))}
             {stat(m.followers, m.followers === 1 ? "seguidor" : "seguidores", () => setListOpen("followers"))}
@@ -170,7 +202,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
         </div>
       </section>
 
-      <div className="flex gap-2 border-b-2 border-border">
+      <div className="grid grid-cols-2 gap-1 rounded-full border-2 border-border bg-card p-1">
         {(
           [
             ["posts", "Publicações"],
@@ -181,11 +213,10 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
             key={value}
             aria-pressed={tab === value}
             onClick={() => setTab(value)}
-            className={
-              tab === value
-                ? "-mb-0.5 border-b-4 border-primary px-4 py-2 font-display text-lg font-bold text-primary"
-                : "-mb-0.5 border-b-4 border-transparent px-4 py-2 font-display text-lg font-bold text-muted-foreground hover:text-foreground"
-            }
+            className={cn(
+              "rounded-full px-4 py-2 font-display text-base font-bold transition-colors",
+              tab === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
+            )}
           >
             {label}
           </button>
@@ -197,7 +228,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
           emptyText={mine ? "Você ainda não publicou nada." : "Este membro ainda não publicou nada."}
         />
       ) : (
-        <ProfileWall profileId={userId} />
+        <ProfileWall profileId={userId} permission={m.wall_permission} canWrite={canWrite} />
       )}
 
       <FollowList userId={userId} kind={listOpen} onClose={() => setListOpen(null)} />
@@ -269,14 +300,25 @@ function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
+  const [accent, setAccent] = useState<string | null>(null);
+  const [background, setBackground] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
     setName(me?.profile?.display_name ?? "");
     setBio(me?.profile?.bio ?? "");
-  }, [open, me?.profile?.display_name, me?.profile?.bio]);
+    setAccent(me?.profile?.accent_color ?? null);
+    setBackground(me?.profile?.background_color ?? null);
+  }, [open, me?.profile?.display_name, me?.profile?.bio, me?.profile?.accent_color, me?.profile?.background_color]);
 
   const save = useMutation({
-    mutationFn: async (patch: { display_name?: string; bio?: string; avatar_url?: string; cover_url?: string }) => {
+    mutationFn: async (patch: {
+      display_name?: string;
+      bio?: string;
+      avatar_url?: string;
+      cover_url?: string;
+      accent_color?: string | null;
+      background_color?: string | null;
+    }) => {
       if (!me) return;
       const { error } = await supabase.from("profiles").update(patch).eq("id", me.id);
       if (error) throw error;
@@ -341,6 +383,28 @@ function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
     </label>
   );
 
+  const colorRow = (id: string, label: string, value: string | null, set: (v: string | null) => void) => (
+    <div className="flex items-center gap-3 rounded-sm border-2 border-border p-2">
+      <input
+        id={`color-${id}`}
+        type="color"
+        aria-label={label}
+        value={value ?? "#f472b6"}
+        onChange={(e) => set(e.target.value)}
+        className="size-9 shrink-0 cursor-pointer rounded-full border-2 border-border bg-transparent p-0"
+      />
+      <label htmlFor={`color-${id}`} className="min-w-0 flex-1 text-sm">
+        <span className="font-bold">{label}</span>
+        <span className="block text-xs text-muted-foreground">{value ?? "Cor do tema"}</span>
+      </label>
+      {value && (
+        <Button type="button" size="sm" variant="ghost" onClick={() => set(null)}>
+          Usar a do tema
+        </Button>
+      )}
+    </div>
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
@@ -362,7 +426,10 @@ function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
               toast.error("O nome precisa ter pelo menos 2 letras.");
               return;
             }
-            save.mutate({ display_name: name.trim(), bio: bio.trim() }, { onSuccess: () => onOpenChange(false) });
+            save.mutate(
+              { display_name: name.trim(), bio: bio.trim(), accent_color: accent, background_color: background },
+              { onSuccess: () => onOpenChange(false) },
+            );
           }}
         >
           <div className="space-y-1">
@@ -383,6 +450,11 @@ function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
               {bio.length}/{BIO_MAX}
             </p>
           </div>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Cores do perfil</legend>
+            {colorRow("accent", "Cor de destaque", accent, setAccent)}
+            {colorRow("background", "Cor de fundo", background, setBackground)}
+          </fieldset>
           <Button type="submit" disabled={save.isPending}>
             Salvar
           </Button>

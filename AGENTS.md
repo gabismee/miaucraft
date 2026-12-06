@@ -45,3 +45,5 @@ use the editor.
 - Embeds of `profiles` from `posts` or `messages` must name the foreign key (`profiles!messages_author_id_fkey`). Why: likes and reactions make the relationship ambiguous and the query fails.
 - A member's muted notification kinds live in `profiles.muted_notifications` and are honored inside the notification triggers; only the on-screen chat alert (`chat`) is checked in the browser. Why: muted kinds must never be stored at all.
 - Role display goes through `src/components/role-badge.tsx` (`RoleBadge`, `AdminCrown`). Why: one place decides how each role looks.
+- A member's profile colours are applied as token overrides on the profile wrapper (`accentStyle` in `src/lib/profile-colors.ts`) and the page background on `document.body` while the profile is open. Why: components stay on semantic tokens and other pages keep the site theme.
+- Who may write on a profile wall is decided by the `can_write_wall` database function (used by the insert policy); `canWriteOnWall` in `src/lib/permissions.ts` only hides the form. Why: the browser is untrusted.

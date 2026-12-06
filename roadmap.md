@@ -55,3 +55,9 @@
 - [x] 7 Sugestões no suporte
 - [x] 8 Escolher notificações nas configurações
 - [x] 9 Aba de avisos/atualizações
+
+## Pedido mural + cores + header
+- [x] Mural: responder, editar/excluir pelo autor, dono responde/exclui, permissão (público/seguidores/ninguém)
+- [x] Perfil: cor de destaque e cor de fundo
+- [x] Organizar o menu do topo do site
+- [x] Organizar o topo do perfil

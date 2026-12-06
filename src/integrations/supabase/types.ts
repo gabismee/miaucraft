@@ -620,6 +620,7 @@ export type Database = {
           id: string
           kind: string
           post_id: string | null
+          profile_id: string | null
           read_at: string | null
           user_id: string
         }
@@ -631,6 +632,7 @@ export type Database = {
           id?: string
           kind: string
           post_id?: string | null
+          profile_id?: string | null
           read_at?: string | null
           user_id: string
         }
@@ -641,6 +643,7 @@ export type Database = {
           id?: string
           kind?: string
           post_id?: string | null
+          profile_id?: string | null
           read_at?: string | null
           user_id?: string
         }
@@ -664,6 +667,13 @@ export type Database = {
             columns: ["post_id"]
             isOneToOne: false
             referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -864,7 +874,9 @@ export type Database = {
       }
       profiles: {
         Row: {
+          accent_color: string | null
           avatar_url: string | null
+          background_color: string | null
           bio: string
           cover_url: string | null
           created_at: string
@@ -873,10 +885,13 @@ export type Database = {
           minecraft_nick: string
           muted_notifications: string[]
           status: string
+          wall_permission: string
         }
         ComputedFields: never
         Insert: {
+          accent_color?: string | null
           avatar_url?: string | null
+          background_color?: string | null
           bio?: string
           cover_url?: string | null
           created_at?: string
@@ -885,9 +900,12 @@ export type Database = {
           minecraft_nick?: string
           muted_notifications?: string[]
           status?: string
+          wall_permission?: string
         }
         Update: {
+          accent_color?: string | null
           avatar_url?: string | null
+          background_color?: string | null
           bio?: string
           cover_url?: string | null
           created_at?: string
@@ -896,6 +914,7 @@ export type Database = {
           minecraft_nick?: string
           muted_notifications?: string[]
           status?: string
+          wall_permission?: string
         }
         Relationships: []
       }
@@ -1005,23 +1024,29 @@ export type Database = {
           author_id: string
           content: string
           created_at: string
+          edited_at: string | null
           id: string
           profile_id: string
+          reply_to: string | null
         }
         ComputedFields: never
         Insert: {
           author_id: string
           content: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           profile_id: string
+          reply_to?: string | null
         }
         Update: {
           author_id?: string
           content?: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           profile_id?: string
+          reply_to?: string | null
         }
         Relationships: [
           {
@@ -1036,6 +1061,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wall_messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "wall_messages"
             referencedColumns: ["id"]
           },
         ]
@@ -1053,6 +1085,7 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["app_role"]; _user: string }
         Returns: undefined
       }
+      can_write_wall: { Args: { _profile: string }; Returns: boolean }
       delete_message: { Args: { _id: string }; Returns: undefined }
       edit_message: {
         Args: { _content: string; _id: string }

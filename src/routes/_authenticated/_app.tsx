@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, Hourglass, Images, Megaphone, Store, LifeBuoy, LogOut, Settings, MessagesSquare, Newspaper, Shield, ShieldAlert, Users } from "lucide-react";
+import { createFileRoute, Link, Outlet, useLocation, useNavigate, type LinkProps } from "@tanstack/react-router";
+import { CalendarDays, ChevronDown, LayoutGrid, UserRound, type LucideIcon, Hourglass, Images, Megaphone, Store, LifeBuoy, LogOut, Settings, MessagesSquare, Newspaper, Shield, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import logo from "@/assets/smiaup-logo.png.asset.json";
@@ -8,12 +8,22 @@ import { AnnouncementBanner } from "@/components/announcement-banner";
 import { NotificationBell } from "@/components/notification-bell";
 import { RoleBadge } from "@/components/role-badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyCommunityIds } from "@/lib/communities";
 import { useBlockedIds, useMe } from "@/lib/me";
 import { canManageMembers, canModerate } from "@/lib/permissions";
 import { useUnread } from "@/lib/unread";
+import { cn } from "@/lib/utils";
+
+type NavLink = { to: NonNullable<LinkProps["to"]>; label: string; icon: LucideIcon; badge?: number; badgeLabel?: string };
 
 export const Route = createFileRoute("/_authenticated/_app")({
   component: AppShell,
@@ -65,6 +75,7 @@ const STATUS_TEXT: Record<string, { title: string; text: string }> = {
 function AppShell() {
   const { data: me, isLoading } = useMe();
   const navigate = useNavigate();
+  const path = useLocation({ select: (l) => l.pathname });
   const queryClient = useQueryClient();
   const approved = me?.profile?.status === "approved";
   useMessageNotifications(me?.id, approved, !!me?.profile?.muted_notifications.includes("chat"));
@@ -115,68 +126,106 @@ function AppShell() {
   }
 
   const name = me.profile?.display_name ?? "Jogador";
-  const links = [
+  const links: NavLink[] = [
     { to: "/feed", label: "Publicações", icon: Newspaper },
     { to: "/forum", label: "Fórum", icon: MessagesSquare },
-    { to: "/comunidades", label: "Comunidades", icon: Users, badge: totalUnread },
+    { to: "/comunidades", label: "Comunidades", icon: Users, badge: totalUnread, badgeLabel: "mensagens não lidas" },
     { to: "/eventos", label: "Eventos", icon: CalendarDays },
-    { to: "/galeria", label: "Galeria", icon: Images },
     { to: "/mercado", label: "Mercado", icon: Store },
+  ];
+  const more: NavLink[] = [
     { to: "/avisos", label: "Avisos", icon: Megaphone },
+    { to: "/galeria", label: "Galeria", icon: Images },
     { to: "/suporte", label: "Suporte", icon: LifeBuoy },
-    ...(canModerate(me.role) ? [{ to: "/admin", label: "Administração", icon: Shield, badge: pending.data ?? 0 }] : []),
-  ] as const;
+  ];
+  const admin: NavLink | null = canModerate(me.role)
+    ? { to: "/admin", label: "Administração", icon: Shield, badge: pending.data ?? 0, badgeLabel: "pedidos de entrada" }
+    : null;
+  const pill =
+    "flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-bold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
+  const activePill = { className: "!bg-primary !text-primary-foreground shadow-block-sm" };
+  const badge = (l: NavLink) =>
+    l.badge ? (
+      <span
+        aria-label={`${l.badge} ${l.badgeLabel ?? ""}`}
+        className="rounded-full bg-gold px-1.5 text-xs font-bold text-gold-foreground"
+      >
+        {l.badge > 99 ? "99+" : l.badge}
+      </span>
+    ) : null;
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b-2 border-border bg-card/90 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 pt-3 pb-2">
-          <Link to="/feed" className="flex items-center gap-2 font-display text-2xl font-bold text-primary">
+      <header className="sticky top-0 z-30 border-b-2 border-border bg-card/95 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5">
+          <Link to="/feed" className="flex shrink-0 items-center gap-2 font-display text-2xl font-bold text-primary">
             <img src={logo.url} alt="" className="size-10 rounded-full border-2 border-border object-cover" />
             SmiauP
           </Link>
           <div className="ml-auto flex items-center gap-2">
-            <NotificationBell userId={me.id} />
-            <Link
-              to="/perfil"
-              className="flex items-center gap-2 rounded-full border-2 border-border bg-background py-1 pr-3 pl-1 hover:border-primary"
-            >
-              <UserAvatar name={name} path={me.profile?.avatar_url ?? null} className="size-8 rounded-full" />
-              <span className="hidden text-sm sm:block">
-                <span className="font-bold">{name}</span>{" "}
-                <RoleBadge role={me.role} />
-              </span>
-            </Link>
-            <Button variant="ghost" size="icon" asChild>
-              <Link to="/configuracoes" aria-label="Configurações">
-                <Settings />
+            {admin && (
+              <Link to={admin.to} className={cn(pill, "border-2 border-border")} activeProps={activePill}>
+                <admin.icon className="size-4" />
+                <span className="hidden sm:inline">{admin.label}</span>
+                {badge(admin)}
               </Link>
-            </Button>
-            <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sair">
-              <LogOut />
-            </Button>
+            )}
+            <NotificationBell userId={me.id} />
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label="Menu da conta"
+                className="flex items-center gap-2 rounded-full border-2 border-border bg-background py-1 pr-2 pl-1 hover:border-primary"
+              >
+                <UserAvatar name={name} path={me.profile?.avatar_url ?? null} className="size-8 rounded-full" />
+                <span className="hidden max-w-40 items-center gap-1 truncate text-sm font-bold sm:flex">
+                  {name} <RoleBadge role={me.role} />
+                </span>
+                <ChevronDown className="size-4 text-muted-foreground" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem asChild>
+                  <Link to="/perfil">
+                    <UserRound /> Meu perfil
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/configuracoes">
+                    <Settings /> Configurações
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={signOut}>
+                  <LogOut /> Sair
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-3 pt-1 pb-3">
+        <nav
+          aria-label="Menu principal"
+          className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto border-t-2 border-dashed border-border px-3 py-2"
+        >
           {links.map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              className="flex shrink-0 items-center gap-2 rounded-full bg-muted px-4 py-2 text-sm font-bold text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-              activeProps={{ className: "!bg-primary !text-primary-foreground shadow-block-sm" }}
-            >
+            <Link key={l.to} to={l.to} className={pill} activeProps={activePill}>
               <l.icon className="size-4" />
               {l.label}
-              {"badge" in l && l.badge > 0 ? (
-                <span
-                  aria-label={`${l.badge} ${l.to === "/admin" ? "pedidos de entrada" : "mensagens não lidas"}`}
-                  className="rounded-full bg-gold px-1.5 text-xs font-bold text-gold-foreground"
-                >
-                  {l.badge > 99 ? "99+" : l.badge}
-                </span>
-              ) : null}
+              {badge(l)}
             </Link>
           ))}
+          <DropdownMenu>
+            <DropdownMenuTrigger className={cn(pill, more.some((l) => path.startsWith(l.to)) && activePill.className)}>
+              <LayoutGrid className="size-4" /> Mais <ChevronDown className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-44">
+              {more.map((l) => (
+                <DropdownMenuItem key={l.to} asChild>
+                  <Link to={l.to}>
+                    <l.icon /> {l.label}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">

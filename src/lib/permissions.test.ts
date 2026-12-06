@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canManageMembers, canModerate, canPostEvents, topRole } from "./permissions";
+import { canManageMembers, canModerate, canPostEvents, canWriteOnWall, topRole } from "./permissions";
 
 describe("permissões por cargo", () => {
   it("ADM pode banir, aceitar e recusar membros", () => {
@@ -22,5 +22,25 @@ describe("permissões por cargo", () => {
   it("quem não tem cargo é membro comum", () => {
     expect(topRole([])).toBe("user");
     expect(topRole(["moderator", "admin"])).toBe("admin");
+  });
+});
+
+describe("quem escreve no mural do perfil", () => {
+  const visitor = { isOwner: false, follows: false };
+  const follower = { isOwner: false, follows: true };
+  const owner = { isOwner: true, follows: false };
+  it("mural público: qualquer membro escreve", () => {
+    expect(canWriteOnWall("public", visitor)).toBe(true);
+  });
+  it("mural de seguidores: só quem segue escreve", () => {
+    expect(canWriteOnWall("followers", follower)).toBe(true);
+    expect(canWriteOnWall("followers", visitor)).toBe(false);
+  });
+  it("mural privado: ninguém escreve, nem seguidores", () => {
+    expect(canWriteOnWall("private", visitor)).toBe(false);
+    expect(canWriteOnWall("private", follower)).toBe(false);
+  });
+  it("o dono do perfil sempre pode responder no próprio mural", () => {
+    expect(canWriteOnWall("private", owner)).toBe(true);
   });
 });

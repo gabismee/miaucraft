@@ -21,3 +21,12 @@ export const canPostEvents = (role: Role) => role === "admin";
 
 /** ADMs and moderators moderate chats, posts, reports and support requests. */
 export const canModerate = (role: Role) => role === "admin" || role === "moderator";
+
+export type WallPermission = "public" | "followers" | "private";
+
+/** Who may write on a profile wall: the owner always; others as the owner chose (the database enforces it). */
+export function canWriteOnWall(permission: string, who: { isOwner: boolean; follows: boolean }): boolean {
+  if (who.isOwner) return true;
+  if (permission === "public") return true;
+  return permission === "followers" && who.follows;
+}

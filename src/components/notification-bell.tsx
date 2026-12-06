@@ -14,6 +14,7 @@ const TEXT: Record<string, string> = {
   follow: "começou a seguir você",
   mention: "marcou você em um chat",
   wall: "deixou um recado no seu mural",
+  wall_reply: "respondeu o seu recado",
   announcement: "publicou um aviso",
 };
 
@@ -28,7 +29,7 @@ export function NotificationBell({ userId }: { userId: string }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("notifications")
-        .select("id, kind, post_id, community_id, read_at, created_at, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_url)")
+        .select("id, kind, post_id, community_id, profile_id, read_at, created_at, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_url)")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(30);
@@ -94,6 +95,16 @@ export function NotificationBell({ userId }: { userId: string }) {
                   </Link>
                 ) : n.kind === "wall" ? (
                   <Link to="/perfil" search={{ aba: "mural" }} className={className} onClick={() => onOpenChange(false)}>
+                    {body}
+                  </Link>
+                ) : n.kind === "wall_reply" && n.profile_id ? (
+                  <Link
+                    to="/membro/$userId"
+                    params={{ userId: n.profile_id }}
+                    search={{ aba: "mural" }}
+                    className={className}
+                    onClick={() => onOpenChange(false)}
+                  >
                     {body}
                   </Link>
                 ) : n.community_id ? (
