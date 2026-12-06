@@ -6,28 +6,27 @@ import {
   Gamepad2,
   MessagesSquare,
   Paintbrush,
-  PawPrint,
   Pickaxe,
   ShieldCheck,
   Users,
 } from "lucide-react";
-import hero from "@/assets/miaucraft-hero.jpg.asset.json";
+import hero from "@/assets/servidor.png.asset.json";
 import logo from "@/assets/smiaup-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "MiauCraft — Comunidade fechada de Minecraft" },
+      { title: "MiauCraft — Servidores de Minecraft do Miau" },
       {
         name: "description",
         content:
-          "MiauCraft é a comunidade fechada dos servidores SMiauP (survival) e CMiauP (creative): publicações, quizzes, fórum, eventos, wiki e chats por assunto.",
+          "Servidor de Minecraft criados pelos usuários do Miau. Conheça o SMiauP (survival) e o CMiauP (creative).",
       },
-      { property: "og:title", content: "MiauCraft — Comunidade fechada de Minecraft" },
+      { property: "og:title", content: "MiauCraft — Servidores de Minecraft do Miau" },
       {
         property: "og:description",
-        content: "Dois servidores, uma comunidade: SMiauP (survival) e CMiauP (creative). Entrada só com aprovação da administração.",
+        content: "Servidor de Minecraft criados pelos usuários do Miau. Conheça o SMiauP (survival) e o CMiauP (creative).",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -42,14 +41,14 @@ const servers = [
     mode: "Survival",
     icon: Pickaxe,
     bar: "bg-survival",
-    text: "Mineração, farms, bases e aventuras com a galera. Tudo conquistado bloco a bloco.",
+    text: "Mineração, farms, bases e aventuras. Tudo conquistado do zero.",
   },
   {
     name: "CMiauP",
     mode: "Creative",
     icon: Paintbrush,
     bar: "bg-creative",
-    text: "Blocos infinitos para construir o que você imaginar e mostrar suas builds.",
+    text: "Blocos infinitos para construir o que você imaginar e sem limites para a arte.",
   },
 ];
 
@@ -71,14 +70,14 @@ const steps = [
 function Index() {
   return (
     <main className="min-h-screen bg-background">
-      {/* The illustration is a night scene, so this part always uses the dark colors. */}
+      {/* Keep dark tokens over the server photograph for readable text. */}
       <section data-theme="escuro" className="relative isolate overflow-hidden text-foreground">
         <img
           src={hero.url}
           alt=""
-          width={1536}
-          height={1024}
-          className="absolute inset-0 -z-20 size-full object-cover object-[35%_center]"
+          width={1365}
+          height={768}
+          className="absolute inset-0 -z-20 size-full object-cover object-center"
         />
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background/70 via-background/45 to-background" />
 
@@ -93,15 +92,11 @@ function Index() {
         </header>
 
         <div className="mx-auto max-w-5xl px-4 pt-14 pb-28 sm:pt-24 sm:pb-40">
-          <p className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-4 py-1.5 text-sm font-bold backdrop-blur">
-            <PawPrint className="size-4 text-primary" /> Comunidade fechada de Minecraft
-          </p>
           <h1 className="mt-5 text-6xl font-extrabold leading-none sm:text-8xl">
             Miau<span className="text-primary">Craft</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg font-medium sm:text-xl">
-            Dois servidores, uma comunidade. Sobreviva no <strong>SMiauP</strong>, crie sem limites no <strong>CMiauP</strong> e
-            encontre a galera aqui.
+            Servidor de Minecraft criados pelos usuários do Miau
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg" variant="gold">
@@ -182,12 +177,25 @@ function Index() {
           </Button>
         </section>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6 text-sm text-muted-foreground">
-          <span className="flex items-center gap-2 font-bold text-foreground">
+        <footer className="grid gap-6 border-t border-border pt-6 text-sm text-muted-foreground sm:grid-cols-2">
+          <div className="space-y-3">
+            <span className="flex items-center gap-2 font-bold text-foreground">
             <img src={logo.url} alt="Ícone do MiauCraft: gatinha preta com capacete de mineração" width={32} height={32} className="size-8 rounded-full object-cover" />
             MiauCraft
-          </span>
-          <span>SMiauP (survival) · CMiauP (creative)</span>
+            </span>
+            <p>SMiauP (survival) · CMiauP (creative)</p>
+          </div>
+          <div className="space-y-4 sm:justify-self-end">
+            <p>Site feito por: <span className="font-semibold text-foreground">Gabisme</span></p>
+            <div>
+              <p>Projeto Minecraft desenvolvido por:</p>
+              <ul className="mt-2 space-y-1 font-semibold text-foreground">
+                <li>Gabisme</li>
+                <li>CreftBrine</li>
+                <li>Alex Minyard</li>
+              </ul>
+            </div>
+          </div>
         </footer>
       </div>
     </main>

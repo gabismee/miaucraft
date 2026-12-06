@@ -121,3 +121,8 @@
 - [ ] Perfil: fixar uma publicação ou wiki própria no topo
 - [ ] Comunidades: última conversa e mensagens não lidas na lista
 - [ ] Administração: resumo de entrada, denúncias e suporte pendentes
+
+## Pedido fundo e textos da página inicial
+- [x] Usar a imagem enviada no fundo da página inicial
+- [x] Remover a chamada de comunidade fechada e substituir os três textos solicitados
+- [x] Adicionar créditos de criação no rodapé
