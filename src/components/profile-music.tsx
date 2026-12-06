@@ -261,11 +261,18 @@ type Player = Pick<ReturnType<typeof usePlayer>, "playing" | "progress" | "toggl
 function SongCard({ song, player }: { song: ProfileSong; player: Player }) {
   return (
     <div className="flex items-center gap-3 rounded-md border border-border bg-muted/60 p-2.5">
-      {song.artworkUrl ? (
-        <img src={song.artworkUrl} alt="" className="size-12 shrink-0 rounded-sm object-cover" />
-      ) : (
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-accent text-accent-foreground">
-          <Music className="size-5" />
+      {/* A record that spins while the song plays and stops where it is when paused. */}
+      <span
+        aria-hidden
+        className="music-disc relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-border bg-accent text-accent-foreground"
+        style={{ animationPlayState: player.playing ? "running" : "paused" }}
+      >
+        {song.artworkUrl ? <img src={song.artworkUrl} alt="" className="size-full object-cover" /> : <Music className="size-5" />}
+        <span className="absolute size-3 rounded-full border-2 border-border bg-background" />
+      </span>
+      {player.playing && (
+        <span aria-hidden className="music-bars flex h-6 shrink-0 items-end gap-0.5">
+          <span /><span /><span />
         </span>
       )}
       <div className="min-w-0 flex-1">

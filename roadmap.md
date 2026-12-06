@@ -144,3 +144,15 @@
 - [x] Aba "Avisos" com subtítulo
 - [x] Galeria: subtítulo novo, postar imagem com legenda, curtir e comentar
 - [x] Administração: log das ações da administração
+
+## Pedido editar comunidade, ícones novos, favoritas e disco da música
+- [x] Editar os dados da comunidade depois de criada
+- [x] Bloco de grama no lugar da picareta no perfil (nick do Minecraft)
+- [x] Crafting table no SMiauP e picareta no CMiauP na página inicial
+- [x] Mensagem excluída some do chat depois de alguns segundos
+- [x] Coroa ao lado do nome de ADM no chat, fórum, galeria, ranking e listas
+- [x] Clicar no nome da comunidade abre os detalhes (foto, descrição, regras, membros)
+- [x] Marcar mensagens do chat como favoritas
+- [x] Avisos/eventos: só ADM publica (já estava assim; conferido)
+- [x] Ícone do suporte em forma de fone de atendimento
+- [x] Disco girando no tocador de música do perfil

@@ -1,3 +1,4 @@
+import { AdminCrown } from "@/components/role-badge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Clock, Flame, MessageSquare, Plus, TrendingUp } from "lucide-react";
@@ -196,7 +197,7 @@ function Forum() {
                   </span>
                   <ServerBadge server={t.server} />
                   <span>
-                    por <span className="font-semibold text-foreground">{t.author?.display_name ?? "Jogador"}</span>
+                    por <span className="font-semibold text-foreground">{t.author?.display_name ?? "Jogador"}</span> <AdminCrown userId={t.author?.id} />
                   </span>
                   <span>· {timeAgo(t.created_at)}</span>
                 </p>

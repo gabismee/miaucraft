@@ -1,3 +1,4 @@
+import { AdminCrown } from "@/components/role-badge";
 import { Link } from "@tanstack/react-router";
 import { type Author, UserAvatar } from "@/components/user-avatar";
 import type { Ranked } from "@/lib/quiz";
@@ -25,7 +26,7 @@ export function RankingList({
             <span className={cn("w-7 text-center font-display text-lg font-bold", i < 3 ? "text-gold" : "text-muted-foreground")}>{i + 1}º</span>
             <UserAvatar name={name} path={profileOf(r.userId)?.avatar_url ?? null} className="size-8 rounded-full" />
             <Link to="/membro/$userId" params={{ userId: r.userId }} className="min-w-0 flex-1 truncate text-sm font-bold hover:underline">
-              {name}
+              {name} <AdminCrown userId={r.userId} />
             </Link>
             <span className="text-sm font-bold tabular-nums">
               {r.points} {r.points === 1 ? "ponto" : "pontos"}

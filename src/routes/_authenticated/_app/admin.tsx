@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { LifeBuoy, ShieldAlert, Trash2, UserPlus } from "lucide-react";
+import { Headset, ShieldAlert, Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AttachmentLink } from "@/components/attachment-link";
@@ -47,7 +47,7 @@ function Admin() {
         {[
           ...(admin ? [{ id: "membros", label: "Pedidos de entrada", count: inbox.data?.members, icon: UserPlus, color: "text-gold" }] : []),
           { id: "denuncias", label: "Denúncias pendentes", count: inbox.data?.reports, icon: ShieldAlert, color: "text-destructive" },
-          { id: "suporte", label: "Suporte em aberto", count: inbox.data?.tickets, icon: LifeBuoy, color: "text-creative" },
+          { id: "suporte", label: "Suporte em aberto", count: inbox.data?.tickets, icon: Headset, color: "text-creative" },
         ].map((item) => <Button key={item.id} variant="outline" className="h-auto justify-start gap-3 whitespace-normal px-4 py-4 text-left" onClick={() => { setTab(item.id); if (item.id === "membros") setPendingMembers(true); }}>
           <item.icon className={`size-5 shrink-0 ${item.color}`} />
           <span className="min-w-0 flex-1 text-sm">{item.label}</span>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeMention, mentionedIds, REACTIONS, typingText } from "./chat";
+import { activeMention, DELETED_VISIBLE_MS, isShownInChat, mentionedIds, REACTIONS, typingText } from "./chat";
 
 const members = [
   { id: "1", display_name: "Ana" },
@@ -24,5 +24,14 @@ describe("chat", () => {
   });
   it("tem 6 reações disponíveis", () => {
     expect(REACTIONS).toHaveLength(6);
+  });
+});
+
+describe("deleted messages", () => {
+  it("leave the chat 5 seconds after being deleted", () => {
+    expect(DELETED_VISIBLE_MS).toBe(5000);
+    expect(isShownInChat({ id: "a", deleted: true }, ["a"])).toBe(true);
+    expect(isShownInChat({ id: "a", deleted: true }, [])).toBe(false);
+    expect(isShownInChat({ id: "a", deleted: false }, [])).toBe(true);
   });
 });

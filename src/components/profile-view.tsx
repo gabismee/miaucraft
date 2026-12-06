@@ -1,6 +1,7 @@
+import grassBlock from "@/assets/grass-block.png.asset.json";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, Pencil, Pickaxe, Pin, UserCheck, UserPlus } from "lucide-react";
+import { CalendarDays, Pencil, Pin, UserCheck, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useContentExtras } from "@/components/content-feed";
@@ -11,7 +12,7 @@ import { ProfileMusic } from "@/components/profile-music";
 import { ProfileWall } from "@/components/profile-wall";
 import { useWikiEntries, WikiFeedCard, WikiGrid } from "@/components/wiki";
 import { useProfilePin } from "@/components/profile-pin";
-import { CrownIcon } from "@/components/role-badge";
+import { CrownIcon, AdminCrown } from "@/components/role-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { timeAgo, UserAvatar } from "@/components/user-avatar";
@@ -208,7 +209,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
           </div>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <Pickaxe className="size-4 text-primary" /> {m.minecraft_nick || "sem nick do Minecraft"}
+              <img src={grassBlock.url} alt="Nick no Minecraft" className="size-4 object-contain" /> {m.minecraft_nick || "sem nick do Minecraft"}
             </span>
             <span className="flex items-center gap-1.5">
               <CalendarDays className="size-4 text-primary" /> Entrou {timeAgo(m.created_at)}
@@ -331,6 +332,7 @@ function FollowList({
               >
                 <UserAvatar name={p.display_name} path={p.avatar_url} className="rounded-full" />
                 <span className="truncate">{p.display_name}</span>
+                <AdminCrown userId={p.id} />
               </Link>
             </li>
           ))}

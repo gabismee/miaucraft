@@ -1,3 +1,4 @@
+import { AdminCrown } from "@/components/role-badge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, MessageSquare, Reply, Trash2 } from "lucide-react";
@@ -182,6 +183,7 @@ function Topic() {
             ) : (
               <span className="font-bold text-foreground">{name}</span>
             )}
+            <AdminCrown userId={r.author?.id} />
             <span>· {timeAgo(r.created_at)}</span>
             {closed && <span>· {kids.length} {kids.length === 1 ? "resposta escondida" : "respostas escondidas"}</span>}
           </p>
@@ -288,6 +290,7 @@ function Topic() {
                 ) : (
                   <span>Jogador</span>
                 )}
+                <AdminCrown userId={topic.data.author?.id} />
                 <span>· {timeAgo(topic.data.created_at)}</span>
               </p>
               <h1 className="break-words text-2xl font-bold leading-tight">{topic.data.title}</h1>

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useLocation, useNavigate, type LinkProps } from "@tanstack/react-router";
-import { ChevronDown, UserRound, type LucideIcon, Hourglass, Images, Megaphone, ClipboardList, LifeBuoy, LogOut, Settings, MessagesSquare, Newspaper, Shield, ShieldAlert, Users } from "lucide-react";
+import { ChevronDown, UserRound, type LucideIcon, Hourglass, Images, Megaphone, ClipboardList, Headset, LogOut, Settings, MessagesSquare, Newspaper, Shield, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import logo from "@/assets/smiaup-logo.png.asset.json";
@@ -133,7 +133,7 @@ function AppShell() {
     { to: "/mural", label: "Mural", icon: ClipboardList },
     { to: "/avisos", label: "Avisos", icon: Megaphone },
     { to: "/galeria", label: "Galeria", icon: Images },
-    { to: "/suporte", label: "Suporte", icon: LifeBuoy },
+    { to: "/suporte", label: "Suporte", icon: Headset },
   ];
   const admin: NavLink | null = canModerate(me.role)
     ? { to: "/admin", label: "Administração", icon: Shield, badge: attention, badgeLabel: "pendências" }

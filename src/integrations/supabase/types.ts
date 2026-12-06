@@ -947,6 +947,40 @@ export type Database = {
           },
         ]
       }
+      message_favorites: {
+        Row: {
+          created_at: string
+          message_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_favorites_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_favorites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_poll_options: {
         Row: {
           id: string
@@ -2021,6 +2055,18 @@ export type Database = {
           community_id: string
           unread: number
         }[]
+      }
+      update_community: {
+        Args: {
+          _description: string
+          _id: string
+          _image_url: string
+          _name: string
+          _rules: string
+          _server: string
+          _topic: string
+        }
+        Returns: undefined
       }
       write_admin_log: {
         Args: { _action: string; _detail: string; _target: string }

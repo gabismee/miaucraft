@@ -47,3 +47,11 @@ export function typingText(names: string[]): string {
   if (names.length === 2) return `${names[0]} e ${names[1]} estão digitando…`;
   return "Várias pessoas estão digitando…";
 }
+
+/** How long "Mensagem excluída" stays in the chat before the message leaves it. */
+export const DELETED_VISIBLE_MS = 5000;
+
+/** Deleted messages stay only while they were just deleted in front of the member. */
+export function isShownInChat(m: { id: string; deleted: boolean }, justDeleted: readonly string[]): boolean {
+  return !m.deleted || justDeleted.includes(m.id);
+}

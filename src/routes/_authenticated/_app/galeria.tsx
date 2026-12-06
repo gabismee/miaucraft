@@ -1,3 +1,4 @@
+import { AdminCrown } from "@/components/role-badge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Heart, ImagePlus, MessageCircle, Send, Trash2, X } from "lucide-react";
@@ -230,7 +231,7 @@ function Comments({ imageId }: { imageId: string }) {
             <UserAvatar name={c.author?.display_name ?? "Jogador"} path={c.author?.avatar_url ?? null} className="size-7 rounded-full" />
             <div className="min-w-0 flex-1 rounded-sm bg-muted px-3 py-1.5 text-sm">
               <p className="text-xs text-muted-foreground">
-                <strong className="text-foreground">{c.author?.display_name ?? "Jogador"}</strong> · {timeAgo(c.created_at)}
+                <strong className="text-foreground">{c.author?.display_name ?? "Jogador"}</strong> <AdminCrown userId={c.author?.id} /> · {timeAgo(c.created_at)}
               </p>
               <p className="whitespace-pre-wrap break-words">{c.content}</p>
             </div>

@@ -21,14 +21,17 @@ import {
   Search,
   Send,
   SmilePlus,
+  Star,
   Trash2,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CommunityImage } from "@/components/community-image";
+import { CommunityInfo } from "@/components/community-info";
 import { CommunityMembers } from "@/components/community-members";
 import { PollBars } from "@/components/poll-bars";
+import { AdminCrown } from "@/components/role-badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -41,7 +44,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Textarea } from "@/components/ui/textarea";
 import { type Author, StoredImage, timeAgo, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
-import { activeMention, mentionedIds, REACTIONS, splitMentions, typingText } from "@/lib/chat";
+import { activeMention, DELETED_VISIBLE_MS, isShownInChat, mentionedIds, REACTIONS, splitMentions, typingText } from "@/lib/chat";
 import {
   canManageCommunity,
   membersLabel,
@@ -63,7 +66,7 @@ export const Route = createFileRoute("/_authenticated/_app/comunidades/$communit
 });
 
 const MESSAGE_SELECT =
-  "id, content, image_url, pinned, deleted, edited_at, created_at, author_id, reply_to, mentions, author:profiles!messages_author_id_fkey(id, display_name, avatar_url), message_reactions(emoji, user_id), message_poll_options(id, label, position, message_poll_votes(user_id))";
+  "id, content, image_url, pinned, deleted, edited_at, created_at, author_id, reply_to, mentions, author:profiles!messages_author_id_fkey(id, display_name, avatar_url), message_reactions(emoji, user_id), message_favorites(user_id), message_poll_options(id, label, position, message_poll_votes(user_id))";
 
 type Message = {
   id: string;
@@ -78,6 +81,7 @@ type Message = {
   mentions: string[];
   author: Author;
   message_reactions: { emoji: string; user_id: string }[];
+  message_favorites: { user_id: string }[];
   message_poll_options: { id: string; label: string; position: number; message_poll_votes: { user_id: string }[] }[];
 };
 
@@ -153,6 +157,11 @@ function Chat() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [searchFor, setSearchFor] = useState("");
+  const [favoritesOpen, setFavoritesOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  // "Mensagem excluída" shows for a few seconds, then the message leaves the chat.
+  const [justDeleted, setJustDeleted] = useState<string[]>([]);
+  const seenAlive = useRef(new Set<string>());
   const bottom = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   // After choosing "Responder" the typing box gets the focus instead of the menu button.
@@ -221,6 +230,34 @@ function Chat() {
       return data;
     },
   });
+
+  const favorites = useQuery({
+    queryKey: ["messages", communityId, "favorites"],
+    enabled: favoritesOpen,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("message_favorites")
+        .select(
+          "created_at, message:messages!inner(id, content, image_url, created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url))",
+        )
+        .eq("message.community_id", communityId)
+        .eq("message.deleted", false)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  useEffect(() => {
+    for (const m of messages.data ?? []) {
+      if (!m.deleted) seenAlive.current.add(m.id);
+      else if (seenAlive.current.delete(m.id)) {
+        setJustDeleted((l) => [...l, m.id]);
+        window.setTimeout(() => setJustDeleted((l) => l.filter((id) => id !== m.id)), DELETED_VISIBLE_MS);
+      }
+    }
+  }, [messages.data]);
 
   // Live updates: new, edited and deleted messages of this community only.
   useEffect(() => {
@@ -332,6 +369,21 @@ function Chat() {
     onError,
   });
 
+  const favorite = useMutation({
+    mutationFn: async (v: { id: string; on: boolean }) => {
+      if (!me) return;
+      const { error } = v.on
+        ? await supabase.from("message_favorites").upsert({ message_id: v.id, user_id: me.id })
+        : await supabase.from("message_favorites").delete().eq("message_id", v.id).eq("user_id", me.id);
+      if (error) throw error;
+    },
+    onSuccess: (_d, v) => {
+      toast.success(v.on ? "Mensagem guardada nas favoritas." : "Mensagem tirada das favoritas.");
+      refresh();
+    },
+    onError,
+  });
+
   const react = useMutation({
     mutationFn: async (v: { message: Message; emoji: string }) => {
       if (!me) return;
@@ -419,8 +471,9 @@ function Chat() {
     onError,
   });
 
-  const visible = messages.data?.filter((m) => !blocked.includes(m.author_id)) ?? [];
-  const byId = new Map(visible.map((m) => [m.id, m]));
+  const unblocked = messages.data?.filter((m) => !blocked.includes(m.author_id)) ?? [];
+  const visible = unblocked.filter((m) => isShownInChat(m, justDeleted));
+  const byId = new Map(unblocked.map((m) => [m.id, m]));
   const nameOf = (id: string) => directory.find((p) => p.id === id)?.display_name;
   const members = useCommunityMembers(communityId);
   const [membersOpen, setMembersOpen] = useState(false);
@@ -473,22 +526,39 @@ function Chat() {
 
   return (
     <div className="flex h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-sm border border-border bg-card shadow-block">
-      <div className="flex items-center gap-3 border-b border-border p-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border p-3">
         <Link to="/comunidades" aria-label="Voltar às comunidades" className="text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-5" />
         </Link>
-        {community.data && (
-          <CommunityImage path={community.data.image_url} name={community.data.name} className="size-10" />
-        )}
-        <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold">{community.data?.name ?? "Comunidade"}</h1>
+        <button
+          type="button"
+          disabled={!community.data}
+          onClick={() => setInfoOpen(true)}
+          aria-label="Ver detalhes da comunidade"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-sm text-left hover:opacity-80"
+        >
           {community.data && (
-            <p className="truncate text-xs font-semibold text-secondary-foreground">
-              {membersLabel(community.data.community_members[0]?.count ?? 0)} · assunto: {community.data.topic}
-            </p>
+            <CommunityImage path={community.data.image_url} name={community.data.name} className="size-10" />
           )}
-        </div>
-        <div className="ml-auto flex shrink-0 gap-2">
+          <span className="min-w-0">
+            <span role="heading" aria-level={1} className="block truncate font-display text-xl font-bold">{community.data?.name ?? "Comunidade"}</span>
+            {community.data && (
+              <span className="block truncate text-xs font-semibold text-secondary-foreground">
+                {membersLabel(community.data.community_members[0]?.count ?? 0)} · assunto: {community.data.topic}
+              </span>
+            )}
+          </span>
+        </button>
+        <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="Mensagens favoritas"
+            aria-pressed={favoritesOpen}
+            onClick={() => setFavoritesOpen((o) => !o)}
+          >
+            <Star className={cn(favoritesOpen && "fill-gold text-gold")} />
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -530,6 +600,18 @@ function Chat() {
         </div>
       </div>
 
+      {community.data && (
+        <CommunityInfo
+          open={infoOpen}
+          onOpenChange={setInfoOpen}
+          community={community.data}
+          canEdit={staff}
+          onOpenMembers={() => {
+            setInfoOpen(false);
+            setMembersOpen(true);
+          }}
+        />
+      )}
       {community.data && (
         <CommunityMembers
           open={membersOpen}
@@ -631,7 +713,52 @@ function Chat() {
         </ul>
       )}
 
-      {searchOpen && searchFor.length >= 2 ? (
+      {favoritesOpen ? (
+        <div className="flex-1 space-y-2 overflow-y-auto p-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-sm font-bold text-muted-foreground">
+              <Star className="size-4 fill-gold text-gold" /> Suas mensagens favoritas desta comunidade
+            </p>
+            <Button size="sm" variant="ghost" onClick={() => setFavoritesOpen(false)}>
+              <X /> Fechar
+            </Button>
+          </div>
+          {favorites.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+          {favorites.isSuccess && favorites.data.length === 0 && (
+            <p className="py-10 text-center text-muted-foreground">
+              Nenhuma favorita ainda. Abra os três pontinhos de uma mensagem e escolha “Favoritar”.
+            </p>
+          )}
+          {favorites.data
+            ?.filter((f) => !blocked.includes(f.message.author_id))
+            .map(({ message: m }) => (
+              <div key={m.id} className="flex gap-2 rounded-sm bg-muted p-2">
+                <UserAvatar name={m.author?.display_name ?? "Jogador"} path={m.author?.avatar_url ?? null} className="size-8" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-muted-foreground">
+                    <span className="font-semibold text-foreground">{m.author?.display_name ?? "Jogador"}</span>{" "}
+                    <AdminCrown userId={m.author_id} /> · {timeAgo(m.created_at)}
+                  </p>
+                  {m.content && <p className="whitespace-pre-wrap break-words text-sm">{m.content}</p>}
+                  {m.image_url && (
+                    <div className="mt-1">
+                      <StoredImage path={m.image_url} alt="Imagem da mensagem favorita" small />
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  aria-label="Tirar das favoritas"
+                  disabled={favorite.isPending}
+                  onClick={() => favorite.mutate({ id: m.id, on: false })}
+                  className="self-start text-muted-foreground hover:text-destructive"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+            ))}
+        </div>
+      ) : searchOpen && searchFor.length >= 2 ? (
         <div className="flex-1 space-y-2 overflow-y-auto p-3">
           <p className="text-sm font-bold text-muted-foreground">
             {found.isLoading
@@ -645,8 +772,8 @@ function Chat() {
                 <UserAvatar name={m.author?.display_name ?? "Jogador"} path={m.author?.avatar_url ?? null} className="size-8" />
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">
-                    <span className="font-semibold text-foreground">{m.author?.display_name ?? "Jogador"}</span> ·{" "}
-                    {timeAgo(m.created_at)}
+                    <span className="font-semibold text-foreground">{m.author?.display_name ?? "Jogador"}</span>{" "}
+                    <AdminCrown userId={m.author_id} /> · {timeAgo(m.created_at)}
                   </p>
                   <p className="whitespace-pre-wrap break-words text-sm">{m.content}</p>
                 </div>
@@ -666,6 +793,7 @@ function Chat() {
             const parent = m.reply_to ? byId.get(m.reply_to) : undefined;
             const marksMe = !!me && m.mentions.includes(me.id);
             const mentionNames = m.mentions.flatMap((id) => nameOf(id) ?? []);
+            const isFavorite = !m.deleted && m.message_favorites.length > 0;
             const emojis = REACTIONS.filter((e) => m.message_reactions.some((r) => r.emoji === e));
             return (
               <div
@@ -677,8 +805,11 @@ function Chat() {
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted-foreground">
                     <span className={mine ? "font-semibold text-primary" : "font-semibold text-foreground"}>{authorName}</span>{" "}
-                    · {timeAgo(m.created_at)}
+                    <AdminCrown userId={m.author_id} /> · {timeAgo(m.created_at)}
                     {m.edited_at && !m.deleted ? " · editada" : ""}
+                    {isFavorite && (
+                      <Star aria-label="Favorita" className="ml-1 inline size-3.5 fill-gold align-[-2px] text-gold" />
+                    )}
                   </p>
                   {m.reply_to && !m.deleted && (
                     <button
@@ -833,6 +964,9 @@ function Chat() {
                           <CornerUpLeft /> Responder
                         </DropdownMenuItem>
                       )}
+                      <DropdownMenuItem onSelect={() => favorite.mutate({ id: m.id, on: !isFavorite })}>
+                        <Star /> {isFavorite ? "Tirar das favoritas" : "Favoritar"}
+                      </DropdownMenuItem>
                       {mine && (
                         <DropdownMenuItem onSelect={() => setEditing({ id: m.id, text: m.content })}>
                           <Pencil /> Editar

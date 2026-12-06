@@ -242,3 +242,12 @@
 .entry-panel {
   box-shadow: var(--public-depth);
 }
+
+/* Profile song: spinning record and bouncing bars while it plays. */
+.music-disc { animation: music-disc-spin 4s linear infinite; }
+.music-bars > span { width: 3px; height: 100%; border-radius: 2px; background: var(--primary); transform-origin: bottom; animation: music-bar 0.9s ease-in-out infinite; }
+.music-bars > span:nth-child(2) { animation-delay: 0.2s; }
+.music-bars > span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes music-disc-spin { to { transform: rotate(360deg); } }
+@keyframes music-bar { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .music-disc, .music-bars > span { animation: none; } }

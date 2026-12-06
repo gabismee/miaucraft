@@ -6,11 +6,11 @@ import {
   ClipboardList,
   Gamepad2,
   MessagesSquare,
-  Paintbrush,
-  Pickaxe,
   ShieldCheck,
   Users,
 } from "lucide-react";
+import craftingTable from "@/assets/crafting-table.png.asset.json";
+import pickaxe from "@/assets/pickaxe.webp.asset.json";
 import hero from "@/assets/servidor.png.asset.json";
 import logo from "@/assets/smiaup-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
@@ -40,14 +40,14 @@ const servers = [
   {
     name: "SMiauP",
     mode: "Survival",
-    icon: Pickaxe,
+    image: craftingTable.url,
     bar: "bg-survival",
     text: "Mineração, farms, bases e aventuras. Tudo conquistado do zero.",
   },
   {
     name: "CMiauP",
     mode: "Creative",
-    icon: Paintbrush,
+    image: pickaxe.url,
     bar: "bg-creative",
     text: "Blocos infinitos para construir o que você imaginar e sem limites para a arte.",
   },
@@ -125,9 +125,7 @@ function Index() {
               <li key={s.name} className="entry-panel relative overflow-hidden rounded-lg border border-border bg-card p-7 sm:p-8">
                 <span className={`absolute inset-y-0 left-0 w-1 ${s.bar}`} />
                 <div className="flex items-center gap-3">
-                  <span className={`flex size-12 items-center justify-center rounded-md text-server-foreground ${s.bar}`}>
-                    <s.icon className="size-6" />
-                  </span>
+                  <img src={s.image} alt="" width={56} height={56} className="size-14 shrink-0 object-contain [image-rendering:pixelated]" />
                   <div>
                     <h3 className="text-2xl font-bold leading-tight">{s.name}</h3>
                     <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{s.mode}</p>
