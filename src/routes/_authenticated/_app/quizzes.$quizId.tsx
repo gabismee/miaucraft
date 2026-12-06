@@ -39,7 +39,7 @@ function QuizPage() {
       const { data, error } = await supabase
         .from("quizzes")
         .select(
-          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url), quiz_questions(id, position, text, options), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
+          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), quiz_questions(id, position, text, options), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
         )
         .eq("id", quizId)
         .maybeSingle();
@@ -53,7 +53,7 @@ function QuizPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("quiz_plays")
-        .select("quiz_id, user_id, score, created_at, profile:profiles(id, display_name, avatar_url)")
+        .select("quiz_id, user_id, score, created_at, profile:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)")
         .eq("quiz_id", quizId)
         .limit(5000);
       if (error) throw error;

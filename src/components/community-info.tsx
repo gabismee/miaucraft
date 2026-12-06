@@ -1,3 +1,4 @@
+import { MemberName } from "@/components/member-name";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ImagePlus, Pencil, Users, X } from "lucide-react";
@@ -236,7 +237,7 @@ export function CommunityInfo({
                   className="flex w-fit items-center gap-2 text-sm font-bold hover:text-primary"
                 >
                   <UserAvatar name={creator.profile?.display_name ?? "Jogador"} path={creator.profile?.avatar_url ?? null} className="size-7 rounded-full" />
-                  {creator.profile?.display_name ?? "Jogador"}
+                  <MemberName profile={creator.profile} />
                   <AdminCrown userId={creator.user_id} />
                 </Link>
               </section>

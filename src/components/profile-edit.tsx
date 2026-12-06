@@ -1,3 +1,5 @@
+import { MemberName } from "@/components/member-name";
+import { NAME_FONTS } from "@/lib/name-style";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, ImagePlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -65,6 +67,8 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
   const [pronouns, setPronouns] = useState("");
   const [thought, setThought] = useState("");
   const [nameColor, setNameColor] = useState<string | null>(null);
+  const [nameColor2, setNameColor2] = useState<string | null>(null);
+  const [nameFont, setNameFont] = useState<string | null>(null);
   const [flags, setFlags] = useState<string[]>([]);
   const [accent, setAccent] = useState<string | null>(null);
   const [background, setBackground] = useState<string | null>(null);
@@ -79,6 +83,8 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
     setPronouns(profile.pronouns);
     setThought(profile.thought);
     setNameColor(profile.name_color);
+    setNameColor2(profile.name_color ? profile.name_color_2 : null);
+    setNameFont(profile.name_font);
     setFlags(profile.flags.filter(isKnownFlag));
     setAccent(profile.accent_color);
     setBackground(profile.background_color);
@@ -177,6 +183,7 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
     </div>
   );
 
+  const gradient = !!nameColor && !!nameColor2;
   const full = flags.length >= MAX_FLAGS;
 
   return (
@@ -222,6 +229,8 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
                 pronouns,
                 thought: thought.trim(),
                 name_color: nameColor,
+                name_color_2: nameColor ? nameColor2 : null,
+                name_font: nameFont,
                 flags,
                 accent_color: accent,
                 background_color: background,
@@ -294,9 +303,71 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
             <>
               <fieldset className="space-y-2">
                 <legend className="text-sm font-bold">Cores do perfil</legend>
-                {colorRow("name", "Cor do nome", nameColor, setNameColor)}
                 {colorRow("accent", "Cor de destaque", accent, setAccent)}
                 {colorRow("background", "Cor de fundo", background, setBackground)}
+              </fieldset>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-bold">Nome</legend>
+                <p
+                  aria-label="Como o nome vai aparecer"
+                  className="rounded-md border border-border bg-background px-3 py-3 text-center text-2xl font-bold"
+                >
+                  <MemberName
+                    profile={{
+                      display_name: name.trim() || "Seu nome",
+                      name_color: nameColor,
+                      name_color_2: gradient ? nameColor2 : null,
+                      name_font: nameFont,
+                    }}
+                  />
+                </p>
+                <div role="radiogroup" aria-label="Tipo de cor do nome" className="grid grid-cols-2 gap-2">
+                  {(["Sólido", "Gradiente"] as const).map((label) => {
+                    const on = (label === "Gradiente") === gradient;
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => {
+                          if (label === "Sólido") return setNameColor2(null);
+                          setNameColor(nameColor ?? "#8b5cf6");
+                          setNameColor2(nameColor2 ?? "#f5b301");
+                        }}
+                        className={cn(
+                          "rounded-md border px-3 py-2 text-sm font-bold",
+                          on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
+                        )}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {colorRow("name", gradient ? "Primeira cor do nome" : "Cor do nome", nameColor, (v) => {
+                  setNameColor(v);
+                  if (!v) setNameColor2(null);
+                })}
+                {gradient && colorRow("name2", "Segunda cor do nome", nameColor2, (v) => setNameColor2(v))}
+                <div role="radiogroup" aria-label="Fonte do nome" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {NAME_FONTS.map((font) => (
+                    <button
+                      key={font.label}
+                      type="button"
+                      role="radio"
+                      aria-checked={nameFont === font.id}
+                      onClick={() => setNameFont(font.id)}
+                      style={font.family ? { fontFamily: font.family } : undefined}
+                      className={cn(
+                        "rounded-md border px-3 py-2 text-base font-bold",
+                        nameFont === font.id ? "border-primary bg-accent text-accent-foreground" : "border-border hover:bg-muted",
+                      )}
+                    >
+                      {font.label}
+                    </button>
+                  ))}
+                </div>
               </fieldset>
               <fieldset className="space-y-2">
                 <legend className="text-sm font-bold">Imagem de fundo</legend>

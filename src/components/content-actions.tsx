@@ -1,3 +1,4 @@
+import { MemberName } from "@/components/member-name";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bookmark, Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
@@ -140,7 +141,7 @@ export function RepostLine({ author, at }: { author: Author; at: string }) {
       <Repeat2 className="size-4" />
       {author ? (
         <Link to="/membro/$userId" params={{ userId: author.id }} className="hover:underline">
-          {author.display_name}
+          <MemberName profile={author} />
         </Link>
       ) : (
         "Jogador"
@@ -163,7 +164,7 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
     queryFn: async () => {
       const { data, error } = await supabase
         .from("content_comments")
-        .select("id, content, created_at, edited_at, author_id, author:profiles(id, display_name, avatar_url)")
+        .select("id, content, created_at, edited_at, author_id, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)")
         .eq(column(kind), id)
         .order("created_at")
         .limit(300);

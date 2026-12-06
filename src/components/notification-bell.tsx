@@ -29,7 +29,7 @@ export function NotificationBell({ userId }: { userId: string }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("notifications")
-        .select("id, kind, post_id, community_id, profile_id, read_at, created_at, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_url)")
+        .select("id, kind, post_id, community_id, profile_id, read_at, created_at, actor:profiles!notifications_actor_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(30);

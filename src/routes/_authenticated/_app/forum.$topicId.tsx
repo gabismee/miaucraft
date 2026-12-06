@@ -1,3 +1,4 @@
+import { MemberName } from "@/components/member-name";
 import { AdminCrown } from "@/components/role-badge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -48,7 +49,7 @@ function Topic() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("forum_topics")
-        .select("*, author:profiles!forum_topics_author_id_fkey(id, display_name, avatar_url), forum_topic_votes(user_id, value)")
+        .select("*, author:profiles!forum_topics_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), forum_topic_votes(user_id, value)")
         .eq("id", topicId)
         .maybeSingle();
       if (error) throw error;
@@ -62,7 +63,7 @@ function Topic() {
       const { data, error } = await supabase
         .from("forum_replies")
         .select(
-          "id, body, created_at, author_id, parent_id, author:profiles!forum_replies_author_id_fkey(id, display_name, avatar_url), forum_reply_votes(user_id, value)",
+          "id, body, created_at, author_id, parent_id, author:profiles!forum_replies_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), forum_reply_votes(user_id, value)",
         )
         .eq("topic_id", topicId)
         .order("created_at")
@@ -178,10 +179,10 @@ function Topic() {
           <p className="flex flex-wrap items-center gap-x-1.5 pt-1 text-xs text-muted-foreground">
             {r.author ? (
               <Link to="/membro/$userId" params={{ userId: r.author.id }} className="font-bold text-foreground hover:underline">
-                {name}
+                <MemberName profile={r.author} />
               </Link>
             ) : (
-              <span className="font-bold text-foreground">{name}</span>
+              <MemberName profile={r.author} className="font-bold text-foreground" />
             )}
             <AdminCrown userId={r.author?.id} />
             <span>· {timeAgo(r.created_at)}</span>
@@ -285,7 +286,7 @@ function Topic() {
                     params={{ userId: topic.data.author.id }}
                     className="font-semibold text-foreground hover:underline"
                   >
-                    {topic.data.author.display_name}
+                    <MemberName profile={topic.data.author} />
                   </Link>
                 ) : (
                   <span>Jogador</span>

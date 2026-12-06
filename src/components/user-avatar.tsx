@@ -1,12 +1,14 @@
+import { MemberName } from "@/components/member-name";
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { AdminCrown } from "@/components/role-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useSignedUrl } from "@/lib/media";
+import type { NameLook } from "@/lib/name-style";
 import { cn } from "@/lib/utils";
 
-export type Author = { id: string; display_name: string; avatar_url: string | null } | null;
+export type Author = ({ id: string; display_name: string; avatar_url: string | null } & NameLook) | null;
 
 export function UserAvatar({
   name,
@@ -45,7 +47,7 @@ export function AuthorLine({ author, at }: { author: Author; at: string }) {
               params={{ userId: author.id }}
               className="block truncate text-sm font-bold hover:text-primary hover:underline"
             >
-              {name}
+              <MemberName profile={author} />
             </Link>
             <AdminCrown userId={author.id} />
           </span>

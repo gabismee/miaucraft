@@ -44,7 +44,7 @@ use the editor.
 - Server-specific content carries a `server` column (`smiaup`, `cmiaup`, `ambos`); labels and `matchesServer` live in `src/lib/servers.ts`, picker/filter/badge in `src/components/server-tag.tsx`. Why: one place defines the servers.
 - Embeds of `profiles` from `posts` or `messages` must name the foreign key (`profiles!messages_author_id_fkey`). Why: likes and reactions make the relationship ambiguous and the query fails.
 - A member's muted notification kinds live in `profiles.muted_notifications` and are honored inside the notification triggers; only the on-screen chat alert (`chat`) is checked in the browser. Why: muted kinds must never be stored at all.
-- Role display goes through `src/components/role-badge.tsx` (`RoleBadge`, `AdminCrown`). Why: one place decides how each role looks.
+- Roles display via `src/components/role-badge.tsx`. Why: one place decides each role's look.
 - Chat "typing" and "something changed" signals use a Realtime broadcast channel carrying only member ids (`useChatSignals`); message rows come from `postgres_changes`. Why: no extra published tables.
 - Who may write on a profile wall is decided by the `can_write_wall` database function (used by the insert policy); `canWriteOnWall` in `src/lib/permissions.ts` only hides the form. Why: the browser is untrusted.
 - Profile flags are stored as ids (`BR`, `pride:trans`) and drawn by `Flag` in `src/components/profile-flags.tsx` (country picture or CSS stripes), never as emoji. Why: flag emoji do not render on every device and most pride flags have none.
@@ -62,3 +62,4 @@ use the editor.
 - `admin_log` is written only by database triggers/definer functions (and `removeMember`); staff read it, `src/lib/admin-log.ts` words it. Why: staff cannot forge or erase their trail.
 - Gallery pictures use their own `gallery_*` tables, not `posts`. Why: they only take likes and comments and stay out of feeds.
 - Chat favourites are owner-only `message_favorites` rows; `isShownInChat` (`src/lib/chat.ts`) hides deleted messages. Why: private; rows stay soft-deleted.
+- Member names render via `MemberName` + `nameStyle` (`src/lib/name-style.ts`). Why: one look everywhere.

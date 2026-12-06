@@ -66,7 +66,7 @@ export function useCommunityMembers(communityId: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("community_members")
-        .select("user_id, role, joined_at, profile:profiles!community_members_user_id_fkey(id, display_name, avatar_url, thought)")
+        .select("user_id, role, joined_at, profile:profiles!community_members_user_id_fkey(id, display_name, avatar_url, thought, name_color, name_color_2, name_font)")
         .eq("community_id", communityId)
         .limit(1000);
       if (error) throw error;

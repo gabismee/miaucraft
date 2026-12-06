@@ -1,3 +1,4 @@
+import { MemberName } from "@/components/member-name";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { BookOpen, ImagePlus, X } from "lucide-react";
@@ -29,7 +30,7 @@ export function useWikiEntries() {
       const { data, error } = await supabase
         .from("wiki_entries")
         .select(
-          "id, title, category, image_url, created_at, author_id, author:profiles!wiki_entries_author_id_fkey(id, display_name), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
+          "id, title, category, image_url, created_at, author_id, author:profiles!wiki_entries_author_id_fkey(id, display_name, name_color, name_color_2, name_font), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
         )
         .order("created_at", { ascending: false })
         .limit(500);
@@ -151,7 +152,7 @@ export function WikiFeedCard({ entry: e }: { entry: WikiRow }) {
           <h2 className="mt-1 line-clamp-2 break-words text-lg font-semibold">{e.title}</h2>
           <p className="truncate text-xs text-muted-foreground">
             {e.category ? `${e.category} · ` : ""}
-            {e.author?.display_name ?? "Jogador"}
+            <MemberName profile={e.author} />
           </p>
         </div>
       </Link>
@@ -205,7 +206,7 @@ export function WikiGrid({ search = "", authorId, emptyText }: { search?: string
                 <h2 className="line-clamp-2 break-words font-semibold">{e.title}</h2>
                 <p className="truncate text-xs text-muted-foreground">
                   {e.category ? `${e.category} · ` : ""}
-                  {e.author?.display_name ?? "Jogador"}
+                  <MemberName profile={e.author} />
                 </p>
               </div>
             </Link>

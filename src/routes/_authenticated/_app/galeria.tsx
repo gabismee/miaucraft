@@ -1,3 +1,4 @@
+import { MemberName } from "@/components/member-name";
 import { AdminCrown } from "@/components/role-badge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -30,7 +31,7 @@ function useGallery() {
       const { data, error } = await supabase
         .from("gallery_images")
         .select(
-          "id, image_url, caption, created_at, author_id, author:profiles!gallery_images_author_id_fkey(id, display_name, avatar_url), likes:gallery_likes(user_id), comments:gallery_comments(id)",
+          "id, image_url, caption, created_at, author_id, author:profiles!gallery_images_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), likes:gallery_likes(user_id), comments:gallery_comments(id)",
         )
         .order("created_at", { ascending: false })
         .limit(120);
@@ -166,7 +167,7 @@ function Thumb({ picture, onOpen }: { picture: Picture; onOpen: () => void }) {
         />
       )}
       <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-card/90 px-2 py-1 text-xs font-bold">
-        <span className="min-w-0 flex-1 truncate">{name}</span>
+        <MemberName profile={picture.author} className="min-w-0 flex-1 truncate" />
         <span className="flex items-center gap-0.5 text-muted-foreground">
           <Heart className="size-3" /> {picture.likes.length}
         </span>
@@ -187,7 +188,7 @@ function Comments({ imageId }: { imageId: string }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("gallery_comments")
-        .select("id, content, created_at, author_id, author:profiles!gallery_comments_author_id_fkey(id, display_name, avatar_url)")
+        .select("id, content, created_at, author_id, author:profiles!gallery_comments_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)")
         .eq("image_id", imageId)
         .order("created_at")
         .limit(300);
@@ -231,7 +232,7 @@ function Comments({ imageId }: { imageId: string }) {
             <UserAvatar name={c.author?.display_name ?? "Jogador"} path={c.author?.avatar_url ?? null} className="size-7 rounded-full" />
             <div className="min-w-0 flex-1 rounded-sm bg-muted px-3 py-1.5 text-sm">
               <p className="text-xs text-muted-foreground">
-                <strong className="text-foreground">{c.author?.display_name ?? "Jogador"}</strong> <AdminCrown userId={c.author?.id} /> · {timeAgo(c.created_at)}
+                <MemberName profile={c.author} className="font-bold text-foreground" /> <AdminCrown userId={c.author?.id} /> · {timeAgo(c.created_at)}
               </p>
               <p className="whitespace-pre-wrap break-words">{c.content}</p>
             </div>

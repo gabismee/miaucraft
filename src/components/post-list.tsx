@@ -1,3 +1,4 @@
+import { MemberName } from "@/components/member-name";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bookmark, Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
@@ -19,7 +20,7 @@ import { cn } from "@/lib/utils";
 const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : "Algo deu errado.");
 
 const POST_SELECT =
-  "id, content, image_url, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url), post_comments(count), post_likes(user_id), post_saves(user_id), poll_options(id, label, position, poll_votes(user_id))";
+  "id, content, image_url, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), post_comments(count), post_likes(user_id), post_saves(user_id), poll_options(id, label, position, poll_votes(user_id))";
 
 type PostRow = {
   id: string;
@@ -237,7 +238,7 @@ function PostCard({
           <Repeat2 className="size-4" />
           {repostedBy.author ? (
             <Link to="/membro/$userId" params={{ userId: repostedBy.author.id }} className="hover:underline">
-              {repostedBy.author.display_name}
+              <MemberName profile={repostedBy.author} />
             </Link>
           ) : (
             "Jogador"
@@ -401,7 +402,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
     queryFn: async () => {
       const { data, error } = await supabase
         .from("post_comments")
-        .select("id, content, created_at, edited_at, author_id, author:profiles(id, display_name, avatar_url)")
+        .select("id, content, created_at, edited_at, author_id, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)")
         .eq("post_id", postId)
         .order("created_at")
         .limit(200);

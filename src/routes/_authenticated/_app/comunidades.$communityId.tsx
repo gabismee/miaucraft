@@ -1,3 +1,4 @@
+import { MemberName } from "@/components/member-name";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -66,7 +67,7 @@ export const Route = createFileRoute("/_authenticated/_app/comunidades/$communit
 });
 
 const MESSAGE_SELECT =
-  "id, content, image_url, pinned, deleted, edited_at, created_at, author_id, reply_to, mentions, author:profiles!messages_author_id_fkey(id, display_name, avatar_url), message_reactions(emoji, user_id), message_favorites(user_id), message_poll_options(id, label, position, message_poll_votes(user_id))";
+  "id, content, image_url, pinned, deleted, edited_at, created_at, author_id, reply_to, mentions, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), message_reactions(emoji, user_id), message_favorites(user_id), message_poll_options(id, label, position, message_poll_votes(user_id))";
 
 type Message = {
   id: string;
@@ -220,7 +221,7 @@ function Chat() {
       const pattern = `%${searchFor.replace(/[\\%_]/g, "\\$&")}%`;
       const { data, error } = await supabase
         .from("messages")
-        .select("id, content, created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url)")
+        .select("id, content, created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)")
         .eq("community_id", communityId)
         .eq("deleted", false)
         .ilike("content", pattern)
@@ -238,7 +239,7 @@ function Chat() {
       const { data, error } = await supabase
         .from("message_favorites")
         .select(
-          "created_at, message:messages!inner(id, content, image_url, created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url))",
+          "created_at, message:messages!inner(id, content, image_url, created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font))",
         )
         .eq("message.community_id", communityId)
         .eq("message.deleted", false)
@@ -804,7 +805,7 @@ function Chat() {
                 <UserAvatar name={authorName} path={m.author?.avatar_url ?? null} className="size-8" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted-foreground">
-                    <span className={mine ? "font-semibold text-primary" : "font-semibold text-foreground"}>{authorName}</span>{" "}
+                    <span className={mine ? "font-semibold text-primary" : "font-semibold text-foreground"}><MemberName profile={m.author} /></span>{" "}
                     <AdminCrown userId={m.author_id} /> · {timeAgo(m.created_at)}
                     {m.edited_at && !m.deleted ? " · editada" : ""}
                     {isFavorite && (

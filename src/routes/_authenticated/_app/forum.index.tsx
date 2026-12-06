@@ -1,3 +1,4 @@
+import { MemberName } from "@/components/member-name";
 import { AdminCrown } from "@/components/role-badge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -48,7 +49,7 @@ function Forum() {
       const { data, error } = await supabase
         .from("forum_topics")
         .select(
-          "id, title, body, category, server, created_at, author:profiles!forum_topics_author_id_fkey(id, display_name, avatar_url), forum_replies(count), forum_topic_votes(user_id, value)",
+          "id, title, body, category, server, created_at, author:profiles!forum_topics_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), forum_replies(count), forum_topic_votes(user_id, value)",
         )
         .order("created_at", { ascending: false })
         .limit(200);
@@ -197,7 +198,7 @@ function Forum() {
                   </span>
                   <ServerBadge server={t.server} />
                   <span>
-                    por <span className="font-semibold text-foreground">{t.author?.display_name ?? "Jogador"}</span> <AdminCrown userId={t.author?.id} />
+                    por <MemberName profile={t.author} className="font-semibold text-foreground" /> <AdminCrown userId={t.author?.id} />
                   </span>
                   <span>· {timeAgo(t.created_at)}</span>
                 </p>

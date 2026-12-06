@@ -33,7 +33,7 @@ function WikiEntry() {
       const { data, error } = await supabase
         .from("wiki_entries")
         .select(
-          "*, author:profiles!wiki_entries_author_id_fkey(id, display_name, avatar_url), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
+          "*, author:profiles!wiki_entries_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
         )
         .eq("id", entryId)
         .maybeSingle();

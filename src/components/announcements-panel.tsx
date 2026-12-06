@@ -27,7 +27,7 @@ export function AnnouncementsPanel({ filter }: { filter: ServerFilter }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("announcements")
-        .select("id, content, active, server, created_at, author:profiles!announcements_author_id_fkey(id, display_name, avatar_url), announcement_likes(user_id)")
+        .select("id, content, active, server, created_at, author:profiles!announcements_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), announcement_likes(user_id)")
         .order("created_at", { ascending: false })
         .limit(100);
       if (error) throw error;

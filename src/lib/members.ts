@@ -9,7 +9,7 @@ export function useMemberDirectory() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, display_name, avatar_url")
+        .select("id, display_name, avatar_url, name_color, name_color_2, name_font")
         .eq("status", "approved")
         .order("display_name")
         .limit(1000);

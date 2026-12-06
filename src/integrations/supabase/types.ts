@@ -1590,6 +1590,8 @@ export type Database = {
           music_youtube_id: string | null
           muted_notifications: string[]
           name_color: string | null
+          name_color_2: string | null
+          name_font: string | null
           pronouns: string
           status: string
           thought: string
@@ -1618,6 +1620,8 @@ export type Database = {
           music_youtube_id?: string | null
           muted_notifications?: string[]
           name_color?: string | null
+          name_color_2?: string | null
+          name_font?: string | null
           pronouns?: string
           status?: string
           thought?: string
@@ -1645,6 +1649,8 @@ export type Database = {
           music_youtube_id?: string | null
           muted_notifications?: string[]
           name_color?: string | null
+          name_color_2?: string | null
+          name_font?: string | null
           pronouns?: string
           status?: string
           thought?: string

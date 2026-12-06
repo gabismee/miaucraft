@@ -1,3 +1,4 @@
+import { MemberName } from "@/components/member-name";
 import grassBlock from "@/assets/grass-block.png.asset.json";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -189,9 +190,8 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <h1
               className="min-w-0 break-words text-2xl font-bold leading-tight"
-              style={isHexColor(m.name_color) ? { color: m.name_color } : undefined}
             >
-              {m.display_name}
+              <MemberName profile={m} />
             </h1>
             {m.role === "admin" ? (
               <CrownIcon className="size-6" />
@@ -299,7 +299,7 @@ function FollowList({
       const { data, error } = await supabase
         .from("follows")
         .select(
-          "follower:profiles!follows_follower_id_fkey(id, display_name, avatar_url), following:profiles!follows_following_id_fkey(id, display_name, avatar_url)",
+          "follower:profiles!follows_follower_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), following:profiles!follows_following_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)",
         )
         .eq(kind === "followers" ? "following_id" : "follower_id", userId)
         .order("created_at", { ascending: false })
@@ -331,7 +331,7 @@ function FollowList({
                 className="flex items-center gap-3 rounded-sm p-2 font-bold hover:bg-muted"
               >
                 <UserAvatar name={p.display_name} path={p.avatar_url} className="rounded-full" />
-                <span className="truncate">{p.display_name}</span>
+                <MemberName profile={p} className="truncate" />
                 <AdminCrown userId={p.id} />
               </Link>
             </li>

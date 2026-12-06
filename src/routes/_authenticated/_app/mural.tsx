@@ -49,7 +49,7 @@ function Market() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("market_listings")
-        .select("*, author:profiles(id, display_name, avatar_url)")
+        .select("*, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)")
         .order("closed")
         .order("created_at", { ascending: false })
         .limit(200);

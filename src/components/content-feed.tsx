@@ -12,7 +12,7 @@ function useContentReposts() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("content_reposts")
-        .select("id, user_id, quiz_id, wiki_id, created_at, user:profiles(id, display_name, avatar_url)")
+        .select("id, user_id, quiz_id, wiki_id, created_at, user:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)")
         .order("created_at", { ascending: false })
         .limit(300);
       if (error) throw error;

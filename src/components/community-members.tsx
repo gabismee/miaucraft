@@ -1,3 +1,4 @@
+import { MemberName } from "@/components/member-name";
 import { AdminCrown } from "@/components/role-badge";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -115,7 +116,7 @@ export function CommunityMembers({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
-                        <span className="truncate text-sm font-bold">{name}</span>
+                        <MemberName profile={m.profile} className="truncate text-sm font-bold" />
                         <AdminCrown userId={m.user_id} />
                         {isCreator && <span className="rounded-full bg-gold px-2 text-[11px] font-bold text-gold-foreground">Criou</span>}
                         {isAdmin && !isCreator && (

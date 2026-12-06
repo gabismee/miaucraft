@@ -54,7 +54,7 @@ export function ProfileWall({
       const { data, error } = await supabase
         .from("wall_messages")
         .select(
-          "id, content, created_at, edited_at, author_id, reply_to, author:profiles!wall_messages_author_id_fkey(id, display_name, avatar_url)",
+          "id, content, created_at, edited_at, author_id, reply_to, author:profiles!wall_messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)",
         )
         .eq("profile_id", profileId)
         .order("created_at", { ascending: false })
