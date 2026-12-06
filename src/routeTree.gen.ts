@@ -10,33 +10,178 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/_app'
+import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticated/_app/admin'
+import { Route as AuthenticatedAppFeedRouteImport } from './routes/_authenticated/_app/feed'
+import { Route as AuthenticatedAppPerfilRouteImport } from './routes/_authenticated/_app/perfil'
+import { Route as AuthenticatedAppSuporteRouteImport } from './routes/_authenticated/_app/suporte'
+import { Route as AuthenticatedAppComunidadesIndexRouteImport } from './routes/_authenticated/_app/comunidades.index'
+import { Route as AuthenticatedAppComunidadesCommunityIdRouteImport } from './routes/_authenticated/_app/comunidades.$communityId'
+import { Route as AuthenticatedAppForumIndexRouteImport } from './routes/_authenticated/_app/forum.index'
+import { Route as AuthenticatedAppForumTopicIdRouteImport } from './routes/_authenticated/_app/forum.$topicId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAppAdminRoute = AuthenticatedAppAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppFeedRoute = AuthenticatedAppFeedRouteImport.update({
+  id: '/feed',
+  path: '/feed',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppPerfilRoute = AuthenticatedAppPerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppSuporteRoute = AuthenticatedAppSuporteRouteImport.update({
+  id: '/suporte',
+  path: '/suporte',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppComunidadesIndexRoute =
+  AuthenticatedAppComunidadesIndexRouteImport.update({
+    id: '/comunidades/',
+    path: '/comunidades/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppComunidadesCommunityIdRoute =
+  AuthenticatedAppComunidadesCommunityIdRouteImport.update({
+    id: '/comunidades/$communityId',
+    path: '/comunidades/$communityId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppForumIndexRoute =
+  AuthenticatedAppForumIndexRouteImport.update({
+    id: '/forum/',
+    path: '/forum/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppForumTopicIdRoute =
+  AuthenticatedAppForumTopicIdRouteImport.update({
+    id: '/forum/$topicId',
+    path: '/forum/$topicId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAppAdminRoute
+  '/feed': typeof AuthenticatedAppFeedRoute
+  '/perfil': typeof AuthenticatedAppPerfilRoute
+  '/suporte': typeof AuthenticatedAppSuporteRoute
+  '/comunidades/$communityId': typeof AuthenticatedAppComunidadesCommunityIdRoute
+  '/forum/$topicId': typeof AuthenticatedAppForumTopicIdRoute
+  '/comunidades/': typeof AuthenticatedAppComunidadesIndexRoute
+  '/forum/': typeof AuthenticatedAppForumIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAppAdminRoute
+  '/feed': typeof AuthenticatedAppFeedRoute
+  '/perfil': typeof AuthenticatedAppPerfilRoute
+  '/suporte': typeof AuthenticatedAppSuporteRoute
+  '/comunidades/$communityId': typeof AuthenticatedAppComunidadesCommunityIdRoute
+  '/forum/$topicId': typeof AuthenticatedAppForumTopicIdRoute
+  '/comunidades': typeof AuthenticatedAppComunidadesIndexRoute
+  '/forum': typeof AuthenticatedAppForumIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/_app': typeof AuthenticatedAppRouteWithChildren
+  '/_authenticated/_app/admin': typeof AuthenticatedAppAdminRoute
+  '/_authenticated/_app/feed': typeof AuthenticatedAppFeedRoute
+  '/_authenticated/_app/perfil': typeof AuthenticatedAppPerfilRoute
+  '/_authenticated/_app/suporte': typeof AuthenticatedAppSuporteRoute
+  '/_authenticated/_app/comunidades/$communityId': typeof AuthenticatedAppComunidadesCommunityIdRoute
+  '/_authenticated/_app/forum/$topicId': typeof AuthenticatedAppForumTopicIdRoute
+  '/_authenticated/_app/comunidades/': typeof AuthenticatedAppComunidadesIndexRoute
+  '/_authenticated/_app/forum/': typeof AuthenticatedAppForumIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/admin'
+    | '/feed'
+    | '/perfil'
+    | '/suporte'
+    | '/comunidades/$communityId'
+    | '/forum/$topicId'
+    | '/comunidades/'
+    | '/forum/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/admin'
+    | '/feed'
+    | '/perfil'
+    | '/suporte'
+    | '/comunidades/$communityId'
+    | '/forum/$topicId'
+    | '/comunidades'
+    | '/forum'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/reset-password'
+    | '/_authenticated/_app'
+    | '/_authenticated/_app/admin'
+    | '/_authenticated/_app/feed'
+    | '/_authenticated/_app/perfil'
+    | '/_authenticated/_app/suporte'
+    | '/_authenticated/_app/comunidades/$communityId'
+    | '/_authenticated/_app/forum/$topicId'
+    | '/_authenticated/_app/comunidades/'
+    | '/_authenticated/_app/forum/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +193,135 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/_app': {
+      id: '/_authenticated/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedAppRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/_app/admin': {
+      id: '/_authenticated/_app/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAppAdminRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/feed': {
+      id: '/_authenticated/_app/feed'
+      path: '/feed'
+      fullPath: '/feed'
+      preLoaderRoute: typeof AuthenticatedAppFeedRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/perfil': {
+      id: '/_authenticated/_app/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof AuthenticatedAppPerfilRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/suporte': {
+      id: '/_authenticated/_app/suporte'
+      path: '/suporte'
+      fullPath: '/suporte'
+      preLoaderRoute: typeof AuthenticatedAppSuporteRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/comunidades/': {
+      id: '/_authenticated/_app/comunidades/'
+      path: '/comunidades'
+      fullPath: '/comunidades/'
+      preLoaderRoute: typeof AuthenticatedAppComunidadesIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/comunidades/$communityId': {
+      id: '/_authenticated/_app/comunidades/$communityId'
+      path: '/comunidades/$communityId'
+      fullPath: '/comunidades/$communityId'
+      preLoaderRoute: typeof AuthenticatedAppComunidadesCommunityIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/forum/': {
+      id: '/_authenticated/_app/forum/'
+      path: '/forum'
+      fullPath: '/forum/'
+      preLoaderRoute: typeof AuthenticatedAppForumIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/forum/$topicId': {
+      id: '/_authenticated/_app/forum/$topicId'
+      path: '/forum/$topicId'
+      fullPath: '/forum/$topicId'
+      preLoaderRoute: typeof AuthenticatedAppForumTopicIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
   }
 }
 
+interface AuthenticatedAppRouteChildren {
+  AuthenticatedAppAdminRoute: typeof AuthenticatedAppAdminRoute
+  AuthenticatedAppFeedRoute: typeof AuthenticatedAppFeedRoute
+  AuthenticatedAppPerfilRoute: typeof AuthenticatedAppPerfilRoute
+  AuthenticatedAppSuporteRoute: typeof AuthenticatedAppSuporteRoute
+  AuthenticatedAppComunidadesCommunityIdRoute: typeof AuthenticatedAppComunidadesCommunityIdRoute
+  AuthenticatedAppForumTopicIdRoute: typeof AuthenticatedAppForumTopicIdRoute
+  AuthenticatedAppComunidadesIndexRoute: typeof AuthenticatedAppComunidadesIndexRoute
+  AuthenticatedAppForumIndexRoute: typeof AuthenticatedAppForumIndexRoute
+}
+
+const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
+  AuthenticatedAppAdminRoute: AuthenticatedAppAdminRoute,
+  AuthenticatedAppFeedRoute: AuthenticatedAppFeedRoute,
+  AuthenticatedAppPerfilRoute: AuthenticatedAppPerfilRoute,
+  AuthenticatedAppSuporteRoute: AuthenticatedAppSuporteRoute,
+  AuthenticatedAppComunidadesCommunityIdRoute:
+    AuthenticatedAppComunidadesCommunityIdRoute,
+  AuthenticatedAppForumTopicIdRoute: AuthenticatedAppForumTopicIdRoute,
+  AuthenticatedAppComunidadesIndexRoute: AuthenticatedAppComunidadesIndexRoute,
+  AuthenticatedAppForumIndexRoute: AuthenticatedAppForumIndexRoute,
+}
+
+const AuthenticatedAppRouteWithChildren =
+  AuthenticatedAppRoute._addFileChildren(AuthenticatedAppRouteChildren)
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,0 +1,113 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { timeAgo } from "@/components/user-avatar";
+import { supabase } from "@/integrations/supabase/client";
+import { useMe } from "@/lib/me";
+
+export const Route = createFileRoute("/_authenticated/_app/suporte")({
+  head: () => ({ meta: [{ title: "Suporte — SmiauP" }] }),
+  component: Support,
+});
+
+const STATUS: Record<string, string> = { aberto: "Aberto", em_andamento: "Em andamento", resolvido: "Resolvido" };
+
+function Support() {
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  const [kind, setKind] = useState<"erro" | "suporte">("erro");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+
+  const tickets = useQuery({
+    queryKey: ["my-tickets", me?.id],
+    enabled: !!me,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("support_tickets")
+        .select("*")
+        .eq("author_id", me!.id)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const create = useMutation({
+    mutationFn: async () => {
+      if (!me) return;
+      if (title.trim().length < 3) throw new Error("Escreva um título para o pedido.");
+      const { error } = await supabase
+        .from("support_tickets")
+        .insert({ author_id: me.id, kind, title: title.trim(), description: description.trim() });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setTitle("");
+      setDescription("");
+      toast.success("Pedido enviado para a administração!");
+      qc.invalidateQueries({ queryKey: ["my-tickets"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-5">
+      <h1 className="text-3xl font-bold">Suporte</h1>
+      <form
+        className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block"
+        onSubmit={(e) => {
+          e.preventDefault();
+          create.mutate();
+        }}
+      >
+        <div className="flex gap-2">
+          <Button type="button" variant={kind === "erro" ? "default" : "outline"} onClick={() => setKind("erro")}>
+            Reportar erro
+          </Button>
+          <Button type="button" variant={kind === "suporte" ? "default" : "outline"} onClick={() => setKind("suporte")}>
+            Pedir suporte
+          </Button>
+        </div>
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título" maxLength={120} />
+        <Textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder={kind === "erro" ? "O que aconteceu? Como repetir o erro?" : "Com o que você precisa de ajuda?"}
+          rows={4}
+          maxLength={4000}
+        />
+        <Button type="submit" disabled={create.isPending}>
+          Enviar
+        </Button>
+      </form>
+
+      <h2 className="text-xl font-semibold">Meus pedidos</h2>
+      {tickets.data?.length === 0 && <p className="text-sm text-muted-foreground">Você ainda não enviou pedidos.</p>}
+      {tickets.data?.map((t) => (
+        <article key={t.id} className="space-y-2 rounded-sm border border-border bg-card p-4">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-sm bg-secondary px-2 py-0.5 font-semibold text-secondary-foreground">
+              {t.kind === "erro" ? "Erro" : "Suporte"}
+            </span>
+            <span className="rounded-sm bg-muted px-2 py-0.5 font-semibold">{STATUS[t.status] ?? t.status}</span>
+            <span className="text-muted-foreground">{timeAgo(t.created_at)}</span>
+          </div>
+          <h3 className="font-sans text-base font-semibold">{t.title}</h3>
+          {t.description && <p className="whitespace-pre-wrap break-words text-sm">{t.description}</p>}
+          {t.staff_response && (
+            <p className="whitespace-pre-wrap rounded-sm border-l-4 border-primary bg-muted p-3 text-sm">
+              <span className="font-semibold text-primary">Resposta da equipe: </span>
+              {t.staff_response}
+            </p>
+          )}
+        </article>
+      ))}
+    </div>
+  );
+}

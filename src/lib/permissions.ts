@@ -1,0 +1,20 @@
+export type Role = "admin" | "moderator" | "user";
+
+export const ROLE_LABEL: Record<Role, string> = {
+  admin: "ADM",
+  moderator: "Moderador",
+  user: "Membro",
+};
+
+/** Highest role a person holds; no role row means a normal member. */
+export function topRole(roles: readonly string[]): Role {
+  if (roles.includes("admin")) return "admin";
+  if (roles.includes("moderator")) return "moderator";
+  return "user";
+}
+
+/** Only ADMs approve/refuse, ban, remove members, create invites and change roles. */
+export const canManageMembers = (role: Role) => role === "admin";
+
+/** ADMs and moderators moderate chats, posts, reports and support requests. */
+export const canModerate = (role: Role) => role === "admin" || role === "moderator";

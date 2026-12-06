@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- All access control lives in database row-level security plus `SECURITY DEFINER` functions (`is_approved`, `is_staff`, `is_admin`, `admin_*`, `edit_message`, `delete_message`); UI checks in `src/lib/permissions.ts` only hide controls. Why: the browser is untrusted.
+- Member status and roles are never client-writable; they change only through the `admin_*` functions. Why: prevents privilege escalation.
+- Images live in the private `media` bucket; tables store the storage path and the UI resolves it with `useSignedUrl`. Why: public buckets are blocked in this workspace.
+- Signed-in pages live under `src/routes/_authenticated/_app/` and read data in the browser with TanStack Query + the Supabase client. Why: the session is browser-only (`ssr: false`).
+- Account deletion is the only service-role operation (`src/lib/admin.functions.ts`). Why: keep privileged code minimal.
