@@ -1,21 +1,41 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { BarChart3, FileText, Gamepad2, ImagePlus, Plus, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { BarChart3, BookOpen, FileText, Gamepad2, ImagePlus, type LucideIcon, PenLine, Plus, Search, Trash2, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { PostList } from "@/components/post-list";
+import { type FeedExtra, PostList } from "@/components/post-list";
+import { QuizForm } from "@/components/quiz-form";
+import { QuizBrowser, QuizCard, quizMatches, useQuizzes } from "@/components/quiz-list";
 import { RichEditor } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { timeAgo } from "@/components/user-avatar";
+import { WikiFeedCard, WikiForm, WikiGrid, useWikiEntries, wikiMatches } from "@/components/wiki";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
 import { plainText, POST_MAX_CHARS } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 
+const TYPES = ["tudo", "post", "poll", "quiz", "wiki"] as const;
+type FeedType = (typeof TYPES)[number];
+const TYPE_LABEL: Record<FeedType, string> = { tudo: "Tudo", post: "Publicações", poll: "Enquetes", quiz: "Quizzes", wiki: "Wikis" };
+
+type Kind = Exclude<FeedType, "tudo">;
+const KINDS: { id: Kind; label: string; icon: LucideIcon }[] = [
+  { id: "post", label: "Publicação", icon: PenLine },
+  { id: "poll", label: "Enquete", icon: BarChart3 },
+  { id: "quiz", label: "Quiz", icon: Gamepad2 },
+  { id: "wiki", label: "Wiki", icon: BookOpen },
+];
+
 export const Route = createFileRoute("/_authenticated/_app/feed")({
   head: () => ({ meta: [{ title: "Publicações — MiauCraft" }] }),
+  // `?tipo=quiz` opens the list already filtered (used by the "back" links of a quiz or wiki page).
+  validateSearch: (search: Record<string, unknown>): { tipo?: Kind } => {
+    const tipo = KINDS.find((k) => k.id === search["tipo"])?.id;
+    return tipo ? { tipo } : {};
+  },
   component: Feed,
 });
 
@@ -24,6 +44,18 @@ const MAX_POLL_OPTIONS = 4;
 function Feed() {
   const { data: me } = useMe();
   const qc = useQueryClient();
+  const navigate = Route.useNavigate();
+  const type: FeedType = Route.useSearch().tipo ?? "tudo";
+  const setType = (t: FeedType) => navigate({ search: t === "tudo" ? {} : { tipo: t }, replace: true, resetScroll: false });
+  const [kind, setKindState] = useState<Kind>("post");
+  const [search, setSearch] = useState("");
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const quizzes = useQuizzes();
+  const wikis = useWikiEntries();
   const [text, setText] = useState("");
   const [editorKey, setEditorKey] = useState(0);
   const [file, setFile] = useState<File | null>(null);
@@ -50,12 +82,19 @@ function Feed() {
     },
   });
 
+  // An enquete is a publication with options, so choosing it only opens the options.
+  const setKind = (k: Kind) => {
+    setKindState(k);
+    if (k === "poll") setPoll((p) => p ?? ["", ""]);
+    if (k === "post") setPoll(null);
+  };
+
   const reset = () => {
     setText("");
     setInitial("");
     setEditorKey((k) => k + 1);
     setFile(null);
-    setPoll(null);
+    setPoll(kind === "poll" ? ["", ""] : null);
     setDraftId(null);
     setDraftImage(null);
   };
@@ -140,24 +179,44 @@ function Feed() {
   });
 
   const letters = plainText(text).trim().length;
+  // In "Tudo", quizzes and wikis appear among the publications, by date.
+  const extras: FeedExtra[] = [
+    ...(quizzes.data ?? []).filter((q) => quizMatches(q, term)).map((q) => ({ key: `quiz-${q.id}`, at: q.created_at, node: <QuizCard quiz={q} /> })),
+    ...(wikis.data ?? []).filter((e) => wikiMatches(e, term)).map((e) => ({ key: `wiki-${e.id}`, at: e.created_at, node: <WikiFeedCard entry={e} /> })),
+  ];
+  const postFilter = { search: term, ...(type === "post" || type === "poll" ? { kind: type } : {}) };
   const chip = "flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted";
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="title-marker text-3xl font-bold">Publicações</h1>
-        <Button variant="gold" asChild>
-          <Link to="/quizzes">
-            <Gamepad2 /> Quizzes
-          </Link>
-        </Button>
-      </div>
+      <h1 className="title-marker text-3xl font-bold">Publicações</h1>
+      <section className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block">
+        <div role="group" aria-label="O que você quer criar?" className="grid grid-cols-4 gap-1 rounded-md bg-muted p-1">
+          {KINDS.map((k) => (
+            <button
+              key={k.id}
+              type="button"
+              aria-pressed={kind === k.id}
+              onClick={() => setKind(k.id)}
+              className={cn(
+                "flex flex-col items-center gap-1 rounded-sm px-1 py-2 text-xs font-bold transition-colors sm:flex-row sm:justify-center sm:gap-2 sm:text-sm",
+                kind === k.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <k.icon className="size-4" />
+              {k.label}
+            </button>
+          ))}
+        </div>
+        {kind === "quiz" && <QuizForm onDone={() => setType("quiz")} />}
+        {kind === "wiki" && <WikiForm />}
+        {(kind === "post" || kind === "poll") && (
       <form
         onSubmit={(e) => {
           e.preventDefault();
           create.mutate();
         }}
-        className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block"
+        className="space-y-3"
       >
         {draftId && (
           <p className="flex items-center justify-between gap-2 rounded-md bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground">
@@ -222,14 +281,6 @@ function Feed() {
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
           </label>
-          <button
-            type="button"
-            aria-pressed={!!poll}
-            className={cn(chip, poll && "border-primary bg-accent text-accent-foreground")}
-            onClick={() => setPoll(poll ? null : ["", ""])}
-          >
-            <BarChart3 className="size-4" /> Enquete
-          </button>
           {file && (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
               {file.name}
@@ -260,6 +311,8 @@ function Feed() {
           </Button>
         </div>
       </form>
+        )}
+      </section>
       {!!drafts.data?.length && (
         <section className="rounded-sm border border-border bg-card">
           <button
@@ -291,6 +344,7 @@ function Feed() {
                       setDraftId(d.id);
                       setDraftImage(d.image_url);
                       setFile(null);
+                      setKindState(d.poll_options.length > 0 ? "poll" : "post");
                       setPoll(d.poll_options.length > 0 ? [...d.poll_options, ...(d.poll_options.length < 2 ? [""] : [])] : null);
                       setText(d.content);
                       setInitial(d.content);
@@ -315,35 +369,79 @@ function Feed() {
           )}
         </section>
       )}
-      <div className="flex gap-2">
-        {(
-          [
-            ["all", "Todos"],
-            ["following", "Seguindo"],
-            ["saved", "Salvos"],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            aria-pressed={tab === value}
-            onClick={() => setTab(value)}
-            className={cn(
-              "rounded-full px-4 py-1.5 text-sm font-bold",
-              tab === value ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent",
-            )}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="space-y-3 border-t border-border pt-5">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Pesquisar publicações, quizzes e wikis"
+            aria-label="Pesquisar publicações, quizzes e wikis"
+            className="pl-9"
+            maxLength={80}
+          />
+        </div>
+        <div role="group" aria-label="O que mostrar" className="flex flex-wrap gap-2">
+          {TYPES.map((t) => (
+            <button
+              key={t}
+              aria-pressed={type === t}
+              onClick={() => setType(t)}
+              className={cn(
+                "rounded-full px-4 py-1.5 text-sm font-bold",
+                type === t ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent",
+              )}
+            >
+              {TYPE_LABEL[t]}
+            </button>
+          ))}
+        </div>
+        {type !== "quiz" && type !== "wiki" && (
+          <div role="group" aria-label="De quem" className="flex flex-wrap gap-2">
+            {(
+              [
+                ["all", "Todos"],
+                ["following", "Seguindo"],
+                ["saved", "Salvos"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                aria-pressed={tab === value}
+                onClick={() => setTab(value)}
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-bold",
+                  tab === value ? "bg-accent text-accent-foreground ring-1 ring-primary" : "bg-muted text-muted-foreground hover:bg-accent",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      {tab === "all" ? (
-        <PostList emptyText="Ainda não há publicações. Seja a primeira pessoa a postar!" />
+      {type === "quiz" ? (
+        <QuizBrowser search={term} />
+      ) : type === "wiki" ? (
+        <WikiGrid search={term} emptyText="Ainda não há nenhuma wiki. Crie a primeira!" />
+      ) : tab === "all" ? (
+        <PostList
+          {...postFilter}
+          extras={type === "tudo" ? extras : []}
+          emptyText={term ? "Nada encontrado." : "Ainda não há publicações. Seja a primeira pessoa a postar!"}
+        />
       ) : tab === "saved" ? (
-        <PostList saved emptyText="Você ainda não salvou nenhuma publicação. Toque em “Salvar” em uma publicação para guardá-la aqui." />
+        <PostList
+          saved
+          {...postFilter}
+          emptyText={term ? "Nada encontrado." : "Você ainda não salvou nenhuma publicação. Toque em “Salvar” em uma publicação para guardá-la aqui."}
+        />
       ) : following.data ? (
         <PostList
           authorIds={following.data}
-          emptyText="Nada por aqui ainda. Siga outras pessoas para ver as publicações delas."
+          {...postFilter}
+          emptyText={term ? "Nada encontrado." : "Nada por aqui ainda. Siga outras pessoas para ver as publicações delas."}
         />
       ) : (
         <p className="text-muted-foreground">Carregando…</p>

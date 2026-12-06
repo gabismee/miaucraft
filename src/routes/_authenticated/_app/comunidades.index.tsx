@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ImagePlus, LogIn, LogOut, Plus, Trash2, Users, X } from "lucide-react";
+import { ImagePlus, LogIn, LogOut, Plus, Search, Trash2, Users, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CommunityImage } from "@/components/community-image";
@@ -41,6 +41,8 @@ function Communities() {
   const [file, setFile] = useState<File | null>(null);
   const [server, setServer] = useState<ServerId>("ambos");
   const [filter, setFilter] = useState<ServerFilter>("todos");
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLowerCase();
 
   const list = useQuery({
     queryKey: ["communities"],
@@ -54,6 +56,10 @@ function Communities() {
       return data;
     },
   });
+
+  const shown = (list.data ?? []).filter(
+    (c) => matchesServer(c.server, filter) && (!term || `${c.name} ${c.topic} ${c.description ?? ""}`.toLowerCase().includes(term)),
+  );
 
   const create = useMutation({
     mutationFn: async () => {
@@ -95,7 +101,7 @@ function Communities() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="title-marker text-3xl font-bold">Comunidades</h1>
         <Button variant={open ? "outline" : "gold"} onClick={() => setOpen((o) => !o)}>
           {open ? "Cancelar" : (<><Plus /> Criar comunidade</>)}
@@ -176,9 +182,26 @@ function Communities() {
           </div>
         </form>
       )}
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Pesquisar comunidades"
+          aria-label="Pesquisar comunidades"
+          className="pl-9"
+          maxLength={60}
+        />
+      </div>
       <ServerFilterBar value={filter} onChange={setFilter} />
+      {list.data && shown.length === 0 && (
+        <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
+          {term ? "Nenhuma comunidade encontrada." : "Nenhuma comunidade por aqui ainda."}
+        </p>
+      )}
       <ul className="grid gap-4 sm:grid-cols-2">
-        {list.data?.filter((c) => matchesServer(c.server, filter)).map((c) => {
+        {shown.map((c) => {
           const n = unread[c.id] ?? 0;
           const isMember = joined.includes(c.id);
           return (

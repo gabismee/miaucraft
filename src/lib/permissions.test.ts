@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canChooseCommunityAdmins, canManageCommunity, sortMembers } from "./communities";
-import { canManageMembers, canModerate, canPostEvents, canWriteOnWall, topRole } from "./permissions";
+import { canManageMembers, canModerate, canPostAnnouncements, canPostEvents, canWriteOnWall, topRole } from "./permissions";
 
 describe("permissões por cargo", () => {
   it("ADM pode banir, aceitar e recusar membros", () => {
@@ -19,6 +19,11 @@ describe("permissões por cargo", () => {
     expect(canPostEvents("admin")).toBe(true);
     expect(canPostEvents("moderator")).toBe(false);
     expect(canPostEvents("user")).toBe(false);
+  });
+  it("só ADM publica, edita e apaga avisos", () => {
+    expect(canPostAnnouncements("admin")).toBe(true);
+    expect(canPostAnnouncements("moderator")).toBe(false);
+    expect(canPostAnnouncements("user")).toBe(false);
   });
   it("quem não tem cargo é membro comum", () => {
     expect(topRole([])).toBe("user");

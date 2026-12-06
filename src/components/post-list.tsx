@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bookmark, Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { PollBars } from "@/components/poll-bars";
 import { RichEditor, RichText } from "@/components/rich-text";
@@ -44,14 +44,25 @@ type Filter = {
   postId?: string;
   /** Only the publications the signed-in member saved. */
   saved?: boolean;
+  /** Only normal publications, or only the ones with an enquete. */
+  kind?: "post" | "poll";
+  /** Only publications whose text contains these words. */
+  search?: string;
+  /** Other things (quizzes, wikis) shown among the publications, by date. */
+  extras?: FeedExtra[];
 };
+
+export type FeedExtra = { key: string; at: string; node: ReactNode };
+
+/** Makes typed words safe to use inside a "contains" search. */
+const likePattern = (words: string) => `%${words.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 const pill = "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold transition-transform active:scale-90";
 
 /** Posts (newest first) with likes, reposts, polls and comments. */
-export function PostList({ authorId, authorIds, postId, saved, emptyText }: Filter & { emptyText: string }) {
+export function PostList({ authorId, authorIds, postId, saved, kind, search = "", extras, emptyText }: Filter & { emptyText: string }) {
   const posts = useQuery({
-    queryKey: ["posts", authorId ?? postId ?? authorIds ?? (saved ? "saved" : "all")],
+    queryKey: ["posts", authorId ?? postId ?? authorIds ?? (saved ? "saved" : "all"), search],
     queryFn: async () => {
       if (authorIds && authorIds.length === 0) return { rows: [], byId: {}, reposts: [] };
       let savedIds: string[] | null = null;
@@ -66,6 +77,7 @@ export function PostList({ authorId, authorIds, postId, saved, emptyText }: Filt
       if (authorId) q = q.eq("author_id", authorId);
       if (authorIds) q = q.in("author_id", authorIds);
       if (postId) q = q.eq("id", postId);
+      if (search) q = q.ilike("content", likePattern(search));
       const { data, error } = await q;
       if (error) throw error;
       let rows = data as unknown as PostRow[];
@@ -97,27 +109,37 @@ export function PostList({ authorId, authorIds, postId, saved, emptyText }: Filt
     },
   });
 
+  const cards: FeedExtra[] = (posts.data?.rows ?? []).flatMap((row) => {
+    const post = row.repost_of ? posts.data?.byId[row.repost_of] : row;
+    if (!post) return [];
+    if (kind && post.poll_options.length > 0 !== (kind === "poll")) return [];
+    return [
+      {
+        key: row.id,
+        at: row.created_at,
+        node: (
+          <PostCard
+            post={post}
+            repostedBy={row.repost_of ? { author: row.author, at: row.created_at } : null}
+            reposters={(posts.data?.reposts ?? []).filter((r) => r.repost_of === post.id).map((r) => r.author_id)}
+          />
+        ),
+      },
+    ];
+  });
+  // Without extras the publications keep the order they came in (saved ones: by when they were saved).
+  const items = extras?.length ? [...cards, ...extras].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) : cards;
+
   return (
     <div className="space-y-5">
       {posts.isLoading && <p className="text-muted-foreground">Carregando…</p>}
       {posts.isError && <p className="text-destructive">Não foi possível carregar as publicações.</p>}
-      {posts.data?.rows.length === 0 && (
+      {posts.data && items.length === 0 && (
         <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
           {emptyText}
         </p>
       )}
-      {posts.data?.rows.map((row) => {
-        const post = row.repost_of ? posts.data.byId[row.repost_of] : row;
-        if (!post) return null;
-        return (
-          <PostCard
-            key={row.id}
-            post={post}
-            repostedBy={row.repost_of ? { author: row.author, at: row.created_at } : null}
-            reposters={posts.data.reposts.filter((r) => r.repost_of === post.id).map((r) => r.author_id)}
-          />
-        );
-      })}
+      {posts.data && items.map((item) => <div key={item.key}>{item.node}</div>)}
     </div>
   );
 }

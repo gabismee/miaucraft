@@ -92,6 +92,13 @@
       "when": 1796524488776,
       "tag": "0012_server_tags_and_staff_delete_reports_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796525470281,
+      "tag": "0013_news_likes_admin_only",
+      "breakpoints": true
     }
   ]
 }

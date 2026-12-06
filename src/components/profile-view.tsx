@@ -8,6 +8,7 @@ import { EditProfile, songOf } from "@/components/profile-edit";
 import { ProfileFlags } from "@/components/profile-flags";
 import { ProfileMusic } from "@/components/profile-music";
 import { ProfileWall } from "@/components/profile-wall";
+import { WikiGrid } from "@/components/wiki";
 import { CrownIcon } from "@/components/role-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,12 +23,12 @@ import { cn } from "@/lib/utils";
 const onError = (e: Error) => toast.error(e.message);
 
 /** Profile page in the style of a social network: cover, photo, bio, followers and posts. */
-export function ProfileView({ userId, initialTab = "posts" }: { userId: string; initialTab?: "posts" | "wall" }) {
+export function ProfileView({ userId, initialTab = "posts" }: { userId: string; initialTab?: "posts" | "wall" | "wiki" }) {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const mine = me?.id === userId;
   const [editOpen, setEditOpen] = useState(false);
-  const [tab, setTab] = useState(initialTab);
+  const [tab, setTab] = useState<"posts" | "wall" | "wiki">(initialTab);
   const [listOpen, setListOpen] = useState<"followers" | "following" | null>(null);
 
   const member = useQuery({
@@ -223,10 +224,11 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-1 rounded-md border border-border bg-card p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-md border border-border bg-card p-1">
         {(
           [
             ["posts", "Publicações"],
+            ["wiki", "Wikis"],
             ["wall", "Mural"],
           ] as const
         ).map(([value, label]) => (
@@ -248,6 +250,8 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
           authorId={userId}
           emptyText={mine ? "Você ainda não publicou nada." : "Este membro ainda não publicou nada."}
         />
+      ) : tab === "wiki" ? (
+        <WikiGrid authorId={userId} emptyText={mine ? "Você ainda não criou nenhuma wiki." : "Este membro ainda não criou nenhuma wiki."} />
       ) : (
         <ProfileWall profileId={userId} permission={m.wall_permission} canWrite={canWrite} />
       )}

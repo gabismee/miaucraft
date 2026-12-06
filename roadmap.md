@@ -96,3 +96,10 @@
 - [x] 2 Apagar na administração o que chega dos membros (denúncias, suporte)
 - [x] 3 Modo escuro por padrão; claro/escuro e cor de destaque livre nas configurações
 - [x] 4 Nome MiauCraft; marcar avisos, eventos, comunidades, Mural e Fórum como SMiauP (survival) ou CMiauP (creative)
+
+## Pedido tudo em Publicações + avisos e eventos juntos
+- [x] 1 Sem aba Wiki: ao publicar a pessoa escolhe Publicação, Enquete, Quiz ou Wiki
+- [x] 2 Avisos e eventos numa aba só (só ADM cria, edita e apaga; membros veem, curtem e marcam presença)
+- [x] 3 Wikis aparecem no perfil de quem criou
+- [x] 4 Filtro por tipo e pesquisa em Publicações
+- [x] 5 Lupa de pesquisa em Comunidades

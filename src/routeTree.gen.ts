@@ -16,7 +16,6 @@ import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/_a
 import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticated/_app/admin'
 import { Route as AuthenticatedAppAvisosRouteImport } from './routes/_authenticated/_app/avisos'
 import { Route as AuthenticatedAppConfiguracoesRouteImport } from './routes/_authenticated/_app/configuracoes'
-import { Route as AuthenticatedAppEventosRouteImport } from './routes/_authenticated/_app/eventos'
 import { Route as AuthenticatedAppFeedRouteImport } from './routes/_authenticated/_app/feed'
 import { Route as AuthenticatedAppGaleriaRouteImport } from './routes/_authenticated/_app/galeria'
 import { Route as AuthenticatedAppMuralRouteImport } from './routes/_authenticated/_app/mural'
@@ -28,9 +27,7 @@ import { Route as AuthenticatedAppForumIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedAppForumTopicIdRouteImport } from './routes/_authenticated/_app/forum.$topicId'
 import { Route as AuthenticatedAppMembroUserIdRouteImport } from './routes/_authenticated/_app/membro.$userId'
 import { Route as AuthenticatedAppPublicacaoPostIdRouteImport } from './routes/_authenticated/_app/publicacao.$postId'
-import { Route as AuthenticatedAppQuizzesIndexRouteImport } from './routes/_authenticated/_app/quizzes.index'
 import { Route as AuthenticatedAppQuizzesQuizIdRouteImport } from './routes/_authenticated/_app/quizzes.$quizId'
-import { Route as AuthenticatedAppWikiIndexRouteImport } from './routes/_authenticated/_app/wiki.index'
 import { Route as AuthenticatedAppWikiEntryIdRouteImport } from './routes/_authenticated/_app/wiki.$entryId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -67,11 +64,6 @@ const AuthenticatedAppConfiguracoesRoute =
     path: '/configuracoes',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
-const AuthenticatedAppEventosRoute = AuthenticatedAppEventosRouteImport.update({
-  id: '/eventos',
-  path: '/eventos',
-  getParentRoute: () => AuthenticatedAppRoute,
-} as any)
 const AuthenticatedAppFeedRoute = AuthenticatedAppFeedRouteImport.update({
   id: '/feed',
   path: '/feed',
@@ -133,22 +125,10 @@ const AuthenticatedAppPublicacaoPostIdRoute =
     path: '/publicacao/$postId',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
-const AuthenticatedAppQuizzesIndexRoute =
-  AuthenticatedAppQuizzesIndexRouteImport.update({
-    id: '/quizzes/',
-    path: '/quizzes/',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
 const AuthenticatedAppQuizzesQuizIdRoute =
   AuthenticatedAppQuizzesQuizIdRouteImport.update({
     id: '/quizzes/$quizId',
     path: '/quizzes/$quizId',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppWikiIndexRoute =
-  AuthenticatedAppWikiIndexRouteImport.update({
-    id: '/wiki/',
-    path: '/wiki/',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppWikiEntryIdRoute =
@@ -164,7 +144,6 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAppAdminRoute
   '/avisos': typeof AuthenticatedAppAvisosRoute
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
-  '/eventos': typeof AuthenticatedAppEventosRoute
   '/feed': typeof AuthenticatedAppFeedRoute
   '/galeria': typeof AuthenticatedAppGaleriaRoute
   '/mural': typeof AuthenticatedAppMuralRoute
@@ -178,8 +157,6 @@ export interface FileRoutesByFullPath {
   '/wiki/$entryId': typeof AuthenticatedAppWikiEntryIdRoute
   '/comunidades/': typeof AuthenticatedAppComunidadesIndexRoute
   '/forum/': typeof AuthenticatedAppForumIndexRoute
-  '/quizzes/': typeof AuthenticatedAppQuizzesIndexRoute
-  '/wiki/': typeof AuthenticatedAppWikiIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -187,7 +164,6 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAppAdminRoute
   '/avisos': typeof AuthenticatedAppAvisosRoute
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
-  '/eventos': typeof AuthenticatedAppEventosRoute
   '/feed': typeof AuthenticatedAppFeedRoute
   '/galeria': typeof AuthenticatedAppGaleriaRoute
   '/mural': typeof AuthenticatedAppMuralRoute
@@ -201,8 +177,6 @@ export interface FileRoutesByTo {
   '/wiki/$entryId': typeof AuthenticatedAppWikiEntryIdRoute
   '/comunidades': typeof AuthenticatedAppComunidadesIndexRoute
   '/forum': typeof AuthenticatedAppForumIndexRoute
-  '/quizzes': typeof AuthenticatedAppQuizzesIndexRoute
-  '/wiki': typeof AuthenticatedAppWikiIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -213,7 +187,6 @@ export interface FileRoutesById {
   '/_authenticated/_app/admin': typeof AuthenticatedAppAdminRoute
   '/_authenticated/_app/avisos': typeof AuthenticatedAppAvisosRoute
   '/_authenticated/_app/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
-  '/_authenticated/_app/eventos': typeof AuthenticatedAppEventosRoute
   '/_authenticated/_app/feed': typeof AuthenticatedAppFeedRoute
   '/_authenticated/_app/galeria': typeof AuthenticatedAppGaleriaRoute
   '/_authenticated/_app/mural': typeof AuthenticatedAppMuralRoute
@@ -227,8 +200,6 @@ export interface FileRoutesById {
   '/_authenticated/_app/wiki/$entryId': typeof AuthenticatedAppWikiEntryIdRoute
   '/_authenticated/_app/comunidades/': typeof AuthenticatedAppComunidadesIndexRoute
   '/_authenticated/_app/forum/': typeof AuthenticatedAppForumIndexRoute
-  '/_authenticated/_app/quizzes/': typeof AuthenticatedAppQuizzesIndexRoute
-  '/_authenticated/_app/wiki/': typeof AuthenticatedAppWikiIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -238,7 +209,6 @@ export interface FileRouteTypes {
     | '/admin'
     | '/avisos'
     | '/configuracoes'
-    | '/eventos'
     | '/feed'
     | '/galeria'
     | '/mural'
@@ -252,8 +222,6 @@ export interface FileRouteTypes {
     | '/wiki/$entryId'
     | '/comunidades/'
     | '/forum/'
-    | '/quizzes/'
-    | '/wiki/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -261,7 +229,6 @@ export interface FileRouteTypes {
     | '/admin'
     | '/avisos'
     | '/configuracoes'
-    | '/eventos'
     | '/feed'
     | '/galeria'
     | '/mural'
@@ -275,8 +242,6 @@ export interface FileRouteTypes {
     | '/wiki/$entryId'
     | '/comunidades'
     | '/forum'
-    | '/quizzes'
-    | '/wiki'
   id:
     | '__root__'
     | '/'
@@ -286,7 +251,6 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/admin'
     | '/_authenticated/_app/avisos'
     | '/_authenticated/_app/configuracoes'
-    | '/_authenticated/_app/eventos'
     | '/_authenticated/_app/feed'
     | '/_authenticated/_app/galeria'
     | '/_authenticated/_app/mural'
@@ -300,8 +264,6 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/wiki/$entryId'
     | '/_authenticated/_app/comunidades/'
     | '/_authenticated/_app/forum/'
-    | '/_authenticated/_app/quizzes/'
-    | '/_authenticated/_app/wiki/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -359,13 +321,6 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes'
       fullPath: '/configuracoes'
       preLoaderRoute: typeof AuthenticatedAppConfiguracoesRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/_app/eventos': {
-      id: '/_authenticated/_app/eventos'
-      path: '/eventos'
-      fullPath: '/eventos'
-      preLoaderRoute: typeof AuthenticatedAppEventosRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/_app/feed': {
@@ -445,25 +400,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppPublicacaoPostIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
-    '/_authenticated/_app/quizzes/': {
-      id: '/_authenticated/_app/quizzes/'
-      path: '/quizzes'
-      fullPath: '/quizzes/'
-      preLoaderRoute: typeof AuthenticatedAppQuizzesIndexRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
     '/_authenticated/_app/quizzes/$quizId': {
       id: '/_authenticated/_app/quizzes/$quizId'
       path: '/quizzes/$quizId'
       fullPath: '/quizzes/$quizId'
       preLoaderRoute: typeof AuthenticatedAppQuizzesQuizIdRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/_app/wiki/': {
-      id: '/_authenticated/_app/wiki/'
-      path: '/wiki'
-      fullPath: '/wiki/'
-      preLoaderRoute: typeof AuthenticatedAppWikiIndexRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/_app/wiki/$entryId': {
@@ -480,7 +421,6 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAdminRoute: typeof AuthenticatedAppAdminRoute
   AuthenticatedAppAvisosRoute: typeof AuthenticatedAppAvisosRoute
   AuthenticatedAppConfiguracoesRoute: typeof AuthenticatedAppConfiguracoesRoute
-  AuthenticatedAppEventosRoute: typeof AuthenticatedAppEventosRoute
   AuthenticatedAppFeedRoute: typeof AuthenticatedAppFeedRoute
   AuthenticatedAppGaleriaRoute: typeof AuthenticatedAppGaleriaRoute
   AuthenticatedAppMuralRoute: typeof AuthenticatedAppMuralRoute
@@ -494,15 +434,12 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppWikiEntryIdRoute: typeof AuthenticatedAppWikiEntryIdRoute
   AuthenticatedAppComunidadesIndexRoute: typeof AuthenticatedAppComunidadesIndexRoute
   AuthenticatedAppForumIndexRoute: typeof AuthenticatedAppForumIndexRoute
-  AuthenticatedAppQuizzesIndexRoute: typeof AuthenticatedAppQuizzesIndexRoute
-  AuthenticatedAppWikiIndexRoute: typeof AuthenticatedAppWikiIndexRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAdminRoute: AuthenticatedAppAdminRoute,
   AuthenticatedAppAvisosRoute: AuthenticatedAppAvisosRoute,
   AuthenticatedAppConfiguracoesRoute: AuthenticatedAppConfiguracoesRoute,
-  AuthenticatedAppEventosRoute: AuthenticatedAppEventosRoute,
   AuthenticatedAppFeedRoute: AuthenticatedAppFeedRoute,
   AuthenticatedAppGaleriaRoute: AuthenticatedAppGaleriaRoute,
   AuthenticatedAppMuralRoute: AuthenticatedAppMuralRoute,
@@ -517,8 +454,6 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppWikiEntryIdRoute: AuthenticatedAppWikiEntryIdRoute,
   AuthenticatedAppComunidadesIndexRoute: AuthenticatedAppComunidadesIndexRoute,
   AuthenticatedAppForumIndexRoute: AuthenticatedAppForumIndexRoute,
-  AuthenticatedAppQuizzesIndexRoute: AuthenticatedAppQuizzesIndexRoute,
-  AuthenticatedAppWikiIndexRoute: AuthenticatedAppWikiIndexRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =

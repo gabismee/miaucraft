@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useLocation, useNavigate, type LinkProps } from "@tanstack/react-router";
-import { BookOpen, CalendarDays, ChevronDown, UserRound, type LucideIcon, Hourglass, Images, Megaphone, ClipboardList, LifeBuoy, LogOut, Settings, MessagesSquare, Newspaper, Shield, ShieldAlert, Users } from "lucide-react";
+import { ChevronDown, UserRound, type LucideIcon, Hourglass, Images, Megaphone, ClipboardList, LifeBuoy, LogOut, Settings, MessagesSquare, Newspaper, Shield, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import logo from "@/assets/smiaup-logo.png.asset.json";
@@ -131,10 +131,8 @@ function AppShell() {
     { to: "/feed", label: "Publicações", icon: Newspaper },
     { to: "/forum", label: "Fórum", icon: MessagesSquare },
     { to: "/comunidades", label: "Comunidades", icon: Users, badge: totalUnread, badgeLabel: "mensagens não lidas" },
-    { to: "/eventos", label: "Eventos", icon: CalendarDays },
     { to: "/mural", label: "Mural", icon: ClipboardList },
-    { to: "/wiki", label: "Wiki", icon: BookOpen },
-    { to: "/avisos", label: "Avisos", icon: Megaphone },
+    { to: "/avisos", label: "Avisos e eventos", icon: Megaphone },
     { to: "/galeria", label: "Galeria", icon: Images },
     { to: "/suporte", label: "Suporte", icon: LifeBuoy },
   ];
@@ -209,7 +207,7 @@ function AppShell() {
             <Link
               key={l.to}
               to={l.to}
-              className={cn(pill, l.to === "/feed" && path.startsWith("/quizzes") && activePill.className)}
+              className={cn(pill, l.to === "/feed" && (path.startsWith("/quizzes") || path.startsWith("/wiki")) && activePill.className)}
               activeProps={activePill}
             >
               <l.icon className="size-4" />

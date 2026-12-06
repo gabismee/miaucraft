@@ -9,8 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { timeAgo, UserAvatar } from "@/components/user-avatar";
-import { ServerBadge, ServerPicker } from "@/components/server-tag";
-import type { ServerId } from "@/lib/servers";
 import { supabase } from "@/integrations/supabase/client";
 import { ticketLabel } from "@/lib/support";
 import { removeMember } from "@/lib/admin.functions";
@@ -43,7 +41,6 @@ function Admin() {
       <Tabs defaultValue={admin ? "membros" : "denuncias"}>
         <TabsList className="h-auto flex-wrap">
           {admin && <TabsTrigger value="membros">Membros</TabsTrigger>}
-          <TabsTrigger value="avisos">Avisos</TabsTrigger>
           <TabsTrigger value="denuncias">Denúncias</TabsTrigger>
           <TabsTrigger value="suporte">Suporte</TabsTrigger>
         </TabsList>
@@ -52,9 +49,6 @@ function Admin() {
             <Members myId={me.id} />
           </TabsContent>
         )}
-        <TabsContent value="avisos">
-          <Announcements myId={me.id} />
-        </TabsContent>
         <TabsContent value="denuncias">
           <Reports />
         </TabsContent>
@@ -195,104 +189,6 @@ function Members({ myId }: { myId: string }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function Announcements({ myId }: { myId: string }) {
-  const qc = useQueryClient();
-  const [text, setText] = useState("");
-  const [server, setServer] = useState<ServerId>("ambos");
-
-  const list = useQuery({
-    queryKey: ["announcements-all"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("announcements")
-        .select("id, content, active, server, created_at")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (error) throw error;
-      return data;
-    },
-  });
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["announcements-all"] });
-    qc.invalidateQueries({ queryKey: ["announcements"] });
-  };
-
-  const create = useMutation({
-    mutationFn: async () => {
-      if (text.trim().length < 3) throw new Error("Escreva o aviso.");
-      const { error } = await supabase.from("announcements").insert({ author_id: myId, content: text.trim(), server });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      setText("");
-      refresh();
-    },
-    onError,
-  });
-
-  const toggle = useMutation({
-    mutationFn: async (v: { id: string; active: boolean }) => {
-      const { error } = await supabase.from("announcements").update({ active: v.active }).eq("id", v.id);
-      if (error) throw error;
-    },
-    onSuccess: refresh,
-    onError,
-  });
-
-  const remove = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("announcements").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: refresh,
-    onError,
-  });
-
-  return (
-    <div className="space-y-4">
-      <form
-        className="space-y-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          create.mutate();
-        }}
-      >
-        <Textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Recado que todos vão ver em destaque ao entrar…"
-          rows={2}
-          maxLength={500}
-          className="bg-card"
-        />
-        <ServerPicker value={server} onChange={setServer} />
-        <Button type="submit" disabled={create.isPending}>
-          Publicar aviso
-        </Button>
-      </form>
-      <ul className="space-y-2">
-        {list.data?.length === 0 && <li className="text-muted-foreground">Nenhum aviso ainda.</li>}
-        {list.data?.map((a) => (
-          <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card p-3">
-            <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm">
-              {a.content} <ServerBadge server={a.server} />
-              <span className="block text-xs text-muted-foreground">
-                {a.active ? "Aparecendo para todos" : "Desativado"} · {timeAgo(a.created_at)}
-              </span>
-            </p>
-            <Button size="sm" variant="outline" onClick={() => toggle.mutate({ id: a.id, active: !a.active })}>
-              {a.active ? "Desativar" : "Reativar"}
-            </Button>
-            <Button size="icon" variant="ghost" aria-label="Apagar aviso" onClick={() => remove.mutate(a.id)}>
-              <Trash2 />
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

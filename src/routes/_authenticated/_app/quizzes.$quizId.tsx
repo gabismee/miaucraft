@@ -108,7 +108,7 @@ function QuizPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <Link to="/quizzes" className="flex w-fit items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground">
+      <Link to="/feed" search={{ tipo: "quiz" }} className="flex w-fit items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> Quizzes
       </Link>
 
