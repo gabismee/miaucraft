@@ -157,6 +157,45 @@ export type Database = {
           },
         ]
       }
+      events: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string
+          id: string
+          image_url: string | null
+          starts_at: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          image_url?: string | null
+          starts_at: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          image_url?: string | null
+          starts_at?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       follows: {
         Row: {
           created_at: string
@@ -316,6 +355,110 @@ export type Database = {
           },
         ]
       }
+      message_poll_options: {
+        Row: {
+          id: string
+          label: string
+          message_id: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          label: string
+          message_id: string
+          position?: number
+        }
+        Update: {
+          id?: string
+          label?: string
+          message_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_poll_options_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_poll_votes: {
+        Row: {
+          created_at: string
+          message_id: string
+          option_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          message_id: string
+          option_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          message_id?: string
+          option_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_poll_votes_option_id_message_id_fkey"
+            columns: ["option_id", "message_id"]
+            isOneToOne: false
+            referencedRelation: "message_poll_options"
+            referencedColumns: ["id", "message_id"]
+          },
+          {
+            foreignKeyName: "message_poll_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_reports: {
         Row: {
           created_at: string
@@ -369,7 +512,9 @@ export type Database = {
           edited_at: string | null
           id: string
           image_url: string | null
+          mentions: string[]
           pinned: boolean
+          reply_to: string | null
         }
         ComputedFields: never
         Insert: {
@@ -381,7 +526,9 @@ export type Database = {
           edited_at?: string | null
           id?: string
           image_url?: string | null
+          mentions?: string[]
           pinned?: boolean
+          reply_to?: string | null
         }
         Update: {
           author_id?: string
@@ -392,7 +539,9 @@ export type Database = {
           edited_at?: string | null
           id?: string
           image_url?: string | null
+          mentions?: string[]
           pinned?: boolean
+          reply_to?: string | null
         }
         Relationships: [
           {
@@ -409,11 +558,19 @@ export type Database = {
             referencedRelation: "communities"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
         ]
       }
       notifications: {
         Row: {
           actor_id: string
+          community_id: string | null
           created_at: string
           id: string
           kind: string
@@ -424,6 +581,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actor_id: string
+          community_id?: string | null
           created_at?: string
           id?: string
           kind: string
@@ -433,6 +591,7 @@ export type Database = {
         }
         Update: {
           actor_id?: string
+          community_id?: string | null
           created_at?: string
           id?: string
           kind?: string
@@ -446,6 +605,13 @@ export type Database = {
             columns: ["actor_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
             referencedColumns: ["id"]
           },
           {
@@ -687,6 +853,8 @@ export type Database = {
       }
       support_tickets: {
         Row: {
+          attachment_name: string
+          attachment_url: string | null
           author_id: string
           created_at: string
           description: string
@@ -698,6 +866,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachment_name?: string
+          attachment_url?: string | null
           author_id: string
           created_at?: string
           description?: string
@@ -708,6 +878,8 @@ export type Database = {
           title: string
         }
         Update: {
+          attachment_name?: string
+          attachment_url?: string | null
           author_id?: string
           created_at?: string
           description?: string

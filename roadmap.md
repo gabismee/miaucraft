@@ -33,3 +33,14 @@
 - [x] 9 Seguir pessoas e ver seguidores
 - [x] 10 Bio no perfil
 - [x] 11 Perfil no estilo Amino/Twitter
+
+## Pedido 4
+- [ ] 1 Seletor de cor livre + limite de letras nas publicações
+- [ ] 2 Responder mensagem no chat
+- [ ] 3 Anexar arquivo no suporte
+- [ ] 4 Configurações com troca de tema
+- [ ] 5 Aba de eventos do servidor (só ADM publica)
+- [ ] 6 Indicador de digitando + pesquisar mensagens
+- [ ] 7 Marcar membros com @
+- [ ] 8 Reagir a mensagens
+- [ ] 9 Enquete dentro do chat
