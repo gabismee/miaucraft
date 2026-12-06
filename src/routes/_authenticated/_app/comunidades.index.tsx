@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { membersLabel, useMembership, useMyCommunityIds } from "@/lib/communities";
+import { COMMUNITY_LIMITS, membersLabel, useMembership, useMyCommunityIds } from "@/lib/communities";
 import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
@@ -18,6 +18,12 @@ export const Route = createFileRoute("/_authenticated/_app/comunidades/")({
   head: () => ({ meta: [{ title: "Comunidades — SmiauP" }] }),
   component: Communities,
 });
+
+const counter = (value: string, max: number) => (
+  <p className="mt-1 text-right text-xs font-semibold text-muted-foreground tabular-nums">
+    {value.length}/{max}
+  </p>
+);
 
 function Communities() {
   const { data: me } = useMe();
@@ -55,7 +61,7 @@ function Communities() {
         name: name.trim(),
         topic: topic.trim(),
         description: description.trim(),
-        rules: rules.trim().slice(0, 2000),
+        rules: rules.trim().slice(0, COMMUNITY_LIMITS.rules),
         image_url,
       });
       if (error) throw error;
@@ -98,27 +104,48 @@ function Communities() {
             create.mutate();
           }}
         >
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome (ex.: Redstone)" maxLength={40} />
-          <Input
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            placeholder="Assunto único da comunidade (ex.: Redstone)"
-            maxLength={60}
-          />
-          <Input
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Descrição curta"
-            maxLength={200}
-          />
-          <Textarea
-            value={rules}
-            onChange={(e) => setRules(e.target.value)}
-            placeholder="Regras da comunidade (uma por linha)"
-            aria-label="Regras da comunidade"
-            maxLength={2000}
-            rows={4}
-          />
+          <div>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Nome (ex.: Redstone)"
+              aria-label="Nome da comunidade"
+              maxLength={COMMUNITY_LIMITS.name}
+            />
+            {counter(name, COMMUNITY_LIMITS.name)}
+          </div>
+          <div>
+            <Input
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder="Assunto da comunidade (ex.: Redstone)"
+              aria-label="Assunto da comunidade"
+              maxLength={COMMUNITY_LIMITS.topic}
+            />
+            {counter(topic, COMMUNITY_LIMITS.topic)}
+          </div>
+          <div>
+            <Textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Descrição"
+              aria-label="Descrição da comunidade"
+              maxLength={COMMUNITY_LIMITS.description}
+              rows={2}
+            />
+            {counter(description, COMMUNITY_LIMITS.description)}
+          </div>
+          <div>
+            <Textarea
+              value={rules}
+              onChange={(e) => setRules(e.target.value)}
+              placeholder="Regras da comunidade"
+              aria-label="Regras da comunidade"
+              maxLength={COMMUNITY_LIMITS.rules}
+              rows={4}
+            />
+            {counter(rules, COMMUNITY_LIMITS.rules)}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
               <ImagePlus className="size-4" /> Imagem da comunidade
@@ -160,7 +187,7 @@ function Communities() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-secondary-foreground">Só sobre: {c.topic}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-secondary-foreground">Assunto: {c.topic}</p>
                   {c.description && <p className="mt-2 text-sm text-muted-foreground">{c.description}</p>}
                 </div>
               </Link>

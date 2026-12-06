@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { canChooseCommunityAdmins, canManageCommunity, sortMembers } from "./communities";
 import { canManageMembers, canModerate, canPostEvents, canWriteOnWall, topRole } from "./permissions";
 
 describe("permissões por cargo", () => {
@@ -42,5 +43,23 @@ describe("quem escreve no mural do perfil", () => {
   });
   it("o dono do perfil sempre pode responder no próprio mural", () => {
     expect(canWriteOnWall("private", owner)).toBe(true);
+  });
+});
+
+describe("admins de cada comunidade", () => {
+  it("quem criou, admin da comunidade e a moderação do site moderam ali; membro comum não", () => {
+    expect(canManageCommunity({ staff: false, isCreator: true, communityRole: "member" })).toBe(true);
+    expect(canManageCommunity({ staff: false, isCreator: false, communityRole: "admin" })).toBe(true);
+    expect(canManageCommunity({ staff: true, isCreator: false, communityRole: null })).toBe(true);
+    expect(canManageCommunity({ staff: false, isCreator: false, communityRole: "member" })).toBe(false);
+  });
+  it("só quem criou a comunidade (ou a moderação do site) escolhe os admins dela", () => {
+    expect(canChooseCommunityAdmins({ staff: false, isCreator: true })).toBe(true);
+    expect(canChooseCommunityAdmins({ staff: false, isCreator: false })).toBe(false);
+  });
+  it("a lista de membros mostra quem está online primeiro", () => {
+    const m = (user_id: string, role = "member") => ({ user_id, role, profile: { display_name: user_id } });
+    const list = sortMembers([m("zeca"), m("ana"), m("bia", "admin")], new Set(["zeca"]), "ana");
+    expect(list.map((x) => x.user_id)).toEqual(["zeca", "ana", "bia"]);
   });
 });

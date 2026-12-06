@@ -79,14 +79,14 @@
 - [x] Status ("pensamento") no perfil
 
 ## Pedido quiz + wiki + membros + mural + eventos
-- [ ] 1 Música inteira (link do YouTube), trecho de até 30 s
-- [ ] 2 Quiz nas publicações (vezes jogadas, favoritos, ranking)
-- [ ] 3 Limite de caracteres em todos os campos ao criar comunidade
-- [ ] 4 Trocar textos: assunto da comunidade / regras da comunidade / descrição
-- [ ] 5 Lista de membros da comunidade (online/offline, status, ver perfil)
-- [ ] 6 Admins da comunidade pela lista de membros
-- [ ] 7 Mercado vira Mural, com Doação e Procurando grupo
-- [ ] 8 Eventos: marcar presença e ver quem vai
-- [ ] 9 Menu com todas as opções aparecendo (sem "Mais")
-- [ ] 10 Wiki estilo Amino
-- [ ] 11 Salvar publicações
+- [x] 1 Música inteira (link do YouTube), trecho de até 30 s
+- [x] 2 Quiz nas publicações (vezes jogadas, favoritos, ranking)
+- [x] 3 Limite de caracteres em todos os campos ao criar comunidade
+- [x] 4 Trocar textos: assunto da comunidade / regras da comunidade / descrição
+- [x] 5 Lista de membros da comunidade (online/offline, status, ver perfil)
+- [x] 6 Admins da comunidade pela lista de membros
+- [x] 7 Mercado vira Mural, com Doação e Procurando grupo
+- [x] 8 Eventos: marcar presença e ver quem vai
+- [x] 9 Menu com todas as opções aparecendo (sem "Mais")
+- [x] 10 Wiki estilo Amino
+- [x] 11 Salvar publicações

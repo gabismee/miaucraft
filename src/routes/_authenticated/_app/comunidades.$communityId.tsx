@@ -15,6 +15,7 @@ import {
   PinOff,
   Plus,
   ScrollText,
+  Users,
   Search,
   Send,
   SmilePlus,
@@ -24,6 +25,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CommunityImage } from "@/components/community-image";
+import { CommunityMembers } from "@/components/community-members";
 import { PollBars } from "@/components/poll-bars";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,7 +40,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { type Author, StoredImage, timeAgo, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { activeMention, mentionedIds, REACTIONS, splitMentions, typingText } from "@/lib/chat";
-import { membersLabel, useMembership, useMyCommunityIds } from "@/lib/communities";
+import { canManageCommunity, membersLabel, useCommunityMembers, useMembership, useMyCommunityIds } from "@/lib/communities";
 import { uploadImage } from "@/lib/media";
 import { useBlockedIds, useMe } from "@/lib/me";
 import { useMemberDirectory } from "@/lib/members";
@@ -410,8 +412,17 @@ function Chat() {
   const visible = messages.data?.filter((m) => !blocked.includes(m.author_id)) ?? [];
   const byId = new Map(visible.map((m) => [m.id, m]));
   const nameOf = (id: string) => directory.find((p) => p.id === id)?.display_name;
-  const staff = !!me && canModerate(me.role);
-  const canEditRules = staff || (!!me && community.data?.created_by === me.id);
+  const members = useCommunityMembers(communityId);
+  const [membersOpen, setMembersOpen] = useState(false);
+  // Site staff, who created the community and the admins chosen for it moderate this chat.
+  const staff =
+    !!me &&
+    canManageCommunity({
+      staff: canModerate(me.role),
+      isCreator: community.data?.created_by === me.id,
+      communityRole: members.data?.find((m) => m.user_id === me.id)?.role,
+    });
+  const canEditRules = staff;
   const rules = community.data?.rules ?? "";
   const joined = useMyCommunityIds();
   const isMember = !!joined?.includes(communityId);
@@ -461,7 +472,7 @@ function Chat() {
           <h1 className="truncate text-xl font-bold">{community.data?.name ?? "Comunidade"}</h1>
           {community.data && (
             <p className="truncate text-xs font-semibold text-secondary-foreground">
-              {membersLabel(community.data.community_members[0]?.count ?? 0)} · só sobre {community.data.topic}
+              {membersLabel(community.data.community_members[0]?.count ?? 0)} · assunto: {community.data.topic}
             </p>
           )}
         </div>
@@ -474,6 +485,9 @@ function Chat() {
             onClick={() => setSearchOpen((o) => !o)}
           >
             <Search />
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setMembersOpen(true)}>
+            <Users /> <span className="hidden sm:inline">Membros</span>
           </Button>
           <Button variant="outline" size="sm" onClick={() => setRulesOpen((o) => !o)}>
             <ScrollText /> <span className="hidden sm:inline">Regras</span>
@@ -490,6 +504,16 @@ function Chat() {
           )}
         </div>
       </div>
+
+      {community.data && (
+        <CommunityMembers
+          open={membersOpen}
+          onOpenChange={setMembersOpen}
+          communityId={communityId}
+          communityName={community.data.name}
+          creatorId={community.data.created_by}
+        />
+      )}
 
       {searchOpen && (
         <form

@@ -1,10 +1,21 @@
 import * as SliderPrimitive from "@radix-ui/react-slider";
-import { Music, Pause, Play, Search } from "lucide-react";
+import { Link2, Music, Pause, Play, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { clampExcerpt, formatTime, lookupSong, MUSIC_MIN_LENGTH, PREVIEW_SECONDS, searchSongs, type Song } from "@/lib/music";
+import {
+  clampExcerpt,
+  formatTime,
+  lookupSong,
+  MUSIC_MAX_LENGTH,
+  MUSIC_MIN_LENGTH,
+  parseYoutubeId,
+  PREVIEW_SECONDS,
+  searchSongs,
+  type Song,
+  youtubeSong,
+} from "@/lib/music";
 import { cn } from "@/lib/utils";
 
 /** A song plus the excerpt of its preview that the profile plays. */
@@ -84,7 +95,168 @@ function useExcerpt(song: ProfileSong | null) {
   return { playing, progress, toggle, restart: () => setReplay((n) => n + 1) };
 }
 
-type Player = Pick<ReturnType<typeof useExcerpt>, "playing" | "progress" | "toggle">;
+type YTPlayer = {
+  playVideo(): void;
+  pauseVideo(): void;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
+  getCurrentTime(): number;
+  getDuration(): number;
+  getPlayerState(): number;
+  destroy(): void;
+};
+type YTApi = {
+  Player: new (
+    el: HTMLElement,
+    options: {
+      videoId: string;
+      width: number;
+      height: number;
+      playerVars: Record<string, number>;
+      events: { onReady?: () => void; onStateChange?: (e: { data: number }) => void; onError?: () => void };
+    },
+  ) => YTPlayer;
+};
+type YTWindow = Window & { YT?: YTApi; onYouTubeIframeAPIReady?: () => void };
+
+let youtubeApi: Promise<YTApi> | null = null;
+/** Loads YouTube's player script once per visit. */
+function loadYoutube(): Promise<YTApi> {
+  youtubeApi ??= new Promise<YTApi>((resolve, reject) => {
+    const w = window as YTWindow;
+    if (w.YT?.Player) return resolve(w.YT);
+    const previous = w.onYouTubeIframeAPIReady;
+    w.onYouTubeIframeAPIReady = () => {
+      previous?.();
+      if (w.YT) resolve(w.YT);
+    };
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.onerror = () => {
+      youtubeApi = null;
+      reject(new Error("YouTube indisponível"));
+    };
+    document.head.append(script);
+  });
+  return youtubeApi;
+}
+
+/** Plays the chosen excerpt of a whole song through YouTube's own player, kept off screen. */
+function useYoutubeExcerpt(song: ProfileSong | null) {
+  const player = useRef<YTPlayer | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState<number | null>(null);
+  const range = useRef({ start: 0, length: MUSIC_MAX_LENGTH });
+  if (song) range.current = { start: song.start, length: song.length };
+  const videoId = song?.youtubeId;
+
+  useEffect(() => {
+    if (!videoId) return;
+    let gone = false;
+    let made: YTPlayer | null = null;
+    const host = document.createElement("div");
+    host.setAttribute("aria-hidden", "true");
+    host.style.cssText = "position:fixed;left:-9999px;top:0;width:200px;height:200px;";
+    const target = document.createElement("div");
+    host.append(target);
+    document.body.append(host);
+    const readDuration = () => {
+      const d = made?.getDuration() ?? 0;
+      if (d > 0) setDuration(Math.floor(d));
+    };
+    loadYoutube().then(
+      (YT) => {
+        if (gone) return;
+        made = new YT.Player(target, {
+          videoId,
+          width: 200,
+          height: 200,
+          playerVars: { controls: 0, playsinline: 1, disablekb: 1 },
+          events: {
+            onReady: () => {
+              if (gone) return;
+              player.current = made;
+              readDuration();
+            },
+            onStateChange: (e) => {
+              if (gone) return;
+              readDuration();
+              if (e.data === 1) setPlaying(true);
+              if (e.data === 0 || e.data === 2) setPlaying(false);
+            },
+            onError: () => {
+              if (gone) return;
+              setPlaying(false);
+              toast.error("Não foi possível tocar esta música do YouTube.");
+            },
+          },
+        });
+      },
+      () => undefined,
+    );
+    const timer = window.setInterval(() => {
+      const p = player.current;
+      if (!p) return;
+      readDuration();
+      if (p.getPlayerState() !== 1) return;
+      const { start, length } = range.current;
+      const t = p.getCurrentTime();
+      if (t >= start + length) {
+        p.pauseVideo();
+        setPlaying(false);
+        setProgress(0);
+      } else setProgress(Math.min(1, Math.max(0, (t - start) / length)));
+    }, 200);
+    return () => {
+      gone = true;
+      window.clearInterval(timer);
+      player.current = null;
+      try {
+        made?.destroy();
+      } catch {
+        // the player may not have finished loading
+      }
+      host.remove();
+      setPlaying(false);
+      setProgress(0);
+      setDuration(null);
+    };
+  }, [videoId]);
+
+  const restart = () => {
+    const p = player.current;
+    if (!p) {
+      toast("A música ainda está carregando. Tente de novo em instantes.");
+      return;
+    }
+    p.seekTo(range.current.start, true);
+    p.playVideo();
+  };
+  const toggle = () => {
+    const p = player.current;
+    if (!p) return restart();
+    if (playing) {
+      p.pauseVideo();
+      return;
+    }
+    const { start, length } = range.current;
+    const t = p.getCurrentTime();
+    // Continue a paused excerpt; otherwise begin at its start.
+    if (p.getPlayerState() === 2 && t >= start && t < start + length - 0.5) p.playVideo();
+    else restart();
+  };
+
+  return { playing, progress, toggle, restart, duration };
+}
+
+/** The right player for the song: YouTube for whole songs, plain audio for catalogue previews. */
+function usePlayer(song: ProfileSong | null) {
+  const preview = useExcerpt(song && !song.youtubeId ? song : null);
+  const youtube = useYoutubeExcerpt(song?.youtubeId ? song : null);
+  return song?.youtubeId ? youtube : { ...preview, duration: null as number | null };
+}
+
+type Player = Pick<ReturnType<typeof usePlayer>, "playing" | "progress" | "toggle">;
 
 function SongCard({ song, player }: { song: ProfileSong; player: Player }) {
   return (
@@ -118,7 +290,7 @@ function SongCard({ song, player }: { song: ProfileSong; player: Player }) {
 
 /** Music player shown on a profile. */
 export function ProfileMusic({ song }: { song: ProfileSong }) {
-  return <SongCard song={song} player={useExcerpt(song)} />;
+  return <SongCard song={song} player={usePlayer(song)} />;
 }
 
 const BARS = 56;
@@ -127,11 +299,14 @@ const barHeight = (songId: number, i: number) => 25 + (Math.abs(Math.sin(songId 
 
 /** Drag the start and the end of the excerpt over the whole preview, like trimming a clip. */
 function Trimmer({ song, onChange }: { song: ProfileSong; onChange: (song: ProfileSong) => void }) {
-  const player = useExcerpt(song);
-  const [duration, setDuration] = useState(PREVIEW_SECONDS);
+  const player = usePlayer(song);
+  const [previewDuration, setDuration] = useState(PREVIEW_SECONDS);
+  const whole = !!song.youtubeId;
+  const duration = whole ? (player.duration ?? Math.max(song.start + song.length, 180)) : previewDuration;
 
-  // The real length of this preview (most are 30 s).
+  // The real length of a catalogue preview (most are 30 s).
   useEffect(() => {
+    if (!song.previewUrl) return;
     const el = new Audio();
     el.preload = "metadata";
     el.addEventListener("loadedmetadata", () => Number.isFinite(el.duration) && setDuration(Math.floor(el.duration)));
@@ -146,7 +321,7 @@ function Trimmer({ song, onChange }: { song: ProfileSong; onChange: (song: Profi
     "block h-9 w-3 cursor-ew-resize rounded-sm border border-primary bg-primary shadow focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <SongCard song={song} player={player} />
       <div className="rounded-md border border-border p-3">
         <p className="flex items-baseline justify-between gap-2 text-sm">
@@ -154,7 +329,7 @@ function Trimmer({ song, onChange }: { song: ProfileSong; onChange: (song: Profi
             Trecho: {formatTime(song.start)} – {formatTime(end)}
           </span>
           <span className="text-xs text-muted-foreground">
-            {song.length} s de {formatTime(duration)}
+            {song.length} s de {whole && !player.duration ? "…" : formatTime(duration)}
           </span>
         </p>
         <SliderPrimitive.Root
@@ -164,7 +339,7 @@ function Trimmer({ song, onChange }: { song: ProfileSong; onChange: (song: Profi
           step={1}
           minStepsBetweenThumbs={MUSIC_MIN_LENGTH}
           value={[song.start, end]}
-          onValueChange={([a = 0, b = duration]) => onChange({ ...song, ...clampExcerpt(a, b, duration) })}
+          onValueChange={([a = 0, b = duration]) => onChange({ ...song, ...clampExcerpt(a, b, duration, song) })}
           onValueCommit={player.restart}
         >
           <SliderPrimitive.Track className="relative flex h-10 w-full grow items-center gap-[2px] overflow-hidden rounded-sm bg-muted px-0.5">
@@ -185,7 +360,7 @@ function Trimmer({ song, onChange }: { song: ProfileSong; onChange: (song: Profi
         </SliderPrimitive.Root>
         <p className="mt-1 flex justify-between text-xs text-muted-foreground tabular-nums">
           <span>0:00</span>
-          <span>Arraste as duas alças para escolher o trecho</span>
+          <span>Arraste as alças: até {MUSIC_MAX_LENGTH} s</span>
           <span>{formatTime(duration)}</span>
         </p>
       </div>
@@ -198,6 +373,22 @@ export function MusicPicker({ value, onChange }: { value: ProfileSong | null; on
   const [term, setTerm] = useState("");
   const [results, setResults] = useState<Song[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [link, setLink] = useState("");
+  const [loadingLink, setLoadingLink] = useState(false);
+
+  async function applyLink() {
+    const id = parseYoutubeId(link);
+    if (!id) return void toast.error("Cole o link de um vídeo do YouTube.");
+    setLoadingLink(true);
+    try {
+      onChange({ ...(await youtubeSong(id)), start: 0, length: MUSIC_MAX_LENGTH });
+      setLink("");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível usar esse link.");
+    } finally {
+      setLoadingLink(false);
+    }
+  }
 
   async function search() {
     if (term.trim().length < 2) return;
@@ -212,7 +403,7 @@ export function MusicPicker({ value, onChange }: { value: ProfileSong | null; on
   }
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       {value && (
         <>
           <Trimmer song={value} onChange={onChange} />
@@ -221,6 +412,28 @@ export function MusicPicker({ value, onChange }: { value: ProfileSong | null; on
           </Button>
         </>
       )}
+      <div className="space-y-1">
+        <p className="text-sm font-bold">Música inteira: cole o link do YouTube</p>
+        <div className="flex gap-2">
+          <Input
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                applyLink();
+              }
+            }}
+            placeholder="https://www.youtube.com/watch?v=…"
+            aria-label="Link da música no YouTube"
+          />
+          <Button type="button" variant="outline" disabled={loadingLink} onClick={applyLink}>
+            <Link2 /> {loadingLink ? "Abrindo…" : "Usar"}
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">Você vê a música inteira e escolhe até {MUSIC_MAX_LENGTH} segundos dela.</p>
+      </div>
+      <p className="text-sm font-bold">Ou busque pelo nome (só 30 s de cada música)</p>
       <div className="flex gap-2">
         <Input
           value={term}

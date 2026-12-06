@@ -1,0 +1,174 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, ImagePlus, Pencil, Trash2, X } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { AuthorLine, StoredImage, timeAgo } from "@/components/user-avatar";
+import { supabase } from "@/integrations/supabase/client";
+import { uploadImage } from "@/lib/media";
+import { useMe } from "@/lib/me";
+import { canModerate } from "@/lib/permissions";
+import { WIKI_LIMITS } from "@/lib/wiki";
+
+export const Route = createFileRoute("/_authenticated/_app/wiki/$entryId")({
+  head: () => ({ meta: [{ title: "Página da wiki — SmiauP" }] }),
+  component: WikiEntry,
+});
+
+function WikiEntry() {
+  const { entryId } = Route.useParams();
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [draft, setDraft] = useState<{ title: string; category: string; body: string; image: string | null; file: File | null } | null>(null);
+
+  const entry = useQuery({
+    queryKey: ["wiki", entryId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("wiki_entries")
+        .select("*, author:profiles(id, display_name, avatar_url)")
+        .eq("id", entryId)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Only who wrote the page changes it.
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!me || !draft) return;
+      if (draft.title.trim().length < 2) throw new Error("Dê um título à página.");
+      if (!draft.body.trim()) throw new Error("Escreva o conteúdo da página.");
+      const image_url = draft.file ? await uploadImage(me.id, draft.file) : draft.image;
+      const { error } = await supabase
+        .from("wiki_entries")
+        .update({ title: draft.title.trim(), category: draft.category.trim(), body: draft.body.trim(), image_url, updated_at: new Date().toISOString() })
+        .eq("id", entryId);
+      if (error) throw new Error("Não foi possível salvar a página.");
+    },
+    onSuccess: () => {
+      setDraft(null);
+      qc.invalidateQueries({ queryKey: ["wiki"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("wiki_entries").delete().eq("id", entryId);
+      if (error) throw new Error("Não foi possível apagar a página.");
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["wiki"] });
+      navigate({ to: "/wiki" });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  if (entry.isLoading) return <p className="text-muted-foreground">Carregando…</p>;
+  if (!entry.data) return <p className="text-muted-foreground">Página não encontrada.</p>;
+  const e = entry.data;
+  const mine = me?.id === e.author_id;
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <Link to="/wiki" className="flex w-fit items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" /> Wiki
+      </Link>
+      {draft ? (
+        <form
+          className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            save.mutate();
+          }}
+        >
+          <Input value={draft.title} onChange={(ev) => setDraft({ ...draft, title: ev.target.value })} aria-label="Título da página" maxLength={WIKI_LIMITS.title} />
+          <Input
+            value={draft.category}
+            onChange={(ev) => setDraft({ ...draft, category: ev.target.value })}
+            placeholder="Categoria"
+            aria-label="Categoria da página"
+            maxLength={WIKI_LIMITS.category}
+          />
+          <Textarea
+            value={draft.body}
+            onChange={(ev) => setDraft({ ...draft, body: ev.target.value })}
+            aria-label="Conteúdo da página"
+            rows={14}
+            maxLength={WIKI_LIMITS.body}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex cursor-pointer items-center gap-2 rounded-full border border-input px-3 py-1.5 text-sm font-semibold hover:bg-muted">
+              <ImagePlus className="size-4" /> {draft.image || draft.file ? "Trocar imagem" : "Imagem de capa"}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(ev) => setDraft({ ...draft, file: ev.target.files?.[0] ?? null })}
+              />
+            </label>
+            {(draft.file || draft.image) && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                {draft.file?.name ?? "Imagem atual"}
+                <button type="button" onClick={() => setDraft({ ...draft, file: null, image: null })} aria-label="Remover imagem">
+                  <X className="size-3" />
+                </button>
+              </span>
+            )}
+            <Button type="button" variant="ghost" className="ml-auto" onClick={() => setDraft(null)}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending ? "Salvando…" : "Salvar"}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <article className="space-y-4 rounded-sm border border-border bg-card p-4 shadow-block">
+          {e.image_url && <StoredImage path={e.image_url} alt={`Imagem da página ${e.title}`} />}
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              {e.category && <p className="text-xs font-bold uppercase tracking-wide text-secondary-foreground">{e.category}</p>}
+              <h1 className="break-words text-3xl font-bold">{e.title}</h1>
+            </div>
+            {me && (mine || canModerate(me.role)) && (
+              <div className="flex shrink-0">
+                {mine && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Editar página"
+                    onClick={() => setDraft({ title: e.title, category: e.category, body: e.body, image: e.image_url, file: null })}
+                  >
+                    <Pencil />
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Apagar página"
+                  onClick={() => {
+                    if (window.confirm(`Apagar a página "${e.title}"?`)) remove.mutate();
+                  }}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            )}
+          </div>
+          <p className="whitespace-pre-wrap break-words leading-relaxed">{e.body}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+            <AuthorLine author={e.author} at={e.created_at} />
+            {e.updated_at !== e.created_at && <p className="text-xs text-muted-foreground">Atualizada {timeAgo(e.updated_at)}</p>}
+          </div>
+        </article>
+      )}
+    </div>
+  );
+}

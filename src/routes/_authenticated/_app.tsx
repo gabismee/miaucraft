@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useLocation, useNavigate, type LinkProps } from "@tanstack/react-router";
-import { CalendarDays, ChevronDown, LayoutGrid, UserRound, type LucideIcon, Hourglass, Images, Megaphone, Store, LifeBuoy, LogOut, Settings, MessagesSquare, Newspaper, Shield, ShieldAlert, Users } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronDown, UserRound, type LucideIcon, Hourglass, Images, Megaphone, ClipboardList, LifeBuoy, LogOut, Settings, MessagesSquare, Newspaper, Shield, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import logo from "@/assets/smiaup-logo.png.asset.json";
@@ -20,6 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMyCommunityIds } from "@/lib/communities";
 import { useBlockedIds, useMe } from "@/lib/me";
 import { canManageMembers, canModerate } from "@/lib/permissions";
+import { OnlineProvider } from "@/lib/presence";
 import { useUnread } from "@/lib/unread";
 import { cn } from "@/lib/utils";
 
@@ -131,9 +132,8 @@ function AppShell() {
     { to: "/forum", label: "Fórum", icon: MessagesSquare },
     { to: "/comunidades", label: "Comunidades", icon: Users, badge: totalUnread, badgeLabel: "mensagens não lidas" },
     { to: "/eventos", label: "Eventos", icon: CalendarDays },
-    { to: "/mercado", label: "Mercado", icon: Store },
-  ];
-  const more: NavLink[] = [
+    { to: "/mural", label: "Mural", icon: ClipboardList },
+    { to: "/wiki", label: "Wiki", icon: BookOpen },
     { to: "/avisos", label: "Avisos", icon: Megaphone },
     { to: "/galeria", label: "Galeria", icon: Images },
     { to: "/suporte", label: "Suporte", icon: LifeBuoy },
@@ -142,7 +142,7 @@ function AppShell() {
     ? { to: "/admin", label: "Administração", icon: Shield, badge: pending.data ?? 0, badgeLabel: "pedidos de entrada" }
     : null;
   const pill =
-    "flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-bold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
+    "flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-sm font-bold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
   const activePill = { className: "!bg-primary !text-primary-foreground shadow-block-sm" };
   const badge = (l: NavLink) =>
     l.badge ? (
@@ -203,34 +203,27 @@ function AppShell() {
         </div>
         <nav
           aria-label="Menu principal"
-          className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto border-t border-border px-3 py-2"
+          className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto border-t border-border px-3 py-2 md:flex-wrap md:overflow-visible"
         >
           {links.map((l) => (
-            <Link key={l.to} to={l.to} className={pill} activeProps={activePill}>
+            <Link
+              key={l.to}
+              to={l.to}
+              className={cn(pill, l.to === "/feed" && path.startsWith("/quizzes") && activePill.className)}
+              activeProps={activePill}
+            >
               <l.icon className="size-4" />
               {l.label}
               {badge(l)}
             </Link>
           ))}
-          <DropdownMenu>
-            <DropdownMenuTrigger className={cn(pill, more.some((l) => path.startsWith(l.to)) && activePill.className)}>
-              <LayoutGrid className="size-4" /> Mais <ChevronDown className="size-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-44">
-              {more.map((l) => (
-                <DropdownMenuItem key={l.to} asChild>
-                  <Link to={l.to}>
-                    <l.icon /> {l.label}
-                  </Link>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
         <AnnouncementBanner />
-        <Outlet />
+        <OnlineProvider myId={me.id}>
+          <Outlet />
+        </OnlineProvider>
       </main>
     </div>
   );

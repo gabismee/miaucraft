@@ -19,7 +19,7 @@ import { Route as AuthenticatedAppConfiguracoesRouteImport } from './routes/_aut
 import { Route as AuthenticatedAppEventosRouteImport } from './routes/_authenticated/_app/eventos'
 import { Route as AuthenticatedAppFeedRouteImport } from './routes/_authenticated/_app/feed'
 import { Route as AuthenticatedAppGaleriaRouteImport } from './routes/_authenticated/_app/galeria'
-import { Route as AuthenticatedAppMercadoRouteImport } from './routes/_authenticated/_app/mercado'
+import { Route as AuthenticatedAppMuralRouteImport } from './routes/_authenticated/_app/mural'
 import { Route as AuthenticatedAppPerfilRouteImport } from './routes/_authenticated/_app/perfil'
 import { Route as AuthenticatedAppSuporteRouteImport } from './routes/_authenticated/_app/suporte'
 import { Route as AuthenticatedAppComunidadesIndexRouteImport } from './routes/_authenticated/_app/comunidades.index'
@@ -28,6 +28,10 @@ import { Route as AuthenticatedAppForumIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedAppForumTopicIdRouteImport } from './routes/_authenticated/_app/forum.$topicId'
 import { Route as AuthenticatedAppMembroUserIdRouteImport } from './routes/_authenticated/_app/membro.$userId'
 import { Route as AuthenticatedAppPublicacaoPostIdRouteImport } from './routes/_authenticated/_app/publicacao.$postId'
+import { Route as AuthenticatedAppQuizzesIndexRouteImport } from './routes/_authenticated/_app/quizzes.index'
+import { Route as AuthenticatedAppQuizzesQuizIdRouteImport } from './routes/_authenticated/_app/quizzes.$quizId'
+import { Route as AuthenticatedAppWikiIndexRouteImport } from './routes/_authenticated/_app/wiki.index'
+import { Route as AuthenticatedAppWikiEntryIdRouteImport } from './routes/_authenticated/_app/wiki.$entryId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -78,9 +82,9 @@ const AuthenticatedAppGaleriaRoute = AuthenticatedAppGaleriaRouteImport.update({
   path: '/galeria',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
-const AuthenticatedAppMercadoRoute = AuthenticatedAppMercadoRouteImport.update({
-  id: '/mercado',
-  path: '/mercado',
+const AuthenticatedAppMuralRoute = AuthenticatedAppMuralRouteImport.update({
+  id: '/mural',
+  path: '/mural',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 const AuthenticatedAppPerfilRoute = AuthenticatedAppPerfilRouteImport.update({
@@ -129,6 +133,30 @@ const AuthenticatedAppPublicacaoPostIdRoute =
     path: '/publicacao/$postId',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppQuizzesIndexRoute =
+  AuthenticatedAppQuizzesIndexRouteImport.update({
+    id: '/quizzes/',
+    path: '/quizzes/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppQuizzesQuizIdRoute =
+  AuthenticatedAppQuizzesQuizIdRouteImport.update({
+    id: '/quizzes/$quizId',
+    path: '/quizzes/$quizId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppWikiIndexRoute =
+  AuthenticatedAppWikiIndexRouteImport.update({
+    id: '/wiki/',
+    path: '/wiki/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppWikiEntryIdRoute =
+  AuthenticatedAppWikiEntryIdRouteImport.update({
+    id: '/wiki/$entryId',
+    path: '/wiki/$entryId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -139,15 +167,19 @@ export interface FileRoutesByFullPath {
   '/eventos': typeof AuthenticatedAppEventosRoute
   '/feed': typeof AuthenticatedAppFeedRoute
   '/galeria': typeof AuthenticatedAppGaleriaRoute
-  '/mercado': typeof AuthenticatedAppMercadoRoute
+  '/mural': typeof AuthenticatedAppMuralRoute
   '/perfil': typeof AuthenticatedAppPerfilRoute
   '/suporte': typeof AuthenticatedAppSuporteRoute
   '/comunidades/$communityId': typeof AuthenticatedAppComunidadesCommunityIdRoute
   '/forum/$topicId': typeof AuthenticatedAppForumTopicIdRoute
   '/membro/$userId': typeof AuthenticatedAppMembroUserIdRoute
   '/publicacao/$postId': typeof AuthenticatedAppPublicacaoPostIdRoute
+  '/quizzes/$quizId': typeof AuthenticatedAppQuizzesQuizIdRoute
+  '/wiki/$entryId': typeof AuthenticatedAppWikiEntryIdRoute
   '/comunidades/': typeof AuthenticatedAppComunidadesIndexRoute
   '/forum/': typeof AuthenticatedAppForumIndexRoute
+  '/quizzes/': typeof AuthenticatedAppQuizzesIndexRoute
+  '/wiki/': typeof AuthenticatedAppWikiIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -158,15 +190,19 @@ export interface FileRoutesByTo {
   '/eventos': typeof AuthenticatedAppEventosRoute
   '/feed': typeof AuthenticatedAppFeedRoute
   '/galeria': typeof AuthenticatedAppGaleriaRoute
-  '/mercado': typeof AuthenticatedAppMercadoRoute
+  '/mural': typeof AuthenticatedAppMuralRoute
   '/perfil': typeof AuthenticatedAppPerfilRoute
   '/suporte': typeof AuthenticatedAppSuporteRoute
   '/comunidades/$communityId': typeof AuthenticatedAppComunidadesCommunityIdRoute
   '/forum/$topicId': typeof AuthenticatedAppForumTopicIdRoute
   '/membro/$userId': typeof AuthenticatedAppMembroUserIdRoute
   '/publicacao/$postId': typeof AuthenticatedAppPublicacaoPostIdRoute
+  '/quizzes/$quizId': typeof AuthenticatedAppQuizzesQuizIdRoute
+  '/wiki/$entryId': typeof AuthenticatedAppWikiEntryIdRoute
   '/comunidades': typeof AuthenticatedAppComunidadesIndexRoute
   '/forum': typeof AuthenticatedAppForumIndexRoute
+  '/quizzes': typeof AuthenticatedAppQuizzesIndexRoute
+  '/wiki': typeof AuthenticatedAppWikiIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -180,15 +216,19 @@ export interface FileRoutesById {
   '/_authenticated/_app/eventos': typeof AuthenticatedAppEventosRoute
   '/_authenticated/_app/feed': typeof AuthenticatedAppFeedRoute
   '/_authenticated/_app/galeria': typeof AuthenticatedAppGaleriaRoute
-  '/_authenticated/_app/mercado': typeof AuthenticatedAppMercadoRoute
+  '/_authenticated/_app/mural': typeof AuthenticatedAppMuralRoute
   '/_authenticated/_app/perfil': typeof AuthenticatedAppPerfilRoute
   '/_authenticated/_app/suporte': typeof AuthenticatedAppSuporteRoute
   '/_authenticated/_app/comunidades/$communityId': typeof AuthenticatedAppComunidadesCommunityIdRoute
   '/_authenticated/_app/forum/$topicId': typeof AuthenticatedAppForumTopicIdRoute
   '/_authenticated/_app/membro/$userId': typeof AuthenticatedAppMembroUserIdRoute
   '/_authenticated/_app/publicacao/$postId': typeof AuthenticatedAppPublicacaoPostIdRoute
+  '/_authenticated/_app/quizzes/$quizId': typeof AuthenticatedAppQuizzesQuizIdRoute
+  '/_authenticated/_app/wiki/$entryId': typeof AuthenticatedAppWikiEntryIdRoute
   '/_authenticated/_app/comunidades/': typeof AuthenticatedAppComunidadesIndexRoute
   '/_authenticated/_app/forum/': typeof AuthenticatedAppForumIndexRoute
+  '/_authenticated/_app/quizzes/': typeof AuthenticatedAppQuizzesIndexRoute
+  '/_authenticated/_app/wiki/': typeof AuthenticatedAppWikiIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -201,15 +241,19 @@ export interface FileRouteTypes {
     | '/eventos'
     | '/feed'
     | '/galeria'
-    | '/mercado'
+    | '/mural'
     | '/perfil'
     | '/suporte'
     | '/comunidades/$communityId'
     | '/forum/$topicId'
     | '/membro/$userId'
     | '/publicacao/$postId'
+    | '/quizzes/$quizId'
+    | '/wiki/$entryId'
     | '/comunidades/'
     | '/forum/'
+    | '/quizzes/'
+    | '/wiki/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -220,15 +264,19 @@ export interface FileRouteTypes {
     | '/eventos'
     | '/feed'
     | '/galeria'
-    | '/mercado'
+    | '/mural'
     | '/perfil'
     | '/suporte'
     | '/comunidades/$communityId'
     | '/forum/$topicId'
     | '/membro/$userId'
     | '/publicacao/$postId'
+    | '/quizzes/$quizId'
+    | '/wiki/$entryId'
     | '/comunidades'
     | '/forum'
+    | '/quizzes'
+    | '/wiki'
   id:
     | '__root__'
     | '/'
@@ -241,15 +289,19 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/eventos'
     | '/_authenticated/_app/feed'
     | '/_authenticated/_app/galeria'
-    | '/_authenticated/_app/mercado'
+    | '/_authenticated/_app/mural'
     | '/_authenticated/_app/perfil'
     | '/_authenticated/_app/suporte'
     | '/_authenticated/_app/comunidades/$communityId'
     | '/_authenticated/_app/forum/$topicId'
     | '/_authenticated/_app/membro/$userId'
     | '/_authenticated/_app/publicacao/$postId'
+    | '/_authenticated/_app/quizzes/$quizId'
+    | '/_authenticated/_app/wiki/$entryId'
     | '/_authenticated/_app/comunidades/'
     | '/_authenticated/_app/forum/'
+    | '/_authenticated/_app/quizzes/'
+    | '/_authenticated/_app/wiki/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -330,11 +382,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppGaleriaRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
-    '/_authenticated/_app/mercado': {
-      id: '/_authenticated/_app/mercado'
-      path: '/mercado'
-      fullPath: '/mercado'
-      preLoaderRoute: typeof AuthenticatedAppMercadoRouteImport
+    '/_authenticated/_app/mural': {
+      id: '/_authenticated/_app/mural'
+      path: '/mural'
+      fullPath: '/mural'
+      preLoaderRoute: typeof AuthenticatedAppMuralRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/_app/perfil': {
@@ -393,6 +445,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppPublicacaoPostIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/_app/quizzes/': {
+      id: '/_authenticated/_app/quizzes/'
+      path: '/quizzes'
+      fullPath: '/quizzes/'
+      preLoaderRoute: typeof AuthenticatedAppQuizzesIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/quizzes/$quizId': {
+      id: '/_authenticated/_app/quizzes/$quizId'
+      path: '/quizzes/$quizId'
+      fullPath: '/quizzes/$quizId'
+      preLoaderRoute: typeof AuthenticatedAppQuizzesQuizIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/wiki/': {
+      id: '/_authenticated/_app/wiki/'
+      path: '/wiki'
+      fullPath: '/wiki/'
+      preLoaderRoute: typeof AuthenticatedAppWikiIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/_app/wiki/$entryId': {
+      id: '/_authenticated/_app/wiki/$entryId'
+      path: '/wiki/$entryId'
+      fullPath: '/wiki/$entryId'
+      preLoaderRoute: typeof AuthenticatedAppWikiEntryIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
   }
 }
 
@@ -403,15 +483,19 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppEventosRoute: typeof AuthenticatedAppEventosRoute
   AuthenticatedAppFeedRoute: typeof AuthenticatedAppFeedRoute
   AuthenticatedAppGaleriaRoute: typeof AuthenticatedAppGaleriaRoute
-  AuthenticatedAppMercadoRoute: typeof AuthenticatedAppMercadoRoute
+  AuthenticatedAppMuralRoute: typeof AuthenticatedAppMuralRoute
   AuthenticatedAppPerfilRoute: typeof AuthenticatedAppPerfilRoute
   AuthenticatedAppSuporteRoute: typeof AuthenticatedAppSuporteRoute
   AuthenticatedAppComunidadesCommunityIdRoute: typeof AuthenticatedAppComunidadesCommunityIdRoute
   AuthenticatedAppForumTopicIdRoute: typeof AuthenticatedAppForumTopicIdRoute
   AuthenticatedAppMembroUserIdRoute: typeof AuthenticatedAppMembroUserIdRoute
   AuthenticatedAppPublicacaoPostIdRoute: typeof AuthenticatedAppPublicacaoPostIdRoute
+  AuthenticatedAppQuizzesQuizIdRoute: typeof AuthenticatedAppQuizzesQuizIdRoute
+  AuthenticatedAppWikiEntryIdRoute: typeof AuthenticatedAppWikiEntryIdRoute
   AuthenticatedAppComunidadesIndexRoute: typeof AuthenticatedAppComunidadesIndexRoute
   AuthenticatedAppForumIndexRoute: typeof AuthenticatedAppForumIndexRoute
+  AuthenticatedAppQuizzesIndexRoute: typeof AuthenticatedAppQuizzesIndexRoute
+  AuthenticatedAppWikiIndexRoute: typeof AuthenticatedAppWikiIndexRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
@@ -421,7 +505,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppEventosRoute: AuthenticatedAppEventosRoute,
   AuthenticatedAppFeedRoute: AuthenticatedAppFeedRoute,
   AuthenticatedAppGaleriaRoute: AuthenticatedAppGaleriaRoute,
-  AuthenticatedAppMercadoRoute: AuthenticatedAppMercadoRoute,
+  AuthenticatedAppMuralRoute: AuthenticatedAppMuralRoute,
   AuthenticatedAppPerfilRoute: AuthenticatedAppPerfilRoute,
   AuthenticatedAppSuporteRoute: AuthenticatedAppSuporteRoute,
   AuthenticatedAppComunidadesCommunityIdRoute:
@@ -429,8 +513,12 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppForumTopicIdRoute: AuthenticatedAppForumTopicIdRoute,
   AuthenticatedAppMembroUserIdRoute: AuthenticatedAppMembroUserIdRoute,
   AuthenticatedAppPublicacaoPostIdRoute: AuthenticatedAppPublicacaoPostIdRoute,
+  AuthenticatedAppQuizzesQuizIdRoute: AuthenticatedAppQuizzesQuizIdRoute,
+  AuthenticatedAppWikiEntryIdRoute: AuthenticatedAppWikiEntryIdRoute,
   AuthenticatedAppComunidadesIndexRoute: AuthenticatedAppComunidadesIndexRoute,
   AuthenticatedAppForumIndexRoute: AuthenticatedAppForumIndexRoute,
+  AuthenticatedAppQuizzesIndexRoute: AuthenticatedAppQuizzesIndexRoute,
+  AuthenticatedAppWikiIndexRoute: AuthenticatedAppWikiIndexRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =

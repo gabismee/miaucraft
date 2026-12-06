@@ -1,15 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarPlus, Clock, ImagePlus, Trash2, X } from "lucide-react";
+import { CalendarPlus, Check, Clock, ImagePlus, Trash2, Users, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { StoredImage } from "@/components/user-avatar";
+import { StoredImage, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
@@ -34,7 +34,11 @@ function Events() {
   const events = useQuery({
     queryKey: ["events"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("events").select("*").order("starts_at").limit(300);
+      const { data, error } = await supabase
+        .from("events")
+        .select("*, event_attendees(user_id, profile:profiles(id, display_name, avatar_url))")
+        .order("starts_at")
+        .limit(300);
       if (error) throw error;
       return data;
     },
@@ -77,12 +81,27 @@ function Events() {
     onError: (e) => toast.error(e.message),
   });
 
+  // Each member marks (or unmarks) only their own presence.
+  const attend = useMutation({
+    mutationFn: async (v: { eventId: string; going: boolean }) => {
+      if (!me) return;
+      const { error } = v.going
+        ? await supabase.from("event_attendees").insert({ event_id: v.eventId, user_id: me.id })
+        : await supabase.from("event_attendees").delete().eq("event_id", v.eventId).eq("user_id", me.id);
+      if (error) throw new Error("Não foi possível atualizar a sua presença.");
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["events"] }),
+    onError: (e) => toast.error(e.message),
+  });
+
   const now = Date.now();
   const upcoming = events.data?.filter((e) => new Date(e.starts_at).getTime() >= now) ?? [];
   const past = (events.data?.filter((e) => new Date(e.starts_at).getTime() < now) ?? []).reverse();
 
   const card = (e: NonNullable<typeof events.data>[number], done: boolean) => {
     const date = new Date(e.starts_at);
+    const going = e.event_attendees;
+    const iGo = !!me && going.some((a) => a.user_id === me.id);
     return (
       <li key={e.id} className={cn("flex gap-4 rounded-sm border border-border bg-card p-4 shadow-block", done && "opacity-70")}>
         <div className="flex h-fit w-16 shrink-0 flex-col items-center rounded-sm bg-accent py-2 text-accent-foreground">
@@ -110,6 +129,43 @@ function Events() {
           </p>
           {e.description && <p className="whitespace-pre-wrap break-words text-sm">{e.description}</p>}
           {e.image_url && <StoredImage path={e.image_url} alt={`Imagem do evento ${e.title}`} />}
+          <div className="space-y-2 border-t border-border pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-sm font-bold text-muted-foreground">
+                <Users className="size-4" />
+                {going.length === 0
+                  ? done ? "Ninguém marcou presença" : "Ninguém confirmou ainda"
+                  : `${going.length} ${going.length === 1 ? "pessoa" : "pessoas"} ${done ? "marcaram presença" : "vão participar"}`}
+              </p>
+              {!done && (
+                <Button
+                  size="sm"
+                  variant={iGo ? "outline" : "default"}
+                  aria-pressed={iGo}
+                  disabled={attend.isPending}
+                  onClick={() => attend.mutate({ eventId: e.id, going: !iGo })}
+                >
+                  {iGo ? (<><Check /> Vou participar</>) : "Vou participar"}
+                </Button>
+              )}
+            </div>
+            {going.length > 0 && (
+              <ul className="flex flex-wrap gap-2" aria-label={`Quem vai ao evento ${e.title}`}>
+                {going.map((a) => (
+                  <li key={a.user_id}>
+                    <Link
+                      to="/membro/$userId"
+                      params={{ userId: a.user_id }}
+                      className="flex items-center gap-1.5 rounded-full border border-border bg-background py-0.5 pr-2.5 pl-0.5 text-xs font-bold hover:border-primary"
+                    >
+                      <UserAvatar name={a.profile?.display_name ?? "Jogador"} path={a.profile?.avatar_url ?? null} className="size-6 rounded-full" />
+                      {a.profile?.display_name ?? "Jogador"}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </li>
     );

@@ -13,8 +13,8 @@ import { useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/_authenticated/_app/mercado")({
-  head: () => ({ meta: [{ title: "Mercado: trocas e serviços — SmiauP" }] }),
+export const Route = createFileRoute("/_authenticated/_app/mural")({
+  head: () => ({ meta: [{ title: "Mural: trocas, doações e grupos — SmiauP" }] }),
   component: Market,
 });
 
@@ -23,6 +23,8 @@ const KINDS = {
   venda: { label: "Venda", price: "Preço (ex.: 10 diamantes)" },
   servico: { label: "Serviço", price: "Quanto cobra? (ex.: 5 esmeraldas por hora)" },
   procuro: { label: "Procuro", price: "O que oferece em troca?" },
+  doacao: { label: "Doação", price: "Como retirar? (ex.: baú na base principal)" },
+  grupo: { label: "Procurando grupo", price: "Para quê? (ex.: explorar o Nether, construir, projeto X)" },
 } as const;
 type Kind = keyof typeof KINDS;
 const isKind = (k: string): k is Kind => k in KINDS;
@@ -108,12 +110,12 @@ function Market() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="title-marker text-3xl font-bold">Mercado</h1>
+        <h1 className="title-marker text-3xl font-bold">Mural</h1>
         <Button variant={open ? "outline" : "gold"} onClick={() => setOpen((o) => !o)}>
           {open ? "Cancelar" : (<><Plus /> Novo anúncio</>)}
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">Trocas, vendas e serviços entre os membros do servidor.</p>
+      <p className="text-sm text-muted-foreground">Trocas, vendas, serviços, doações e gente procurando grupo para jogar.</p>
 
       {open && (
         <form
@@ -130,7 +132,7 @@ function Market() {
               </button>
             ))}
           </div>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="O que é? (ex.: Picareta de netherite)" maxLength={80} />
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "grupo" ? "O que você quer fazer? (ex.: Grupo para explorar o End)" : "O que é? (ex.: Picareta de netherite)"} maxLength={80} />
           <Input value={price} onChange={(e) => setPrice(e.target.value)} placeholder={KINDS[kind].price} maxLength={80} />
           <Textarea
             value={description}

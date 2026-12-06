@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
+import { Bookmark, Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PollBars } from "@/components/poll-bars";
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : "Algo deu errado.");
 
 const POST_SELECT =
-  "id, content, image_url, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url), post_comments(count), post_likes(user_id), poll_options(id, label, position, poll_votes(user_id))";
+  "id, content, image_url, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url), post_comments(count), post_likes(user_id), post_saves(user_id), poll_options(id, label, position, poll_votes(user_id))";
 
 type PostRow = {
   id: string;
@@ -30,6 +30,8 @@ type PostRow = {
   author: Author;
   post_comments: { count: number }[];
   post_likes: { user_id: string }[];
+  /** Only the signed-in member's own save is ever visible here. */
+  post_saves: { user_id: string }[];
   poll_options: { id: string; label: string; position: number; poll_votes: { user_id: string }[] }[];
 };
 
@@ -40,23 +42,38 @@ type Filter = {
   authorIds?: string[];
   /** A single post. */
   postId?: string;
+  /** Only the publications the signed-in member saved. */
+  saved?: boolean;
 };
 
 const pill = "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold transition-transform active:scale-90";
 
 /** Posts (newest first) with likes, reposts, polls and comments. */
-export function PostList({ authorId, authorIds, postId, emptyText }: Filter & { emptyText: string }) {
+export function PostList({ authorId, authorIds, postId, saved, emptyText }: Filter & { emptyText: string }) {
   const posts = useQuery({
-    queryKey: ["posts", authorId ?? postId ?? authorIds ?? "all"],
+    queryKey: ["posts", authorId ?? postId ?? authorIds ?? (saved ? "saved" : "all")],
     queryFn: async () => {
       if (authorIds && authorIds.length === 0) return { rows: [], byId: {}, reposts: [] };
+      let savedIds: string[] | null = null;
+      if (saved) {
+        const res = await supabase.from("post_saves").select("post_id").order("created_at", { ascending: false }).limit(50);
+        if (res.error) throw res.error;
+        savedIds = res.data.map((r) => r.post_id);
+        if (savedIds.length === 0) return { rows: [], byId: {}, reposts: [] };
+      }
       let q = supabase.from("posts").select(POST_SELECT).order("created_at", { ascending: false }).limit(50);
+      if (savedIds) q = q.in("id", savedIds);
       if (authorId) q = q.eq("author_id", authorId);
       if (authorIds) q = q.in("author_id", authorIds);
       if (postId) q = q.eq("id", postId);
       const { data, error } = await q;
       if (error) throw error;
-      const rows = data as unknown as PostRow[];
+      let rows = data as unknown as PostRow[];
+      // Saved publications appear in the order they were saved, newest first.
+      if (savedIds) {
+        const order = savedIds;
+        rows = [...rows].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      }
 
       // A repost shows the original publication, so fetch the originals that are not in the list yet.
       const have = new Set(rows.map((r) => r.id));
@@ -119,6 +136,7 @@ function PostCard({
   const refresh = () => qc.invalidateQueries({ queryKey: ["posts"] });
   const liked = !!me && p.post_likes.some((l) => l.user_id === me.id);
   const reposted = !!me && reposters.includes(me.id);
+  const isSaved = p.post_saves.length > 0;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(p.content);
   const letters = plainText(draft).trim().length;
@@ -155,6 +173,19 @@ function PostCard({
         ? await supabase.from("post_likes").delete().eq("post_id", p.id).eq("user_id", me.id)
         : await supabase.from("post_likes").insert({ post_id: p.id, user_id: me.id });
       if (error) throw error;
+    },
+    onSuccess: refresh,
+    onError: fail,
+  });
+
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!me) return;
+      const { error } = isSaved
+        ? await supabase.from("post_saves").delete().eq("post_id", p.id).eq("user_id", me.id)
+        : await supabase.from("post_saves").insert({ post_id: p.id, user_id: me.id });
+      if (error) throw new Error("Não foi possível salvar a publicação.");
+      toast.success(isSaved ? "Removida dos salvos." : "Publicação salva. Veja em Publicações → Salvos.");
     },
     onSuccess: refresh,
     onError: fail,
@@ -277,6 +308,16 @@ function PostCard({
               >
                 <Repeat2 className="size-4" />
                 {reposters.length}
+              </button>
+              <button
+                aria-pressed={isSaved}
+                aria-label={isSaved ? "Tirar dos salvos" : "Salvar publicação"}
+                disabled={save.isPending}
+                onClick={() => save.mutate()}
+                className={cn(pill, isSaved ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted")}
+              >
+                <Bookmark className={cn("size-4", isSaved && "fill-primary")} />
+                {isSaved ? "Salva" : "Salvar"}
               </button>
             </>
           }

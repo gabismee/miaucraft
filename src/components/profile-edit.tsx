@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
+import { youtubeThumb } from "@/lib/music";
 import { BR_STATES, countries, flagLabel, isKnownFlag, MAX_FLAGS, PRIDE_FLAGS, PRONOUNS, toggleFlag } from "@/lib/profile-extras";
 import { usernameFromAddress } from "@/lib/username";
 import { cn } from "@/lib/utils";
@@ -28,7 +29,19 @@ const TABS = [
 type ProfileRow = NonNullable<NonNullable<ReturnType<typeof useMe>["data"]>["profile"]>;
 
 /** The song stored on a profile row, if any. */
-export function songOf(p: Pick<ProfileRow, "music_track_id" | "music_title" | "music_artist" | "music_preview_url" | "music_artwork_url" | "music_start" | "music_length">): ProfileSong | null {
+export function songOf(p: Pick<ProfileRow, "music_track_id" | "music_title" | "music_artist" | "music_preview_url" | "music_artwork_url" | "music_start" | "music_length" | "music_youtube_id">): ProfileSong | null {
+  if (p.music_youtube_id && p.music_title) {
+    return {
+      id: 0,
+      title: p.music_title,
+      artist: p.music_artist ?? "",
+      previewUrl: "",
+      artworkUrl: youtubeThumb(p.music_youtube_id),
+      youtubeId: p.music_youtube_id,
+      start: p.music_start,
+      length: p.music_length,
+    };
+  }
   if (!p.music_track_id || !p.music_title || !p.music_preview_url) return null;
   return {
     id: p.music_track_id,
@@ -191,7 +204,7 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
         </div>
 
         <form
-          className="space-y-4"
+          className="min-w-0 space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
             if (name.trim().length < 2) {
@@ -209,11 +222,12 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
                 flags,
                 accent_color: accent,
                 background_color: background,
-                music_track_id: song?.id ?? null,
+                music_youtube_id: song?.youtubeId ?? null,
+                music_track_id: song && !song.youtubeId ? song.id : null,
                 music_title: song?.title.slice(0, 200) ?? null,
                 music_artist: song?.artist.slice(0, 200) ?? null,
-                music_preview_url: song?.previewUrl ?? null,
-                music_artwork_url: song?.artworkUrl || null,
+                music_preview_url: song && !song.youtubeId ? song.previewUrl : null,
+                music_artwork_url: song && !song.youtubeId ? song.artworkUrl || null : null,
                 music_start: song?.start ?? 0,
                 music_length: song?.length ?? 30,
               },

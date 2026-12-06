@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { BarChart3, FileText, ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { BarChart3, FileText, Gamepad2, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PostList } from "@/components/post-list";
@@ -28,7 +28,7 @@ function Feed() {
   const [editorKey, setEditorKey] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [poll, setPoll] = useState<string[] | null>(null);
-  const [tab, setTab] = useState<"all" | "following">("all");
+  const [tab, setTab] = useState<"all" | "following" | "saved">("all");
   // A draft being continued: its id, its saved image and the text the editor starts with.
   const [draftId, setDraftId] = useState<string | null>(null);
   const [draftImage, setDraftImage] = useState<string | null>(null);
@@ -144,7 +144,14 @@ function Feed() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <h1 className="title-marker text-3xl font-bold">Publicações</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="title-marker text-3xl font-bold">Publicações</h1>
+        <Button variant="gold" asChild>
+          <Link to="/quizzes">
+            <Gamepad2 /> Quizzes
+          </Link>
+        </Button>
+      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -313,6 +320,7 @@ function Feed() {
           [
             ["all", "Todos"],
             ["following", "Seguindo"],
+            ["saved", "Salvos"],
           ] as const
         ).map(([value, label]) => (
           <button
@@ -330,6 +338,8 @@ function Feed() {
       </div>
       {tab === "all" ? (
         <PostList emptyText="Ainda não há publicações. Seja a primeira pessoa a postar!" />
+      ) : tab === "saved" ? (
+        <PostList saved emptyText="Você ainda não salvou nenhuma publicação. Toque em “Salvar” em uma publicação para guardá-la aqui." />
       ) : following.data ? (
         <PostList
           authorIds={following.data}
