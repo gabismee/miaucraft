@@ -34,7 +34,9 @@ export function rankMembers(plays: readonly Play[]): Ranked[] {
   return [...total.values()].filter((r) => r.points > 0).sort((a, b) => b.points - a.points || a.at.localeCompare(b.at));
 }
 
-export type DraftQuestion = { text: string; options: string[]; correct: number };
+export type DraftQuestion = { text: string; options: string[]; correct: number; image_url: string | null };
+
+const emptyDraftQuestion = (): DraftQuestion => ({ text: "", options: ["", ""], correct: 0, image_url: null });
 
 /** Cleans the questions typed in the form; throws a message the member can read when something is missing. */
 export function cleanQuestions(questions: readonly DraftQuestion[]): DraftQuestion[] {
@@ -46,6 +48,8 @@ export function cleanQuestions(questions: readonly DraftQuestion[]): DraftQuesti
     if (kept.length < QUIZ_LIMITS.minOptions) throw new Error(`A pergunta ${i + 1} precisa de pelo menos 2 respostas.`);
     const correct = kept.findIndex((o) => o.index === q.correct);
     if (correct < 0) throw new Error(`Marque qual é a resposta certa da pergunta ${i + 1}.`);
-    return { text, options: kept.map((o) => o.label), correct };
+    return { text, options: kept.map((o) => o.label), correct, image_url: q.image_url ?? null };
   });
 }
+
+export { emptyDraftQuestion };

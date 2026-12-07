@@ -1,16 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loading } from "@/components/loading";
 import { friendlyError } from "@/lib/errors";
+import { confirmAction } from "@/components/confirm";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, Gamepad2, Trophy, X } from "lucide-react";
+import { ArrowLeft, Check, Gamepad2, Pencil, Trophy, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ContentActions, ContentComments } from "@/components/content-actions";
+import { QuizForm } from "@/components/quiz-form";
 import { RankingList } from "@/components/quiz-ranking";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AuthorLine, StoredImage } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
+import { canModerate } from "@/lib/permissions";
 import { rankQuiz } from "@/lib/quiz";
 
 export const Route = createFileRoute("/_authenticated/_app/quizzes/$quizId")({
@@ -34,6 +38,7 @@ function QuizPage() {
   // null = not playing; otherwise the answers chosen so far.
   const [answers, setAnswers] = useState<number[] | null>(null);
   const [result, setResult] = useState<(Result & { answers: number[] }) | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
 
   const quiz = useQuery({
     queryKey: ["quiz", quizId],
@@ -41,7 +46,7 @@ function QuizPage() {
       const { data, error } = await supabase
         .from("quizzes")
         .select(
-          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), quiz_questions(id, position, text, options), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
+          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), quiz_questions(id, position, text, options, image_url), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
         )
         .eq("id", quizId)
         .maybeSingle();
@@ -49,6 +54,9 @@ function QuizPage() {
       return data;
     },
   });
+
+  const mine = !!quiz.data && quiz.data.author_id === me?.id;
+  const canEdit = mine || (me && canModerate(me.role));
 
   const plays = useQuery({
     queryKey: ["quiz-plays", quizId],
