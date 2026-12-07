@@ -45,6 +45,7 @@ export const Route = createFileRoute("/_authenticated/_app/feed")({
 });
 
 const MAX_POLL_OPTIONS = 4;
+const MAX_POST_IMAGES = 10;
 
 function Feed() {
   const { data: me } = useMe();
@@ -63,7 +64,7 @@ function Feed() {
   const savedExtras = useContentExtras({ term, saved: true });
   const [text, setText] = useState("");
   const [editorKey, setEditorKey] = useState(0);
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [poll, setPoll] = useState<string[] | null>(null);
   const [tab, setTab] = useState<"all" | "following" | "saved">("all");
   // A draft being continued: its id, its saved image and the text the editor starts with.
@@ -100,7 +101,7 @@ function Feed() {
     setText("");
     setInitial("");
     setEditorKey((k) => k + 1);
-    setFile(null);
+    setFiles([]);
     setPoll(kind === "poll" ? ["", ""] : null);
     setDraftId(null);
     setDraftImage(null);
@@ -111,8 +112,8 @@ function Feed() {
       if (!me) return;
       const typed = plainText(text).trim();
       const options = poll ? poll.map((o) => o.trim()).filter(Boolean) : [];
-      if (!typed && !file && !draftImage && options.length === 0) throw new Error("Escreva algo antes de guardar o rascunho.");
-      const image_url = file ? await uploadImage(me.id, file) : draftImage;
+      if (!typed && files.length === 0 && !draftImage && options.length === 0) throw new Error("Escreva algo antes de guardar o rascunho.");
+      const image_url = files[0] ? await uploadImage(me.id, files[0]) : draftImage;
       const row = { content: typed ? text : "", image_url, poll_options: options, updated_at: new Date().toISOString() };
       const { error } = draftId
         ? await supabase.from("post_drafts").update(row).eq("id", draftId)
@@ -157,15 +158,25 @@ function Feed() {
       const options = poll ? poll.map((o) => o.trim()).filter(Boolean) : [];
       if (poll && options.length < 2) throw new Error("A enquete precisa de pelo menos 2 opções.");
       if (poll && !typed) throw new Error("Escreva a pergunta da enquete.");
-      if (!typed && !file && !draftImage) throw new Error("Escreva algo ou escolha uma imagem.");
+      if (files.length > MAX_POST_IMAGES) throw new Error("No máximo 10 imagens por post.");
+      if (!typed && files.length === 0 && !draftImage) throw new Error("Escreva algo ou escolha uma imagem.");
       if (typed.length > POST_MAX_CHARS) throw new Error(`O texto pode ter no máximo ${POST_MAX_CHARS} letras.`);
-      const image_url = file ? await uploadImage(me.id, file) : draftImage;
+      const image_url = files.length === 0 ? draftImage : null;
       const { data, error } = await supabase
         .from("posts")
         .insert({ author_id: me.id, content: typed ? text : "", image_url })
         .select("id")
         .single();
       if (error) throw error;
+      if (files.length > 0) {
+        const res = await supabase
+          .from("post_images")
+          .insert(files.map((f, position) => ({ post_id: data.id, image_url: await uploadImage(me.id, f), position })));
+        if (res.error) {
+          await supabase.from("posts").delete().eq("id", data.id);
+          throw res.error;
+        }
+      }
       if (options.length > 0) {
         const res = await supabase
           .from("poll_options")
@@ -281,18 +292,22 @@ function Feed() {
         )}
         <div className="flex flex-wrap items-center gap-2">
           <label className={chip}>
-            <ImagePlus className="size-4" /> Imagem
+            <ImagePlus className="size-4" /> Imagens (máx. 10)
             <input
               type="file"
               accept="image/*"
+              multiple
               className="sr-only"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                const next = [...(e.target.files ?? [])].slice(0, MAX_POST_IMAGES);
+                setFiles(next);
+              }}
             />
           </label>
-          {file && (
+          {files.length > 0 && (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              {file.name}
-              <button type="button" onClick={() => setFile(null)} aria-label="Remover imagem">
+              {files.length} imagem(es)
+              <button type="button" onClick={() => setFiles([])} aria-label="Remover todas as imagens">
                 <X className="size-3" />
               </button>
             </span>
@@ -352,7 +367,7 @@ function Feed() {
                       setComposerOpen(true);
                       setDraftId(d.id);
                       setDraftImage(d.image_url);
-                      setFile(null);
+                      setFiles([]);
                       setKindState(d.poll_options.length > 0 ? "poll" : "post");
                       setPoll(d.poll_options.length > 0 ? [...d.poll_options, ...(d.poll_options.length < 2 ? [""] : [])] : null);
                       setText(d.content);
