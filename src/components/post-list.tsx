@@ -4,7 +4,7 @@ import { friendlyError } from "@/lib/errors";
 import { confirmAction } from "@/components/confirm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Bookmark, Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bookmark, Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { PollBars } from "@/components/poll-bars";
@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 const fail = (e: unknown) => toast.error(friendlyError(e));
 
 const POST_SELECT =
-  "id, content, image_url, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), post_comments(count), post_likes(user_id), post_saves(user_id), poll_options(id, label, position, poll_votes(user_id))";
+  "id, content, image_url, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), post_comments(count), post_likes(user_id), post_saves(user_id), post_images(id, image_url, position), poll_options(id, label, position, poll_votes(user_id))";
 
 type PostRow = {
   id: string;
@@ -38,6 +38,7 @@ type PostRow = {
   post_likes: { user_id: string }[];
   /** Only the signed-in member's own save is ever visible here. */
   post_saves: { user_id: string }[];
+  post_images: { id: string; image_url: string; position: number }[];
   poll_options: { id: string; label: string; position: number; poll_votes: { user_id: string }[] }[];
 };
 
@@ -315,7 +316,7 @@ function PostCard({
           {p.edited_at && <p className="text-xs text-muted-foreground">(editado)</p>}
         </>
       )}
-      {p.image_url && <StoredImage path={p.image_url} alt="Imagem do post" />}
+      <PostImages images={[...(p.post_images ?? []).sort((a, b) => a.position - b.position).map((i) => i.image_url), p.image_url].filter(Boolean)} />
       {p.poll_options.length > 0 && <Poll postId={p.id} options={p.poll_options} />}
       <div className="border-t border-border pt-2">
         <Comments
@@ -361,6 +362,58 @@ function PostCard({
   );
 }
 
+/** Carrossel simples de imagens de um post (até 10). */
+function PostImages({ images }: { images: string[] }) {
+  if (images.length === 0) return null;
+  const [index, setIndex] = useState(0);
+  return (
+    <div className="relative">
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          disabled={index === 0}
+          onClick={() => setIndex(index - 1)}
+          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white"
+          aria-label="Imagem anterior"
+        >
+          <ArrowLeft className="size-5" />
+        </button>
+        <button
+          type="button"
+          disabled={index === images.length - 1}
+          onClick={() => setIndex(index + 1)}
+          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white"
+          aria-label="Próxima imagem"
+        >
+          <ArrowRight className="size-5" />
+        </button>
+      </div>
+      <div className="overflow-hidden rounded-sm border border-border bg-black aspect-video">
+        <img
+          src={images[index]}
+          alt="Imagem do post"
+          className="w-full h-full object-cover"
+          loading="lazy"
+        />
+      </div>
+      <div className="flex justify-center gap-1 mt-2">
+        {images.map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            aria-label={`Imagem ${i + 1}`}
+            onClick={() => setIndex(i)}
+            className={cn(
+              "h-1.5 w-1.5 rounded-full transition-colors",
+              index === i ? "bg-primary" : "bg-muted/60",
+            )}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Poll({ postId, options }: { postId: string; options: PostRow["poll_options"] }) {
   const { data: me } = useMe();
   const qc = useQueryClient();
@@ -397,6 +450,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const [replyTo, setReplyTo] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
 
   const comments = useQuery({
@@ -405,7 +459,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
     queryFn: async () => {
       const { data, error } = await supabase
         .from("post_comments")
-        .select("id, content, created_at, edited_at, author_id, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)")
+        .select("id, content, created_at, edited_at, author_id, reply_to, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)")
         .eq("post_id", postId)
         .order("created_at")
         .limit(200);
@@ -424,11 +478,12 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
       if (!me || !text.trim()) return;
       const { error } = await supabase
         .from("post_comments")
-        .insert({ post_id: postId, author_id: me.id, content: text.trim() });
+        .insert({ post_id: postId, author_id: me.id, content: text.trim(), reply_to });
       if (error) throw error;
     },
     onSuccess: () => {
       setText("");
+      setReplyTo(null);
       refresh();
     },
     onError: fail,

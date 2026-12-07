@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { confirmAction } from "@/components/confirm";
 import { friendlyError } from "@/lib/errors";
-import { CornerDownRight, Globe, Lock, Pencil, Reply, Trash2, Users } from "lucide-react";
+import { CornerDownRight, Globe, Heart, Lock, Pencil, Reply, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ type Note = {
   author_id: string;
   reply_to: string | null;
   author: Author;
+  wall_message_likes: { user_id: string }[];
 };
 
 /** Wall of a profile: notes other members leave for its owner, with replies. */
@@ -56,7 +57,7 @@ export function ProfileWall({
       const { data, error } = await supabase
         .from("wall_messages")
         .select(
-          "id, content, created_at, edited_at, author_id, reply_to, author:profiles!wall_messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)",
+          "id, content, created_at, edited_at, author_id, reply_to, wall_message_likes(user_id), author:profiles!wall_messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)",
         )
         .eq("profile_id", profileId)
         .order("created_at", { ascending: false })
@@ -119,6 +120,21 @@ export function ProfileWall({
     onError,
   });
 
+  const likeNote = useMutation({
+    mutationFn: async (v: { noteId: string; on: boolean }) => {
+      if (!me) return;
+      if (v.on) {
+        const { error } = await supabase.from("wall_message_likes").insert({ wall_message_id: v.noteId, user_id: me.id });
+        if (error) throw new Error("Não foi possível curtir o recado.");
+      } else {
+        const { error } = await supabase.from("wall_message_likes").delete().eq("wall_message_id", v.noteId).eq("user_id", me.id);
+        if (error) throw new Error("Não foi possível descurtir o recado.");
+      }
+    },
+    onSuccess: refresh,
+    onError,
+  });
+
   const all = notes.data ?? [];
   const threads = all.filter((n) => !n.reply_to);
   const repliesOf = (id: string) => all.filter((n) => n.reply_to === id).reverse();
@@ -142,6 +158,17 @@ export function ProfileWall({
                 }}
               >
                 <Reply className="size-4" />
+              </button>
+            )}
+            {me && (
+              <button
+                aria-pressed={!!n.wall_message_likes.some((l) => l.user_id === me.id)}
+                aria-label={!!n.wall_message_likes.some((l) => l.user_id === me.id) ? "Descurtir recado" : "Curtir recado"}
+                disabled={likeNote.isPending}
+                onClick={() => likeNote.mutate({ noteId: n.id, on: !n.wall_message_likes.some((l) => l.user_id === me.id) })}
+                className="rounded-full p-1.5 hover:bg-muted hover:text-primary"
+              >
+                <Heart className="size-4" />
               </button>
             )}
             {canEdit && (

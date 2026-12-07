@@ -4,7 +4,7 @@ import { friendlyError } from "@/lib/errors";
 import { confirmAction } from "@/components/confirm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Bookmark, Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
+import { Bookmark, CornerDownRight, Heart, MessageSquare, Pencil, Reply, Repeat2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -160,6 +160,7 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
   const qc = useQueryClient();
   const refreshContent = useRefreshContent();
   const [text, setText] = useState("");
+  const [replyTo, setReplyTo] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
 
   const comments = useQuery({
@@ -167,7 +168,7 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
     queryFn: async () => {
       const { data, error } = await supabase
         .from("content_comments")
-        .select("id, content, created_at, edited_at, author_id, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)")
+        .select("id, content, created_at, edited_at, author_id, reply_to, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)")
         .eq(column(kind), id)
         .order("created_at")
         .limit(300);
@@ -186,11 +187,12 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
       if (!me || !content) return;
       const { error } = await supabase
         .from("content_comments")
-        .insert(kind === "quiz" ? { quiz_id: id, author_id: me.id, content } : { wiki_id: id, author_id: me.id, content });
+        .insert(kind === "quiz" ? { quiz_id: id, author_id: me.id, content, reply_to } : { wiki_id: id, author_id: me.id, content, reply_to });
       if (error) throw new Error("Não foi possível enviar o comentário.");
     },
     onSuccess: () => {
       setText("");
+      setReplyTo(null);
       refresh();
     },
     onError: fail,
@@ -219,6 +221,9 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
   });
 
   const total = comments.data?.length ?? 0;
+  const roots = (comments.data ?? []).filter((c) => !c.reply_to);
+  const repliesOf = (id: string) => (comments.data ?? []).filter((c) => c.reply_to === id);
+
   return (
     <section id="comentarios" className="scroll-mt-32 space-y-3 rounded-sm border border-border bg-card p-4 shadow-block">
       <h2 className="flex items-center gap-2 text-xl font-semibold">
@@ -234,66 +239,139 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Escreva um comentário…"
+          placeholder={replyTo ? "Escreva uma resposta…" : "Escreva um comentário…"}
           aria-label="Novo comentário"
           maxLength={1000}
         />
         <Button type="submit" disabled={add.isPending || !text.trim()}>
-          Enviar
+          {replyTo ? "Responder" : "Enviar"}
         </Button>
+        {replyTo && (
+          <Button type="button" size="sm" variant="ghost" onClick={() => setReplyTo(null)}>
+            Cancelar
+          </Button>
+        )}
       </form>
       {comments.isLoading && <Loading />}
       {comments.data?.length === 0 && <p className="text-sm text-muted-foreground">Ninguém comentou ainda.</p>}
-      {comments.data?.map((c) => (
-        <div key={c.id} className="rounded-sm bg-muted p-3">
-          <div className="flex items-start justify-between gap-2">
-            <AuthorLine author={c.author} at={c.created_at} />
-            <div className="flex gap-2">
-              {me && c.author_id === me.id && (
-                <button aria-label="Editar comentário" onClick={() => setEditing({ id: c.id, text: c.content })}>
-                  <Pencil className="size-4 text-muted-foreground hover:text-primary" />
-                </button>
-              )}
-              {me && (c.author_id === me.id || canModerate(me.role)) && (
+      {roots.map((c) => (
+        <div key={c.id} className="space-y-2">
+          <div className="rounded-sm bg-muted p-3">
+            <div className="flex items-start justify-between gap-2">
+              <AuthorLine author={c.author} at={c.created_at} />
+              <div className="flex gap-2">
+                {me && c.author_id === me.id && (
+                  <button aria-label="Editar comentário" onClick={() => setEditing({ id: c.id, text: c.content })}>
+                    <Pencil className="size-4 text-muted-foreground hover:text-primary" />
+                  </button>
+                )}
+                {me && (c.author_id === me.id || canModerate(me.role)) && (
+                  <button
+                    aria-label="Excluir comentário"
+                    onClick={() => {
+                      void confirmAction("Excluir este comentário?").then((ok) => { if (ok) remove.mutate(c.id); });
+                    }}
+                  >
+                    <Trash2 className="size-4 text-muted-foreground hover:text-destructive" />
+                  </button>
+                )}
                 <button
-                  aria-label="Excluir comentário"
-                  onClick={() => {
-                    void confirmAction("Excluir este comentário?").then((ok) => { if (ok) remove.mutate(c.id); });
-                  }}
+                  aria-label="Responder comentário"
+                  className="rounded-full p-1.5 hover:bg-muted hover:text-primary"
+                  onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}
                 >
-                  <Trash2 className="size-4 text-muted-foreground hover:text-destructive" />
+                  <Reply className="size-4" />
                 </button>
-              )}
+              </div>
             </div>
+            {editing?.id === c.id ? (
+              <form
+                className="mt-2 flex flex-wrap gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  edit.mutate();
+                }}
+              >
+                <Input
+                  autoFocus
+                  aria-label="Texto do comentário"
+                  className="min-w-40 flex-1 bg-card"
+                  value={editing.text}
+                  maxLength={1000}
+                  onChange={(e) => setEditing({ id: c.id, text: e.target.value })}
+                />
+                <Button type="submit" size="sm" disabled={edit.isPending || !editing.text.trim()}>
+                  Salvar
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(null)}>
+                  Cancelar
+                </Button>
+              </form>
+            ) : (
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm">
+                {c.content}
+                {c.edited_at && <span className="text-xs text-muted-foreground"> (editado)</span>}
+              </p>
+            )}
           </div>
-          {editing?.id === c.id ? (
+          {repliesOf(c.id).map((r) => (
+            <div key={r.id} className="rounded-sm bg-muted/60 p-3 pl-4 border-l-2 border-l-primary/40">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2">
+                  <AuthorLine author={r.author} at={r.created_at} />
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">resposta</p>
+                </div>
+                <div className="flex gap-2">
+                  {me && r.author_id === me.id && (
+                    <button aria-label="Editar resposta" onClick={() => setEditing({ id: r.id, text: r.content })}>
+                      <Pencil className="size-4 text-muted-foreground hover:text-primary" />
+                    </button>
+                  )}
+                  {me && (r.author_id === me.id || canModerate(me.role)) && (
+                    <button
+                      aria-label="Excluir resposta"
+                      onClick={() => {
+                        void confirmAction("Excluir resposta?").then((ok) => { if (ok) remove.mutate(r.id); });
+                      }}
+                    >
+                      <Trash2 className="size-4 text-muted-foreground hover:text-destructive" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm">
+                {r.content}
+                {r.edited_at && <span className="text-xs text-muted-foreground"> (editado)</span>}
+              </p>
+            </div>
+          ))}
+          {replyTo === c.id && (
             <form
-              className="mt-2 flex flex-wrap gap-2"
+              className="space-y-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                edit.mutate();
+                add.mutate();
               }}
             >
+              <p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                <CornerDownRight className="size-3.5" /> Respondendo {c.author?.display_name ?? "Jogador"}
+              </p>
               <Input
-                autoFocus
-                aria-label="Texto do comentário"
-                className="min-w-40 flex-1 bg-card"
-                value={editing.text}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                aria-label="Resposta ao comentário"
                 maxLength={1000}
-                onChange={(e) => setEditing({ id: c.id, text: e.target.value })}
+                autoFocus
               />
-              <Button type="submit" size="sm" disabled={edit.isPending || !editing.text.trim()}>
-                Salvar
-              </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(null)}>
-                Cancelar
-              </Button>
+              <div className="flex justify-end gap-2">
+                <Button type="button" size="sm" variant="ghost" onClick={() => setReplyTo(null)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" size="sm" disabled={add.isPending || !text.trim()}>
+                  Responder
+                </Button>
+              </div>
             </form>
-          ) : (
-            <p className="mt-2 whitespace-pre-wrap break-words text-sm">
-              {c.content}
-              {c.edited_at && <span className="text-xs text-muted-foreground"> (editado)</span>}
-            </p>
           )}
         </div>
       ))}
