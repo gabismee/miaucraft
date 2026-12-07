@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { friendlyError } from "@/lib/errors";
 import { confirmAction } from "@/components/confirm";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BellOff, ImagePlus, LogIn, LogOut, MessageSquare, Plus, Search, Trash2, Users, X } from "lucide-react";
+import { BellOff, ImagePlus, LogIn, LogOut, Mail, MessageSquare, Plus, Search, Trash2, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CommunityImage } from "@/components/community-image";
@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ServerBadge, ServerFilterBar, ServerPicker } from "@/components/server-tag";
 import { matchesServer, type ServerFilter, type ServerId } from "@/lib/servers";
 import { supabase } from "@/integrations/supabase/client";
-import { COMMUNITY_LIMITS, membersLabel, useMembership, useMyCommunityIds, useMutedCommunityIds } from "@/lib/communities";
+import { COMMUNITY_LIMITS, membersLabel, useDeclineInvite, useMembership, useMyCommunityIds, useMyInvites, useMutedCommunityIds } from "@/lib/communities";
 import { uploadImage } from "@/lib/media";
 import { useBlockedIds, useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
@@ -39,6 +39,8 @@ function Communities() {
   const blocked = useBlockedIds();
   const joined = useMyCommunityIds() ?? [];
   const membership = useMembership();
+  const invites = useMyInvites();
+  const declineInvite = useDeclineInvite();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [topic, setTopic] = useState("");
@@ -54,7 +56,7 @@ function Communities() {
     queryKey: ["communities", "latest", blocked],
     queryFn: async () => {
       let query = supabase.from("communities")
-        .select("*, community_members(count), messages(id, content, image_url, author_id, created_at, author:profiles!messages_author_id_fkey(display_name))")
+        .select("*, community_members(count), messages(id, content, image_url, sticker_id, author_id, created_at, author:profiles!messages_author_id_fkey(display_name))")
         .eq("messages.deleted", false)
         .order("created_at", { referencedTable: "messages", ascending: false })
         .limit(1, { referencedTable: "messages" })
@@ -202,6 +204,34 @@ function Communities() {
           </div>
         </form>
       )}
+      {(invites.data?.length ?? 0) > 0 && (
+        <section aria-label="Convites" className="space-y-2 rounded-sm border border-primary bg-card p-4 shadow-block">
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <Mail className="size-5 text-primary" /> Convites
+          </h2>
+          <ul className="space-y-2">
+            {invites.data?.map((i) => (
+              <li key={i.community_id} className="flex flex-wrap items-center gap-3">
+                <CommunityImage path={i.community?.image_url ?? null} name={i.community?.name ?? ""} className="size-10" />
+                <p className="min-w-0 flex-1 text-sm">
+                  <span className="font-bold">{i.inviter?.display_name ?? "Alguém"}</span> convidou você para{" "}
+                  <Link to="/comunidades/$communityId" params={{ communityId: i.community_id }} className="font-bold text-primary hover:underline">
+                    {i.community?.name ?? "uma comunidade"}
+                  </Link>
+                </p>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" disabled={declineInvite.isPending} onClick={() => declineInvite.mutate(i.community_id)}>
+                    Recusar
+                  </Button>
+                  <Button size="sm" disabled={membership.isPending} onClick={() => membership.mutate({ communityId: i.community_id, join: true })}>
+                    <LogIn /> Aceitar
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -255,7 +285,7 @@ function Communities() {
                 <MessageSquare className="size-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <p className={cn("truncate", n > 0 ? "font-semibold text-foreground" : "text-muted-foreground")}>
-                    {latest ? <><span className="font-semibold">{latest.author_id === me?.id ? "Você" : latest.author?.display_name ?? "Jogador"}: </span>{latest.content || (latest.image_url ? "Imagem" : "Enquete")}</> : "Nenhuma conversa ainda"}
+                    {latest ? <><span className="font-semibold">{latest.author_id === me?.id ? "Você" : latest.author?.display_name ?? "Jogador"}: </span>{latest.content || (latest.image_url ? "Imagem" : latest.sticker_id ? "Sticker" : "Enquete")}</> : "Nenhuma conversa ainda"}
                   </p>
                   {latest && <p className="mt-0.5 text-xs text-muted-foreground">{timeAgo(latest.created_at)}</p>}
                 </div>

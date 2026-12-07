@@ -3,3 +3,6 @@
 - Errors shown to members go through `friendlyError` (`errors.ts`); the query and mutation caches in `src/router.tsx` toast anything a screen does not handle itself. Why: no raw English database errors, no silent failures.
 - Still photos are shrunk to WebP in the browser before upload (`shrinkImage` in `media.ts`); animated files go up untouched, and size limits apply to what is stored. Why: pages stay light without breaking GIFs.
 - The administration log is filtered in the database query (who, action group via `LOG_GROUPS` in `admin-log.ts`, dates), not in the browser. Why: the screen only loads the latest 200 rows.
+- Stickers live in `stickers` + owner-only `sticker_saves`; the saved count is a trigger-kept column, and a chat message may only carry a sticker its author saved (database trigger). Why: nobody sees who saved what, and counts cannot be forged.
+- Community invitations are created only by `invite_to_community`; joining clears them. Why: the database checks membership, approval and blocks.
+- What a signed-in person sees first (waiting, welcome notice, site) is decided by `entryScreen` (`me.ts`) from `profiles.status` and `welcomed_at`. Why: the welcome shows once per account, on any device.

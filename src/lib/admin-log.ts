@@ -14,6 +14,7 @@ const DELETED: Record<string, string> = {
   community: "a comunidade criada por",
   gallery: "uma imagem da galeria de",
   message: "uma mensagem do chat de",
+  sticker: "um sticker de",
 };
 
 const STAFF_ROW: Record<string, string> = {

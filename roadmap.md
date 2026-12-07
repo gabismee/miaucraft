@@ -165,3 +165,9 @@
 - [x] Administração: procurar membro por nick; log filtrado por pessoa, ação e data
 - [x] Teste com duas contas: pedir entrada, aceitar, chat ao vivo, @, ADM da comunidade, expulsar, banir, remover, log
 
+
+## Pedido convites, boas-vindas e stickers
+- [x] Convidar membros para uma comunidade
+- [x] Aviso "Um ADM aprovou a sua entrada!" com botão "Vamos lá!"
+- [x] Stickers no + do chat: criar, salvar, usar, ver quem criou e quantos salvaram
+- [x] Correção: conta não consegue mais se aprovar sozinha; respostas de quiz protegidas

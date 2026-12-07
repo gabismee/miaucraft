@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, useLocation, useNavigate, type LinkProps } from "@tanstack/react-router";
 import { ChevronDown, UserRound, type LucideIcon, Hourglass, Images, Megaphone, ClipboardList, Headset, LogOut, Settings, MessagesSquare, Newspaper, Shield, ShieldAlert, Users } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -19,7 +19,8 @@ import { UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminInbox } from "@/lib/admin-inbox";
 import { useMutedCommunityIds, useMyCommunityIds, wantsChatAlert } from "@/lib/communities";
-import { useBlockedIds, useMe } from "@/lib/me";
+import { friendlyError } from "@/lib/errors";
+import { entryScreen, useBlockedIds, useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
 import { OnlineProvider } from "@/lib/presence";
 import { useUnread } from "@/lib/unread";
@@ -90,7 +91,24 @@ function AppShell() {
   const navigate = useNavigate();
   const path = useLocation({ select: (l) => l.pathname });
   const queryClient = useQueryClient();
-  const approved = me?.profile?.status === "approved";
+  const screen = entryScreen(me?.profile);
+  const approved = screen !== "waiting";
+  // Whoever is waiting sees the approval arrive without reloading the page.
+  const waitingForAdm = !!me && (me.profile?.status ?? "pending") === "pending";
+  useEffect(() => {
+    if (!waitingForAdm) return;
+    const timer = window.setInterval(() => void queryClient.invalidateQueries({ queryKey: ["me"] }), 8000);
+    return () => window.clearInterval(timer);
+  }, [waitingForAdm, queryClient]);
+  const enter = useMutation({
+    mutationFn: async () => {
+      if (!me) return;
+      const { error } = await supabase.from("profiles").update({ welcomed_at: new Date().toISOString() }).eq("id", me.id);
+      if (error) throw error;
+      await queryClient.invalidateQueries({ queryKey: ["me"] });
+    },
+    onError: (e) => toast.error(friendlyError(e)),
+  });
   useMessageNotifications(me?.id, approved, !!me?.profile?.muted_notifications.includes("chat"));
   const unread = useUnread();
   const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
@@ -119,6 +137,21 @@ function AppShell() {
           <p className="mt-2 text-sm text-muted-foreground">{info.text}</p>
           <Button variant="outline" className="mt-6" onClick={signOut}>
             <LogOut /> Sair
+          </Button>
+        </div>
+      </main>
+    );
+  }
+
+  if (screen === "welcome") {
+    return (
+      <main className="bg-blocks flex min-h-screen items-center justify-center px-4">
+        <div className="w-full max-w-md rounded-sm border border-border bg-card p-8 text-center shadow-block">
+          <img src={logo.url} alt="" className="mx-auto size-20 rounded-full border border-border object-cover" />
+          <h1 className="mt-5 text-2xl font-semibold">Um ADM aprovou a sua entrada!</h1>
+          <p className="mt-2 text-lg text-muted-foreground">Aproveite o app!</p>
+          <Button size="lg" className="mt-6 w-full" disabled={enter.isPending} onClick={() => enter.mutate()}>
+            Vamos lá!
           </Button>
         </div>
       </main>

@@ -168,6 +168,50 @@ export type Database = {
           },
         ]
       }
+      community_invites: {
+        Row: {
+          community_id: string
+          created_at: string
+          invited_by: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          community_id: string
+          created_at?: string
+          invited_by: string
+          user_id: string
+        }
+        Update: {
+          community_id?: string
+          created_at?: string
+          invited_by?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_invites_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_invites_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_invites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_members: {
         Row: {
           community_id: string
@@ -1141,6 +1185,7 @@ export type Database = {
           mentions: string[]
           pinned: boolean
           reply_to: string | null
+          sticker_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1155,6 +1200,7 @@ export type Database = {
           mentions?: string[]
           pinned?: boolean
           reply_to?: string | null
+          sticker_id?: string | null
         }
         Update: {
           author_id?: string
@@ -1168,6 +1214,7 @@ export type Database = {
           mentions?: string[]
           pinned?: boolean
           reply_to?: string | null
+          sticker_id?: string | null
         }
         Relationships: [
           {
@@ -1189,6 +1236,13 @@ export type Database = {
             columns: ["reply_to"]
             isOneToOne: false
             referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sticker_id_fkey"
+            columns: ["sticker_id"]
+            isOneToOne: false
+            referencedRelation: "stickers"
             referencedColumns: ["id"]
           },
         ]
@@ -1596,6 +1650,7 @@ export type Database = {
           status: string
           thought: string
           wall_permission: string
+          welcomed_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1626,6 +1681,7 @@ export type Database = {
           status?: string
           thought?: string
           wall_permission?: string
+          welcomed_at?: string | null
         }
         Update: {
           accent_color?: string | null
@@ -1655,6 +1711,7 @@ export type Database = {
           status?: string
           thought?: string
           wall_permission?: string
+          welcomed_at?: string | null
         }
         Relationships: []
       }
@@ -1800,6 +1857,73 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "quizzes_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sticker_saves: {
+        Row: {
+          created_at: string
+          sticker_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          sticker_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          sticker_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sticker_saves_sticker_id_fkey"
+            columns: ["sticker_id"]
+            isOneToOne: false
+            referencedRelation: "stickers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sticker_saves_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stickers: {
+        Row: {
+          author_id: string
+          created_at: string
+          id: string
+          image_url: string
+          saves_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          created_at?: string
+          id?: string
+          image_url: string
+          saves_count?: number
+        }
+        Update: {
+          author_id?: string
+          created_at?: string
+          id?: string
+          image_url?: string
+          saves_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stickers_author_id_fkey"
             columns: ["author_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -2029,6 +2153,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      invite_to_community: {
+        Args: { _community: string; _user: string }
+        Returns: undefined
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean }

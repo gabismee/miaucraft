@@ -32,7 +32,7 @@ export function useQuizzes() {
       const { data, error } = await supabase
         .from("quizzes")
         .select(
-          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), quiz_questions(count), quiz_plays(count), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
+          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), quiz_questions(id), quiz_plays(count), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
         )
         .order("created_at", { ascending: false })
         .limit(200);
@@ -63,7 +63,7 @@ export function QuizCard({ quiz: q }: { quiz: QuizRow }) {
   });
 
   const played = q.quiz_plays[0]?.count ?? 0;
-  const count = q.quiz_questions[0]?.count ?? 0;
+  const count = q.quiz_questions.length;
   return (
     <article className="flex flex-col overflow-hidden rounded-sm border border-border bg-card shadow-block">
       {q.image_url && (

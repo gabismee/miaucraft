@@ -5,8 +5,11 @@ import { confirmAction } from "@/components/confirm";
 import { AdminCrown } from "@/components/role-badge";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { MoreVertical, ShieldCheck, ShieldOff, UserMinus, UserRound } from "lucide-react";
-import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, MoreVertical, ShieldCheck, ShieldOff, UserMinus, UserPlus, UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -18,8 +21,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
-import { canChooseCommunityAdmins, canManageCommunity, sortMembers, useCommunityMembers } from "@/lib/communities";
-import { useMe } from "@/lib/me";
+import { canChooseCommunityAdmins, canManageCommunity, sortMembers, useCommunityMembers, useInviteToCommunity } from "@/lib/communities";
+import { useBlockedIds, useMe } from "@/lib/me";
+import { useMemberDirectory } from "@/lib/members";
 import { canModerate } from "@/lib/permissions";
 import { useOnlineIds } from "@/lib/presence";
 import { cn } from "@/lib/utils";
@@ -48,6 +52,34 @@ export function CommunityMembers({
     if (open) void refetchMembers();
   }, [open, refetchMembers]);
   const list = sortMembers(members.data ?? [], online, creatorId);
+
+  // Inviting: any member of the community can call approved members who are not in it yet.
+  const [inviting, setInviting] = useState(false);
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    if (!open) {
+      setInviting(false);
+      setTerm("");
+    }
+  }, [open]);
+  const directory = useMemberDirectory();
+  const blocked = useBlockedIds();
+  const invite = useInviteToCommunity(communityId);
+  const invited = useQuery({
+    queryKey: ["community-invites", communityId],
+    enabled: open && inviting,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("community_invites").select("user_id").eq("community_id", communityId).limit(1000);
+      if (error) throw error;
+      return data.map((r) => r.user_id);
+    },
+  });
+  const iAmMember = !!me && list.some((m) => m.user_id === me.id);
+  const memberIds = new Set(list.map((m) => m.user_id));
+  const wanted = term.trim().toLowerCase();
+  const candidates = directory
+    .filter((p) => !memberIds.has(p.id) && !blocked.includes(p.id) && (!wanted || p.display_name.toLowerCase().includes(wanted)))
+    .slice(0, 40);
   const onlineCount = list.filter((m) => online.has(m.user_id)).length;
 
   const who = {
@@ -98,8 +130,54 @@ export function CommunityMembers({
             {list.length} {list.length === 1 ? "membro" : "membros"} · {onlineCount} online agora
           </DialogDescription>
         </DialogHeader>
+        {iAmMember && !inviting && (
+          <Button variant="outline" onClick={() => setInviting(true)}>
+            <UserPlus /> Convidar membros
+          </Button>
+        )}
+        {inviting && (
+          <div className="space-y-3">
+            <Button variant="ghost" size="sm" onClick={() => setInviting(false)}>
+              <ArrowLeft /> Voltar aos membros
+            </Button>
+            <Input
+              type="search"
+              autoFocus
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+              placeholder="Procurar pelo nick…"
+              aria-label="Procurar pessoa para convidar"
+              maxLength={40}
+            />
+            {candidates.length === 0 && (
+              <p className="py-4 text-center text-sm text-muted-foreground">
+                {wanted ? "Ninguém encontrado com esse nick." : "Todo mundo já está nesta comunidade."}
+              </p>
+            )}
+            <ul className="space-y-1">
+              {candidates.map((p) => {
+                const sent = !!invited.data?.includes(p.id);
+                return (
+                  <li key={p.id} className="flex items-center gap-3 rounded-md p-2">
+                    <UserAvatar name={p.display_name} path={p.avatar_url} className="size-9 rounded-full" />
+                    <MemberName profile={p} className="min-w-0 flex-1 truncate text-sm font-bold" />
+                    <Button
+                      size="sm"
+                      variant={sent ? "outline" : "default"}
+                      disabled={sent || invite.isPending}
+                      aria-label={sent ? `${p.display_name} já foi convidado` : `Convidar ${p.display_name}`}
+                      onClick={() => invite.mutate(p.id)}
+                    >
+                      {sent ? "Convidado" : "Convidar"}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
         {members.isLoading && <Loading />}
-        <ul className="space-y-1">
+        <ul className={cn("space-y-1", inviting && "hidden")}>
           {list.map((m) => {
             const name = m.profile?.display_name ?? "Jogador";
             const isOnline = online.has(m.user_id);

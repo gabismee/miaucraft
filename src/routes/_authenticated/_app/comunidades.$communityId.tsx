@@ -35,6 +35,7 @@ import { CommunityImage } from "@/components/community-image";
 import { CommunityInfo } from "@/components/community-info";
 import { CommunityMembers } from "@/components/community-members";
 import { PollBars } from "@/components/poll-bars";
+import { StickerDialog, StickerImage, StickerPicker } from "@/components/stickers";
 import { AdminCrown } from "@/components/role-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,7 +54,9 @@ import {
   canManageCommunity,
   membersLabel,
   useCommunityMembers,
+  useDeclineInvite,
   useMembership,
+  useMyInvites,
   useMuteCommunity,
   useMutedCommunityIds,
   useMyCommunityIds,
@@ -70,12 +73,14 @@ export const Route = createFileRoute("/_authenticated/_app/comunidades/$communit
 });
 
 const MESSAGE_SELECT =
-  "id, content, image_url, pinned, deleted, edited_at, created_at, author_id, reply_to, mentions, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), message_reactions(emoji, user_id), message_favorites(user_id), message_poll_options(id, label, position, message_poll_votes(user_id))";
+  "id, content, image_url, sticker_id, sticker:stickers(id, image_url), pinned, deleted, edited_at, created_at, author_id, reply_to, mentions, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), message_reactions(emoji, user_id), message_favorites(user_id), message_poll_options(id, label, position, message_poll_votes(user_id))";
 
 type Message = {
   id: string;
   content: string;
   image_url: string | null;
+  sticker_id: string | null;
+  sticker: { id: string; image_url: string } | null;
   pinned: boolean;
   deleted: boolean;
   edited_at: string | null;
@@ -90,8 +95,8 @@ type Message = {
 };
 
 const MAX_POLL_OPTIONS = 4;
-const snippet = (m: Pick<Message, "content" | "image_url" | "deleted">) =>
-  m.deleted ? "Mensagem excluída" : m.content || (m.image_url ? "📷 imagem" : "");
+const snippet = (m: Pick<Message, "content" | "image_url" | "deleted" | "sticker_id">) =>
+  m.deleted ? "Mensagem excluída" : m.content || (m.image_url ? "📷 imagem" : m.sticker_id ? "Sticker" : "");
 
 /**
  * Light signals between the people with this chat open: who is typing, and "something changed"
@@ -163,6 +168,7 @@ function Chat() {
   const [searchFor, setSearchFor] = useState("");
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [stickerOpen, setStickerOpen] = useState<string | null>(null);
   // "Mensagem excluída" shows for a few seconds, then the message leaves the chat.
   const [justDeleted, setJustDeleted] = useState<string[]>([]);
   const seenAlive = useRef(new Set<string>());
@@ -206,7 +212,7 @@ function Chat() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("messages")
-        .select("id, content, image_url, author:profiles!messages_author_id_fkey(display_name)")
+        .select("id, content, image_url, sticker_id, author:profiles!messages_author_id_fkey(display_name)")
         .eq("community_id", communityId)
         .eq("pinned", true)
         .eq("deleted", false)
@@ -242,7 +248,7 @@ function Chat() {
       const { data, error } = await supabase
         .from("message_favorites")
         .select(
-          "created_at, message:messages!inner(id, content, image_url, created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font))",
+          "created_at, message:messages!inner(id, content, image_url, sticker:stickers(id, image_url), created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font))",
         )
         .eq("message.community_id", communityId)
         .eq("message.deleted", false)
@@ -336,6 +342,22 @@ function Chat() {
       setFile(null);
       setReplyTo(null);
       setPoll(null);
+      refresh();
+      signals.sendChanged();
+    },
+    onError,
+  });
+
+  const sendSticker = useMutation({
+    mutationFn: async (stickerId: string) => {
+      if (!me) return;
+      const { error } = await supabase
+        .from("messages")
+        .insert({ community_id: communityId, author_id: me.id, content: "", sticker_id: stickerId, reply_to: replyTo?.id ?? null });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setReplyTo(null);
       refresh();
       signals.sendChanged();
     },
@@ -496,6 +518,8 @@ function Chat() {
   const membership = useMembership();
   const isMuted = useMutedCommunityIds().includes(communityId);
   const mute = useMuteCommunity();
+  const myInvite = useMyInvites().data?.find((i) => i.community_id === communityId);
+  const declineInvite = useDeclineInvite();
 
   const typingNames = signals.typingIds
     .filter((id) => !blocked.includes(id))
@@ -572,10 +596,10 @@ function Chat() {
           >
             <Search />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setMembersOpen(true)}>
+          <Button variant="outline" size="sm" aria-label="Membros" onClick={() => setMembersOpen(true)}>
             <Users /> <span className="hidden sm:inline">Membros</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setRulesOpen((o) => !o)}>
+          <Button variant="outline" size="sm" aria-label="Regras" onClick={() => setRulesOpen((o) => !o)}>
             <ScrollText /> <span className="hidden sm:inline">Regras</span>
           </Button>
           {isMember && (
@@ -628,6 +652,8 @@ function Chat() {
           creatorId={community.data.created_by}
         />
       )}
+
+      <StickerDialog stickerId={stickerOpen} onClose={() => setStickerOpen(null)} />
 
       {searchOpen && (
         <form
@@ -708,7 +734,7 @@ function Chat() {
               <Pin className="mt-0.5 size-4 shrink-0 text-primary" />
               <p className="min-w-0 flex-1 break-words">
                 <span className="font-bold">{p.author?.display_name ?? "Jogador"}: </span>
-                {p.content || (p.image_url ? "📷 imagem" : "")}
+                {p.content || (p.image_url ? "📷 imagem" : p.sticker_id ? "Sticker" : "")}
               </p>
               {staff && (
                 <button aria-label="Desafixar mensagem" onClick={() => pin.mutate({ id: p.id, pinned: false })}>
@@ -752,6 +778,7 @@ function Chat() {
                       <StoredImage path={m.image_url} alt="Imagem da mensagem favorita" small />
                     </div>
                   )}
+                  {m.sticker && <StickerImage path={m.sticker.image_url} className="mt-1 w-24" />}
                 </div>
                 <button
                   type="button"
@@ -881,6 +908,20 @@ function Chat() {
                           <StoredImage path={m.image_url} alt={`Imagem enviada por ${authorName}`} small />
                         </div>
                       )}
+                      {m.sticker ? (
+                        <button
+                          type="button"
+                          aria-label={`Sticker enviado por ${authorName}: ver detalhes`}
+                          onClick={() => setStickerOpen(m.sticker?.id ?? null)}
+                          className="mt-1 block rounded-md transition-transform hover:scale-105"
+                        >
+                          <StickerImage path={m.sticker.image_url} className="w-28" />
+                        </button>
+                      ) : (
+                        !m.content && !m.image_url && m.message_poll_options.length === 0 && (
+                          <p className="text-sm italic text-muted-foreground">Sticker apagado</p>
+                        )
+                      )}
                       {m.message_poll_options.length > 0 && (
                         <div className="mt-2 max-w-md">
                           <PollBars
@@ -974,7 +1015,7 @@ function Chat() {
                       <DropdownMenuItem onSelect={() => favorite.mutate({ id: m.id, on: !isFavorite })}>
                         <Star /> {isFavorite ? "Tirar das favoritas" : "Favoritar"}
                       </DropdownMenuItem>
-                      {mine && (
+                      {mine && !m.sticker && (
                         <DropdownMenuItem onSelect={() => setEditing({ id: m.id, text: m.content })}>
                           <Pencil /> Editar
                         </DropdownMenuItem>
@@ -1015,10 +1056,21 @@ function Chat() {
 
       {joined && !isMember ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border p-3">
-          <p className="text-sm text-muted-foreground">Entre na comunidade para conversar e receber avisos de mensagens novas.</p>
-          <Button disabled={membership.isPending} onClick={() => membership.mutate({ communityId, join: true })}>
-            <LogIn /> Entrar na comunidade
-          </Button>
+          <p className="text-sm text-muted-foreground">
+            {myInvite
+              ? `${myInvite.inviter?.display_name ?? "Alguém"} convidou você para esta comunidade.`
+              : "Entre na comunidade para conversar e receber avisos de mensagens novas."}
+          </p>
+          <div className="flex gap-2">
+            {myInvite && (
+              <Button variant="outline" disabled={declineInvite.isPending} onClick={() => declineInvite.mutate(communityId)}>
+                Recusar
+              </Button>
+            )}
+            <Button disabled={membership.isPending} onClick={() => membership.mutate({ communityId, join: true })}>
+              <LogIn /> {myInvite ? "Aceitar convite" : "Entrar na comunidade"}
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="relative border-t border-border">
@@ -1090,6 +1142,11 @@ function Chat() {
               send.mutate();
             }}
           >
+            <StickerPicker
+              disabled={sendSticker.isPending}
+              onPick={(id) => sendSticker.mutate(id)}
+              onDetails={setStickerOpen}
+            />
             <label
               aria-label="Enviar imagem"
               className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-input hover:bg-muted"

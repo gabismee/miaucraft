@@ -42,6 +42,7 @@ export function useMembership() {
       qc.invalidateQueries({ queryKey: ["community", v.communityId] });
       qc.invalidateQueries({ queryKey: ["unread"] });
       qc.invalidateQueries({ queryKey: ["community-members", v.communityId] });
+      qc.invalidateQueries({ queryKey: ["community-invites"] });
     },
     onError: (e) => toast.error(friendlyError(e)),
   });
@@ -131,4 +132,57 @@ export function wantsChatAlert(v: { communityId: string; joined: readonly string
   if (!v.joined.includes(v.communityId)) return false;
   if (v.alertsOff || v.muted.includes(v.communityId)) return false;
   return v.openPath !== `/comunidades/${v.communityId}`;
+}
+
+/** Invitations the signed-in member received and has not answered yet. */
+export function useMyInvites() {
+  const { data: me } = useMe();
+  return useQuery({
+    queryKey: ["community-invites", "mine", me?.id],
+    enabled: !!me,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("community_invites")
+        .select("community_id, created_at, community:communities(id, name, image_url), inviter:profiles!community_invites_invited_by_fkey(id, display_name)")
+        .eq("user_id", me!.id)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Say no to an invitation. Accepting is simply joining: the database clears the invitation. */
+export function useDeclineInvite() {
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (communityId: string) => {
+      if (!me) return;
+      const { error } = await supabase.from("community_invites").delete().eq("community_id", communityId).eq("user_id", me.id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["community-invites"] }),
+    onError: (e) => toast.error(friendlyError(e)),
+  });
+}
+
+/** Invite an approved member to a community the signed-in member takes part in (the database checks it all). */
+export function useInviteToCommunity(communityId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await supabase.rpc("invite_to_community", { _community: communityId, _user: userId });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Convite enviado.");
+      qc.invalidateQueries({ queryKey: ["community-invites"] });
+    },
+    onError: (e) => {
+      toast.error(friendlyError(e));
+      qc.invalidateQueries({ queryKey: ["community-invites"] });
+    },
+  });
 }

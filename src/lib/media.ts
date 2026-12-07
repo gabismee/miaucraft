@@ -19,7 +19,7 @@ export function fitWithin(width: number, height: number, maxSide = MAX_IMAGE_SID
 }
 
 /** GIFs and other moving pictures would lose their animation if redrawn. */
-async function isAnimated(file: File): Promise<boolean> {
+export async function isAnimated(file: File): Promise<boolean> {
   if (file.type === "image/gif") return true;
   if (file.type !== "image/webp" && file.type !== "image/png") return false;
   const head = new TextDecoder("latin1").decode(await file.slice(0, 512).arrayBuffer());

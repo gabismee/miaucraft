@@ -22,6 +22,14 @@ export const meQuery = queryOptions({
   },
 });
 
+/** What a signed-in person sees: the waiting screen, the "an ADM approved you" notice, or the site. */
+export function entryScreen(
+  profile: { status: string; welcomed_at: string | null } | null | undefined,
+): "waiting" | "welcome" | "app" {
+  if (profile?.status !== "approved") return "waiting";
+  return profile.welcomed_at ? "app" : "welcome";
+}
+
 export function useMe() {
   return useQuery(meQuery);
 }

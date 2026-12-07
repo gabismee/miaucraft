@@ -16,6 +16,7 @@ const TEXT: Record<string, string> = {
   wall: "deixou um recado no seu perfil",
   wall_reply: "respondeu o seu recado",
   announcement: "publicou um aviso",
+  invite: "convidou você para uma comunidade",
 };
 
 /** Bell with likes, comments, reposts and new followers for the signed-in member. */

@@ -63,3 +63,4 @@ use the editor.
 - Gallery pictures use their own `gallery_*` tables, not `posts`. Why: they only take likes and comments and stay out of feeds.
 - Chat favourites are owner-only `message_favorites` rows; `isShownInChat` (`src/lib/chat.ts`) hides deleted messages. Why: private; rows stay soft-deleted.
 - Member names render via `MemberName` + `nameStyle` (`src/lib/name-style.ts`). Why: one look everywhere.
+- New tables and columns start fully granted to `anon`/`authenticated`: a migration that relies on column privileges must `revoke` on the table first, then grant the column list. Why: column grants alone were void and let a pending account approve itself.
