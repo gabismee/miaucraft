@@ -160,6 +160,11 @@ function QuizPage() {
             </div>
           </div>
           <h2 className="break-words text-2xl font-semibold">{current.text}</h2>
+          {current.image_url && (
+            <div className="max-h-48 overflow-hidden rounded-sm border border-border mb-3">
+              <StoredImage path={current.image_url} alt={`Imagem da pergunta ${answers.length + 1}`} className="block h-full w-full object-cover" />
+            </div>
+          )}
           <div className="grid gap-2 sm:grid-cols-2">
             {current.options.map((o, i) => (
               <Button

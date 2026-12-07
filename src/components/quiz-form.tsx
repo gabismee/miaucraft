@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import { StoredImage } from "@/components/user-avatar";
 import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
 import { cleanQuestions, type DraftQuestion, QUIZ_LIMITS, emptyDraftQuestion } from "@/lib/quiz";
@@ -155,6 +156,14 @@ export function QuizForm({ onDone, quiz }: QuizFormProps) {
                   <X className="size-3" />
                 </button>
               </span>
+            )}
+            {!file && q.image_url && (
+              <div className="flex items-center gap-2 mt-2">
+                <StoredImage path={q.image_url} alt={`Imagem da pergunta ${i + 1}`} className="h-16 w-16 rounded-sm border border-border object-cover shrink-0" />
+                <button type="button" onClick={() => patch(i, { image_url: null })} aria-label="Remover imagem da pergunta" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-destructive">
+                  Remover imagem salva
+                </button>
+              </div>
             )}
             <p className="text-xs text-muted-foreground">Marque a bolinha da resposta certa.</p>
             {q.options.map((o, k) => (
