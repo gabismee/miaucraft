@@ -162,6 +162,13 @@
       "when": 1796604674907,
       "tag": "0022_community_invites_welcome_stickers_column_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796606236146,
+      "tag": "0023_sticker_names_owner_delete_pin_rule",
+      "breakpoints": true
     }
   ]
 }

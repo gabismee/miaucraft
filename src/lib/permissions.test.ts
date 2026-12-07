@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canChooseCommunityAdmins, canManageCommunity, sortMembers, wantsChatAlert } from "./communities";
+import { canChooseCommunityAdmins, canManageCommunity, canPinMessages, sortMembers, wantsChatAlert } from "./communities";
 import { canManageMembers, canModerate, canPostAnnouncements, canPostEvents, canWriteOnWall, topRole } from "./permissions";
 
 describe("permissões por cargo", () => {
@@ -57,6 +57,12 @@ describe("admins de cada comunidade", () => {
     expect(canManageCommunity({ staff: false, isCreator: false, communityRole: "admin" })).toBe(true);
     expect(canManageCommunity({ staff: true, isCreator: false, communityRole: null })).toBe(true);
     expect(canManageCommunity({ staff: false, isCreator: false, communityRole: "member" })).toBe(false);
+  });
+  it("só ADM (do site ou da comunidade) ou quem criou a comunidade fixa mensagens", () => {
+    expect(canPinMessages({ siteAdmin: true, isCreator: false, communityRole: null })).toBe(true);
+    expect(canPinMessages({ siteAdmin: false, isCreator: true, communityRole: "member" })).toBe(true);
+    expect(canPinMessages({ siteAdmin: false, isCreator: false, communityRole: "admin" })).toBe(true);
+    expect(canPinMessages({ siteAdmin: false, isCreator: false, communityRole: "member" })).toBe(false);
   });
   it("só quem criou a comunidade (ou a moderação do site) escolhe os admins dela", () => {
     expect(canChooseCommunityAdmins({ staff: false, isCreator: true })).toBe(true);

@@ -71,7 +71,12 @@ function Support() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <h1 className="title-marker text-3xl font-bold">Suporte</h1>
+      <div>
+        <h1 className="title-marker text-3xl font-bold">Suporte</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Aqui é anônimo: só a administração vê e responde, e o seu nick não aparece no pedido.
+        </p>
+      </div>
       <form
         className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-block"
         onSubmit={(e) => {

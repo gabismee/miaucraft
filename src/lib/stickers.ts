@@ -16,18 +16,40 @@ export function centerSquare(width: number, height: number) {
   return { x: Math.round((width - side) / 2), y: Math.round((height - side) / 2), side };
 }
 
+/** A sticker needs a name of 1 to this many letters. */
+export const MAX_STICKER_NAME = 30;
+
+export type Crop = { x: number; y: number; side: number };
+
+/** Keeps the 1:1 cut inside the picture: never bigger than its smaller side, never past an edge. */
+export function clampCrop(width: number, height: number, crop: Crop): Crop {
+  const side = Math.max(1, Math.min(crop.side, width, height));
+  const fit = (v: number, max: number) => Math.min(Math.max(v, 0), Math.max(max - side, 0));
+  return { x: fit(crop.x, width), y: fit(crop.y, height), side };
+}
+
+/** The cut after zooming (1 = the biggest square), keeping the same centre. */
+export function zoomCrop(width: number, height: number, crop: Crop, zoom: number): Crop {
+  const side = Math.min(width, height) / Math.max(zoom, 1);
+  return clampCrop(width, height, { x: crop.x + (crop.side - side) / 2, y: crop.y + (crop.side - side) / 2, side });
+}
+
+/** Only who created a sticker erases it; everybody else just takes it out of their own saved ones. */
+export const canDeleteSticker = (viewerId: string | undefined, sticker: { author_id: string }) =>
+  !!viewerId && sticker.author_id === viewerId;
+
 /** "3 membros salvaram" under a sticker. */
 export const savedByLabel = (n: number) =>
   n <= 0 ? "Ninguém salvou ainda" : `${n} ${n === 1 ? "membro salvou" : "membros salvaram"}`;
 
-/** Cuts a still picture into a centred square. GIFs keep their animation and are shown cropped instead. */
-export async function squareSticker(file: File): Promise<File> {
+/** Cuts a still picture into the chosen square (the centre when none is given). GIFs keep their animation and are shown cropped instead. */
+export async function squareSticker(file: File, crop?: Crop): Promise<File> {
   try {
     if (typeof createImageBitmap !== "function" || typeof document === "undefined") return file;
     if (!/^image\/(jpeg|png|webp)$/.test(file.type) || (await isAnimated(file))) return file;
     const bitmap = await createImageBitmap(file);
-    const { x, y, side } = centerSquare(bitmap.width, bitmap.height);
-    const size = Math.min(side, STICKER_SIDE);
+    const { x, y, side } = crop ? clampCrop(bitmap.width, bitmap.height, crop) : centerSquare(bitmap.width, bitmap.height);
+    const size = Math.round(Math.min(side, STICKER_SIDE));
     const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
@@ -50,7 +72,7 @@ export function useMyStickers(enabled = true) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("sticker_saves")
-        .select("created_at, sticker:stickers!inner(id, image_url)")
+        .select("created_at, sticker:stickers!inner(id, image_url, name, author_id)")
         .eq("user_id", me!.id)
         .order("created_at", { ascending: false })
         .limit(200);
@@ -65,10 +87,13 @@ export function useCreateSticker() {
   const { data: me } = useMe();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async (v: { file: File; name: string; crop?: Crop }) => {
       if (!me) return;
-      const image_url = await uploadImage(me.id, await squareSticker(file), MAX_STICKER_BYTES);
-      const { error } = await supabase.from("stickers").insert({ author_id: me.id, image_url });
+      const name = v.name.trim();
+      if (name.length < 1) throw new Error("Dê um nome ao sticker.");
+      if (name.length > MAX_STICKER_NAME) throw new Error(`O nome pode ter no máximo ${MAX_STICKER_NAME} letras.`);
+      const image_url = await uploadImage(me.id, await squareSticker(v.file, v.crop), MAX_STICKER_BYTES);
+      const { error } = await supabase.from("stickers").insert({ author_id: me.id, image_url, name });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -99,7 +124,7 @@ export function useSaveSticker() {
   });
 }
 
-/** Who created the sticker (or the moderation) erases it for everybody. */
+/** Who created the sticker erases it for everybody. */
 export function useDeleteSticker() {
   const qc = useQueryClient();
   return useMutation({

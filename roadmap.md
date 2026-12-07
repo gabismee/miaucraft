@@ -171,3 +171,9 @@
 - [x] Aviso "Um ADM aprovou a sua entrada!" com botão "Vamos lá!"
 - [x] Stickers no + do chat: criar, salvar, usar, ver quem criou e quantos salvaram
 - [x] Correção: conta não consegue mais se aprovar sozinha; respostas de quiz protegidas
+
+## Pedido fixar, stickers com corte/nome e suporte anônimo
+- [x] Só ADM (do site ou da comunidade) ou quem criou fixa mensagens
+- [x] Sticker: cortar 1:1, dar nome e salvar
+- [x] Excluir sticker pela aba de stickers (só quem criou); quem salvou só tira dos salvos
+- [x] Suporte: texto de que é anônimo; administração não vê o nick

@@ -52,6 +52,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { activeMention, DELETED_VISIBLE_MS, isShownInChat, mentionedIds, REACTIONS, splitMentions, typingText } from "@/lib/chat";
 import {
   canManageCommunity,
+  canPinMessages,
   membersLabel,
   useCommunityMembers,
   useDeclineInvite,
@@ -511,6 +512,13 @@ function Chat() {
       isCreator: community.data?.created_by === me.id,
       communityRole: members.data?.find((m) => m.user_id === me.id)?.role,
     });
+  const canPin =
+    !!me &&
+    canPinMessages({
+      siteAdmin: me.role === "admin",
+      isCreator: community.data?.created_by === me.id,
+      communityRole: members.data?.find((m) => m.user_id === me.id)?.role,
+    });
   const canEditRules = staff;
   const rules = community.data?.rules ?? "";
   const joined = useMyCommunityIds();
@@ -736,7 +744,7 @@ function Chat() {
                 <span className="font-bold">{p.author?.display_name ?? "Jogador"}: </span>
                 {p.content || (p.image_url ? "📷 imagem" : p.sticker_id ? "Sticker" : "")}
               </p>
-              {staff && (
+              {canPin && (
                 <button aria-label="Desafixar mensagem" onClick={() => pin.mutate({ id: p.id, pinned: false })}>
                   <PinOff className="size-4 text-muted-foreground hover:text-destructive" />
                 </button>
@@ -1020,7 +1028,7 @@ function Chat() {
                           <Pencil /> Editar
                         </DropdownMenuItem>
                       )}
-                      {staff && (
+                      {canPin && (
                         <DropdownMenuItem onSelect={() => pin.mutate({ id: m.id, pinned: !m.pinned })}>
                           {m.pinned ? <PinOff /> : <Pin />} {m.pinned ? "Desafixar" : "Fixar"}
                         </DropdownMenuItem>

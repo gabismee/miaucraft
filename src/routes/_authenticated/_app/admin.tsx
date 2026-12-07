@@ -448,7 +448,7 @@ function Tickets() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("support_tickets")
-        .select("*, author:profiles(display_name)")
+        .select("id, kind, title, description, status, staff_response, attachment_url, attachment_name, created_at")
         .order("created_at", { ascending: false })
         .limit(200);
       if (error) throw error;
@@ -516,7 +516,6 @@ function TicketRow({
     attachment_url: string | null;
     attachment_name: string;
     created_at: string;
-    author: { display_name: string } | null;
   };
   onSave: (status: string, response: string) => void;
   onDelete: () => void;
@@ -527,7 +526,7 @@ function TicketRow({
     <li className="space-y-2 rounded-sm border border-border bg-card p-3">
       <p className="text-xs text-muted-foreground">
         <span className="font-semibold text-secondary-foreground">{ticketLabel(ticket.kind)}</span> ·{" "}
-        {ticket.author?.display_name ?? "Jogador"} · {timeAgo(ticket.created_at)}
+        Anônimo · {timeAgo(ticket.created_at)}
       </p>
       <h3 className="font-sans text-base font-semibold">{ticket.title}</h3>
       {ticket.description && <p className="whitespace-pre-wrap break-words text-sm">{ticket.description}</p>}

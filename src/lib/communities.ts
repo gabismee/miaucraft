@@ -58,6 +58,11 @@ export function canManageCommunity(who: { staff: boolean; isCreator: boolean; co
   return who.staff || who.isCreator || who.communityRole === "admin";
 }
 
+/** Only a site ADM, who created the community or an admin chosen for it pins messages (site moderators do not). */
+export function canPinMessages(who: { siteAdmin: boolean; isCreator: boolean; communityRole: string | null | undefined }): boolean {
+  return who.siteAdmin || who.isCreator || who.communityRole === "admin";
+}
+
 /** Only who created the community (or the site staff) chooses its admins. */
 export const canChooseCommunityAdmins = (who: { staff: boolean; isCreator: boolean }) => who.staff || who.isCreator;
 

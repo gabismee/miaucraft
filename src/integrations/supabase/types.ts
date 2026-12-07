@@ -1904,6 +1904,7 @@ export type Database = {
           created_at: string
           id: string
           image_url: string
+          name: string
           saves_count: number
         }
         ComputedFields: never
@@ -1912,6 +1913,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url: string
+          name?: string
           saves_count?: number
         }
         Update: {
@@ -1919,6 +1921,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string
+          name?: string
           saves_count?: number
         }
         Relationships: [
