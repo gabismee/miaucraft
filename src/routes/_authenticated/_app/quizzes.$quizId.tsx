@@ -46,7 +46,7 @@ function QuizPage() {
       const { data, error } = await supabase
         .from("quizzes")
         .select(
-          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), quiz_questions(id, position, text, options, image_url), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
+          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), quiz_questions(id, position, text, options, correct, image_url), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
         )
         .eq("id", quizId)
         .maybeSingle();
@@ -57,6 +57,10 @@ function QuizPage() {
 
   const mine = !!quiz.data && quiz.data.author_id === me?.id;
   const canEdit = mine || (me && canModerate(me.role));
+  const handleEditDone = () => {
+    setEditOpen(false);
+    refresh();
+  };
 
   const plays = useQuery({
     queryKey: ["quiz-plays", quizId],
@@ -110,8 +114,9 @@ function QuizPage() {
     else setAnswers(next);
   };
 
-  return (
-    <div className="mx-auto max-w-2xl space-y-5">
+      return (
+      <>
+      <div className="mx-auto max-w-2xl space-y-5">
       <Link to="/feed" search={{ tipo: "quiz" }} className="flex w-fit items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> Quizzes
       </Link>
@@ -131,9 +136,16 @@ function QuizPage() {
         </div>
         <ContentActions kind="quiz" id={q.id} social={q} />
         {!answers && !result && (
-          <Button variant="gold" size="lg" disabled={questions.length === 0} onClick={() => setAnswers([])}>
-            <Gamepad2 /> Jogar
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="gold" size="lg" disabled={questions.length === 0} onClick={() => setAnswers([])}>
+              <Gamepad2 /> Jogar
+            </Button>
+            {canEdit && (
+              <Button type="button" size="sm" variant="outline" onClick={() => setEditOpen(true)}>
+                <Pencil className="size-4" /> Editar quiz
+              </Button>
+            )}
+          </div>
         )}
       </section>
 
@@ -223,5 +235,18 @@ function QuizPage() {
 
       <ContentComments kind="quiz" id={q.id} />
     </div>
-  );
+
+    {canEdit && editOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={() => setEditOpen(false)}>
+        <div className="relative w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <h2 className="mb-4 text-xl font-bold">Editar quiz</h2>
+          <QuizForm onDone={handleEditDone} quiz={q as any} />
+          <Button type="button" variant="outline" className="mt-4" onClick={() => setEditOpen(false)}>
+            Cancelar
+          </Button>
+        </div>
+      </div>
+      )}
+      </>
+    );
 }
