@@ -1,4 +1,6 @@
 import { MemberName } from "@/components/member-name";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
 import { AdminCrown } from "@/components/role-badge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -74,7 +76,7 @@ function Forum() {
       setSort("new");
       qc.invalidateQueries({ queryKey: ["topics"] });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
   const vote = useMutation({
@@ -89,7 +91,7 @@ function Forum() {
       if (error) throw new Error("Não foi possível registrar o voto.");
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["topics"] }),
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
   const shown = sortBy(
@@ -173,7 +175,7 @@ function Forum() {
           ))}
         </div>
 
-        {topics.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+        {topics.isLoading && <Loading />}
         {topics.data && shown.length === 0 && (
           <p className="rounded-sm border border-border bg-card p-8 text-center text-muted-foreground">
             Nenhum tópico por aqui ainda.

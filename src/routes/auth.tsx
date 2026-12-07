@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { friendlyError } from "@/lib/errors";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
@@ -87,7 +88,7 @@ function AuthPage() {
       }
       navigate({ to: "/feed", replace: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Algo deu errado.");
+      toast.error(friendlyError(err));
     } finally {
       setBusy(false);
     }

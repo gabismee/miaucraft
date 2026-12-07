@@ -65,7 +65,7 @@ export function StoredImage({ path, alt, small = false }: { path: string; alt: s
   if (!url) return <div className={cn("animate-pulse rounded-sm bg-muted", small ? "h-40 w-56" : "h-48 w-full")} />;
   return (
     <a href={url} target="_blank" rel="noreferrer" className="block w-fit max-w-full">
-      <img
+      <img loading="lazy" decoding="async"
         src={url}
         alt={alt}
         className={cn(

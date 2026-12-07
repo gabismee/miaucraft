@@ -1,4 +1,7 @@
 import { MemberName } from "@/components/member-name";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
+import { confirmAction } from "@/components/confirm";
 import { AdminCrown } from "@/components/role-badge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -22,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/_app/galeria")({
   component: Gallery,
 });
 
-const onError = (e: Error) => toast.error(e.message);
+const onError = (e: Error) => toast.error(friendlyError(e));
 
 function useGallery() {
   return useQuery({
@@ -102,7 +105,7 @@ function Composer() {
     >
       {preview ? (
         <div className="relative w-fit">
-          <img src={preview} alt="Imagem escolhida" className="max-h-56 rounded-sm border border-border object-contain" />
+          <img loading="lazy" decoding="async" src={preview} alt="Imagem escolhida" className="max-h-56 rounded-sm border border-border object-contain" />
           <button
             type="button"
             aria-label="Tirar a imagem"
@@ -225,7 +228,7 @@ function Comments({ imageId }: { imageId: string }) {
   return (
     <div className="space-y-3">
       <ul className="space-y-2">
-        {comments.isLoading && <li className="text-sm text-muted-foreground">Carregando…</li>}
+        {comments.isLoading && <li><Loading /></li>}
         {comments.data?.length === 0 && <li className="text-sm text-muted-foreground">Nenhum comentário ainda.</li>}
         {comments.data?.map((c) => (
           <li key={c.id} className="flex gap-2">
@@ -241,7 +244,7 @@ function Comments({ imageId }: { imageId: string }) {
                 aria-label="Apagar comentário"
                 className="self-start p-1 text-muted-foreground hover:text-destructive"
                 onClick={() => {
-                  if (window.confirm("Apagar este comentário?")) remove.mutate(c.id);
+                  void confirmAction("Apagar este comentário?").then((ok) => { if (ok) remove.mutate(c.id); });
                 }}
               >
                 <Trash2 className="size-4" />
@@ -301,7 +304,7 @@ function PictureDialog({ picture, onClose }: { picture: Picture; onClose: () => 
         </DialogHeader>
         {url ? (
           <a href={url} target="_blank" rel="noreferrer">
-            <img src={url} alt={picture.caption || "Imagem da galeria"} className="max-h-[60dvh] w-full rounded-sm border border-border object-contain" />
+            <img loading="lazy" decoding="async" src={url} alt={picture.caption || "Imagem da galeria"} className="max-h-[60dvh] w-full rounded-sm border border-border object-contain" />
           </a>
         ) : (
           <div className="h-64 animate-pulse rounded-sm bg-muted" />
@@ -319,7 +322,7 @@ function PictureDialog({ picture, onClose }: { picture: Picture; onClose: () => 
               className="ml-auto text-muted-foreground hover:text-destructive"
               disabled={remove.isPending}
               onClick={() => {
-                if (window.confirm("Apagar esta imagem da galeria?")) remove.mutate();
+                void confirmAction("Apagar esta imagem da galeria?").then((ok) => { if (ok) remove.mutate(); });
               }}
             >
               <Trash2 /> Apagar
@@ -350,7 +353,7 @@ function Gallery() {
         </Button>
       </div>
       {composing && <Composer />}
-      {images.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+      {images.isLoading && <Loading />}
       {images.isError && <p className="text-destructive">Não foi possível carregar a galeria.</p>}
       {images.data?.length === 0 && (
         <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">

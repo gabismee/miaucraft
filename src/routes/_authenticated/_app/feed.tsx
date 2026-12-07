@@ -1,4 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { confirmAction } from "@/components/confirm";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { BarChart3, BookOpen, FileText, Gamepad2, ImagePlus, type LucideIcon, PenLine, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -121,7 +124,7 @@ function Feed() {
       toast.success("Rascunho guardado. Só você vê.");
       qc.invalidateQueries({ queryKey: ["drafts"] });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
   const removeDraft = useMutation({
@@ -133,7 +136,7 @@ function Feed() {
       if (id === draftId) reset();
       qc.invalidateQueries({ queryKey: ["drafts"] });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
   const following = useQuery({
@@ -180,7 +183,7 @@ function Feed() {
       qc.invalidateQueries({ queryKey: ["posts"] });
       qc.invalidateQueries({ queryKey: ["drafts"] });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
   const letters = plainText(text).trim().length;
@@ -190,7 +193,7 @@ function Feed() {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Posts</h1>
+        <h1 className="title-marker text-3xl font-bold">Posts</h1>
         <Button aria-expanded={composerOpen} aria-controls="criar-publicacao" variant={composerOpen ? "outline" : "default"} onClick={() => setComposerOpen((v) => !v)}>
           {composerOpen ? <X /> : <Plus />}{composerOpen ? "Fechar" : "Novo post"}
         </Button>
@@ -365,7 +368,7 @@ function Feed() {
                     size="icon"
                     variant="ghost"
                     aria-label="Apagar rascunho"
-                    onClick={() => removeDraft.mutate(d.id)}
+                    onClick={() => void confirmAction("Apagar este rascunho?").then((ok) => { if (ok) removeDraft.mutate(d.id); })}
                   >
                     <Trash2 />
                   </Button>
@@ -456,7 +459,7 @@ function Feed() {
           emptyText={term ? "Nada encontrado." : "Nada por aqui ainda. Siga outras pessoas para ver os posts delas."}
         />
       ) : (
-        <p className="text-muted-foreground">Carregando…</p>
+        <Loading />
       )}
     </div>
   );

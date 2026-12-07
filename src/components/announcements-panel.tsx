@@ -1,4 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
+import { confirmAction } from "@/components/confirm";
 import { Megaphone, Pencil, Plus, Star, StarOff, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -38,7 +41,7 @@ export function AnnouncementsPanel({ filter }: { filter: ServerFilter }) {
     qc.invalidateQueries({ queryKey: ["announcements-all"] });
     qc.invalidateQueries({ queryKey: ["announcements"] });
   };
-  const onError = (e: Error) => toast.error(e.message);
+  const onError = (e: Error) => toast.error(friendlyError(e));
 
   const save = useMutation({
     mutationFn: async () => {
@@ -100,7 +103,7 @@ export function AnnouncementsPanel({ filter }: { filter: ServerFilter }) {
         {admin && (
           <Button
             size="sm"
-            variant={form ? "outline" : "gold"}
+            variant={form ? "outline" : "default"}
             onClick={() => setForm(form ? null : { id: null, text: "", server: "ambos" })}
           >
             {form ? "Cancelar" : (<><Plus /> Novo aviso</>)}
@@ -135,7 +138,7 @@ export function AnnouncementsPanel({ filter }: { filter: ServerFilter }) {
           </div>
         </form>
       )}
-      {list.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+      {list.isLoading && <Loading />}
       {list.data && shown.length === 0 && (
         <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">Nenhum aviso por enquanto.</p>
       )}
@@ -187,7 +190,7 @@ export function AnnouncementsPanel({ filter }: { filter: ServerFilter }) {
                     aria-label="Apagar aviso"
                     className="hover:text-destructive"
                     onClick={() => {
-                      if (window.confirm("Apagar este aviso?")) remove.mutate(a.id);
+                      void confirmAction("Apagar este aviso?").then((ok) => { if (ok) remove.mutate(a.id); });
                     }}
                   >
                     <Trash2 className="size-4" />

@@ -1,8 +1,12 @@
 import { MemberName } from "@/components/member-name";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
+import { confirmAction } from "@/components/confirm";
 import { AdminCrown } from "@/components/role-badge";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { MoreVertical, ShieldCheck, ShieldOff, UserMinus, UserRound } from "lucide-react";
+import { useEffect } from "react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -38,6 +42,11 @@ export function CommunityMembers({
   const qc = useQueryClient();
   const online = useOnlineIds();
   const members = useCommunityMembers(communityId);
+  // People join and leave while the chat stays open: read the list again each time it is shown.
+  const refetchMembers = members.refetch;
+  useEffect(() => {
+    if (open) void refetchMembers();
+  }, [open, refetchMembers]);
   const list = sortMembers(members.data ?? [], online, creatorId);
   const onlineCount = list.filter((m) => online.has(m.user_id)).length;
 
@@ -54,7 +63,7 @@ export function CommunityMembers({
     qc.invalidateQueries({ queryKey: ["community", communityId] });
     qc.invalidateQueries({ queryKey: ["communities"] });
   };
-  const onError = (e: Error) => toast.error(e.message);
+  const onError = (e: Error) => toast.error(friendlyError(e));
 
   const setAdmin = useMutation({
     mutationFn: async (v: { userId: string; admin: boolean }) => {
@@ -89,7 +98,7 @@ export function CommunityMembers({
             {list.length} {list.length === 1 ? "membro" : "membros"} · {onlineCount} online agora
           </DialogDescription>
         </DialogHeader>
-        {members.isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
+        {members.isLoading && <Loading />}
         <ul className="space-y-1">
           {list.map((m) => {
             const name = m.profile?.display_name ?? "Jogador";
@@ -149,7 +158,7 @@ export function CommunityMembers({
                       <DropdownMenuItem
                         className="text-destructive focus:text-destructive"
                         onSelect={() => {
-                          if (window.confirm(`Expulsar ${name} desta comunidade?`)) remove.mutate(m.user_id);
+                          void confirmAction(`Expulsar ${name} desta comunidade?`).then((ok) => { if (ok) remove.mutate(m.user_id); });
                         }}
                       >
                         <UserMinus /> Expulsar da comunidade

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { friendlyError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, KeyRound } from "lucide-react";
 import { useState } from "react";
@@ -35,7 +36,7 @@ function Settings() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: meQuery.queryKey }),
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -170,7 +171,7 @@ function AccountSection({ email }: { email: string }) {
       setConfirm("");
       toast.success("Senha trocada! Use a nova senha na próxima vez que entrar.");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
   return (

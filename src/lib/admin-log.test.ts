@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { logText } from "@/lib/admin-log";
+import { logGroupOf, logText } from "@/lib/admin-log";
 
 describe("log da administração", () => {
   it("diz quem foi aceito, recusado e banido", () => {
@@ -18,5 +18,17 @@ describe("log da administração", () => {
     const entry = logText({ action: "delete_post", target: "Ana", detail: "[b]oi[/b]" });
     expect(entry.text).toBe("apagou um post de Ana");
     expect(entry.quote).not.toContain("[");
+  });
+});
+
+describe("filtro do log por tipo de ação", () => {
+  it("banir fica em entrada, banimento e remoção", () => {
+    expect(logGroupOf("member_banned")).toBe("membros");
+  });
+  it("apagar um post fica em conteúdo apagado", () => {
+    expect(logGroupOf("delete_post")).toBe("apagados");
+  });
+  it("criar evento fica em avisos e eventos", () => {
+    expect(logGroupOf("event_created")).toBe("avisos");
   });
 });

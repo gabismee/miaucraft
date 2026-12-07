@@ -1,4 +1,7 @@
 import { MemberName } from "@/components/member-name";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
+import { confirmAction } from "@/components/confirm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bookmark, Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
@@ -17,7 +20,7 @@ import { canModerate } from "@/lib/permissions";
 import { plainText, POST_MAX_CHARS } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 
-const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : "Algo deu errado.");
+const fail = (e: unknown) => toast.error(friendlyError(e));
 
 const POST_SELECT =
   "id, content, image_url, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), post_comments(count), post_likes(user_id), post_saves(user_id), poll_options(id, label, position, poll_votes(user_id))";
@@ -137,7 +140,7 @@ export function PostList({ authorId, authorIds, postId, excludePostId, saved, ki
 
   return (
     <div className="space-y-5">
-      {posts.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+      {posts.isLoading && <Loading />}
       {posts.isError && <p className="text-destructive">Não foi possível carregar os posts.</p>}
       {posts.data && items.length === 0 && (
         <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
@@ -272,7 +275,7 @@ function PostCard({
               size="icon"
               aria-label="Excluir post"
               onClick={() => {
-                if (window.confirm("Excluir este post?")) remove.mutate();
+                void confirmAction("Excluir este post?").then((ok) => { if (ok) remove.mutate(); });
               }}
             >
               <Trash2 />

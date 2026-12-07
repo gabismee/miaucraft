@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportMiauCraftError } from "../lib/error-reporting";
+import { ConfirmHost } from "@/components/confirm";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { applyTheme, storedAccent, storedMode } from "@/lib/theme";
@@ -145,6 +146,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster position="top-right" />
+      <ConfirmHost />
     </QueryClientProvider>
   );
 }

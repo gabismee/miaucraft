@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { friendlyError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { Paperclip, X } from "lucide-react";
 import { useState } from "react";
@@ -65,7 +66,7 @@ function Support() {
       toast.success("Enviado para a administração!");
       qc.invalidateQueries({ queryKey: ["my-tickets"] });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
   return (

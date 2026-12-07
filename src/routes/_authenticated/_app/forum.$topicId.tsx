@@ -1,4 +1,7 @@
 import { MemberName } from "@/components/member-name";
+import { confirmAction } from "@/components/confirm";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
 import { AdminCrown } from "@/components/role-badge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -20,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/_app/forum/$topicId")({
 });
 
 const CATEGORIES: Record<string, string> = { sugestao: "Sugestão", duvida: "Dúvida", geral: "Geral" };
-const fail = (e: Error) => toast.error(e.message);
+const fail = (e: Error) => toast.error(friendlyError(e));
 
 type ReplyRow = {
   id: string;
@@ -214,7 +217,7 @@ function Topic() {
                   <button
                     type="button"
                     className="flex items-center gap-1 rounded-full px-2 py-1 hover:bg-muted hover:text-destructive"
-                    onClick={() => removeReply.mutate(r.id)}
+                    onClick={() => void confirmAction("Apagar esta resposta?").then((ok) => { if (ok) removeReply.mutate(r.id); })}
                   >
                     <Trash2 className="size-4" /> Excluir
                   </button>
@@ -260,7 +263,7 @@ function Topic() {
       <Link to="/forum" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> Voltar ao fórum
       </Link>
-      {topic.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+      {topic.isLoading && <Loading />}
       {!topic.isLoading && !topic.data && <p className="text-muted-foreground">Tópico não encontrado.</p>}
       {topic.data && (
         <>
@@ -304,7 +307,7 @@ function Topic() {
                   <button
                     type="button"
                     className="flex items-center gap-1 rounded-full px-2 py-1 hover:bg-muted hover:text-destructive"
-                    onClick={() => removeTopic.mutate()}
+                    onClick={() => void confirmAction("Apagar este tópico?", "As respostas também serão apagadas.").then((ok) => { if (ok) removeTopic.mutate(); })}
                   >
                     <Trash2 className="size-4" /> Excluir tópico
                   </button>

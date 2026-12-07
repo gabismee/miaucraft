@@ -1,4 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
+import { confirmAction } from "@/components/confirm";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Headset, ShieldAlert, Trash2, UserPlus } from "lucide-react";
@@ -13,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ticketLabel } from "@/lib/support";
 import { removeMember } from "@/lib/admin.functions";
 import { useAdminInbox } from "@/lib/admin-inbox";
-import { logText } from "@/lib/admin-log";
+import { dayStart, LOG_GROUPS, logText } from "@/lib/admin-log";
 import { useMe } from "@/lib/me";
 import { canManageMembers, canModerate, ROLE_LABEL, topRole, type Role } from "@/lib/permissions";
 
@@ -22,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/_app/admin")({
   component: Admin,
 });
 
-const onError = (e: Error) => toast.error(e.message);
+const onError = (e: Error) => toast.error(friendlyError(e));
 const STATUS_LABEL: Record<string, string> = {
   pending: "Aguardando",
   approved: "Aprovado",
@@ -82,24 +85,94 @@ function Admin() {
 }
 
 function AdminLog() {
-  const log = useQuery({
-    queryKey: ["admin-log"],
+  const [actor, setActor] = useState("");
+  const [group, setGroup] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const filtered = !!(actor || group || from || to);
+
+  // Everyone who appears in the log as the one who acted, for the "Feito por" list.
+  const actors = useQuery({
+    queryKey: ["admin-log-actors"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("admin_log")
-        .select("id, actor_name, action, target, detail, created_at")
-        .order("created_at", { ascending: false })
-        .limit(200);
+      const { data, error } = await supabase.from("admin_log").select("actor_name").order("created_at", { ascending: false }).limit(1000);
+      if (error) throw error;
+      return [...new Set(data.map((r) => r.actor_name).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    },
+  });
+
+  const log = useQuery({
+    queryKey: ["admin-log", actor, group, from, to],
+    queryFn: async () => {
+      let query = supabase.from("admin_log").select("id, actor_name, action, target, detail, created_at");
+      if (actor) query = query.eq("actor_name", actor);
+      const prefixes = LOG_GROUPS.find((g) => g.id === group)?.prefixes;
+      if (prefixes) query = query.or(prefixes.map((p) => `action.like.${p}%`).join(","));
+      const start = dayStart(from);
+      const end = dayStart(to, 1);
+      if (start) query = query.gte("created_at", start);
+      if (end) query = query.lt("created_at", end);
+      const { data, error } = await query.order("created_at", { ascending: false }).limit(200);
       if (error) throw error;
       return data;
     },
   });
+
   return (
     <ul className="space-y-2">
-      <li className="pb-1 text-sm text-muted-foreground">As últimas 200 ações da administração, das mais novas para as mais antigas.</li>
-      {log.isLoading && <li className="text-muted-foreground">Carregando…</li>}
+      <li className="grid gap-2 rounded-sm border border-border bg-card p-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_auto] items-end">
+        <label className="space-y-1 text-xs font-semibold text-muted-foreground">
+          Feito por
+          <select className="field" value={actor} onChange={(e) => setActor(e.target.value)}>
+            <option value="">Qualquer pessoa</option>
+            {actors.data?.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-xs font-semibold text-muted-foreground">
+          Ação
+          <select className="field" value={group} onChange={(e) => setGroup(e.target.value)}>
+            <option value="">Todas as ações</option>
+            {LOG_GROUPS.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-xs font-semibold text-muted-foreground">
+          De
+          <input type="date" className="field" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+        </label>
+        <label className="space-y-1 text-xs font-semibold text-muted-foreground">
+          Até
+          <input type="date" className="field" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+        </label>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!filtered}
+          onClick={() => {
+            setActor("");
+            setGroup("");
+            setFrom("");
+            setTo("");
+          }}
+        >
+          Limpar
+        </Button>
+      </li>
+      <li className="pb-1 text-sm text-muted-foreground">
+        {filtered ? "Até 200 ações que combinam com o filtro" : "As últimas 200 ações da administração"}, das mais novas para as mais antigas.
+      </li>
+      {log.isLoading && <li><Loading /></li>}
       {log.isError && <li className="text-destructive">Não foi possível carregar o log.</li>}
-      {log.data?.length === 0 && <li className="py-8 text-center text-muted-foreground">Nenhuma ação registrada ainda.</li>}
+      {log.data?.length === 0 && (
+        <li className="py-8 text-center text-muted-foreground">{filtered ? "Nenhuma ação combina com o filtro." : "Nenhuma ação registrada ainda."}</li>
+      )}
       {log.data?.map((entry) => {
         const { text, quote } = logText(entry);
         return (
@@ -170,7 +243,12 @@ function Members({ myId, pendingOnly, onPendingChange }: { myId: string; pending
     onError,
   });
 
-  const sorted = [...(members.data ?? [])].filter((m) => !pendingOnly || m.status === "pending").sort(
+  const [search, setSearch] = useState("");
+  const wanted = search.trim().toLowerCase();
+  const sorted = [...(members.data ?? [])]
+    .filter((m) => !pendingOnly || m.status === "pending")
+    .filter((m) => !wanted || m.display_name.toLowerCase().includes(wanted) || (m.minecraft_nick ?? "").toLowerCase().includes(wanted))
+    .sort(
     (a, b) => Number(b.status === "pending") - Number(a.status === "pending"),
   );
 
@@ -179,14 +257,22 @@ function Members({ myId, pendingOnly, onPendingChange }: { myId: string; pending
       <li className="flex flex-wrap gap-2 pb-2">
         <Button size="sm" variant={pendingOnly ? "outline" : "secondary"} aria-pressed={!pendingOnly} onClick={() => onPendingChange(false)}>Todos os membros</Button>
         <Button size="sm" variant={pendingOnly ? "secondary" : "outline"} aria-pressed={pendingOnly} onClick={() => onPendingChange(true)}>Pedidos de entrada</Button>
+        <input
+          type="search"
+          className="field min-w-40 flex-1"
+          placeholder="Procurar por nick…"
+          aria-label="Procurar membro por nick"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
       </li>
-      {members.data && sorted.length === 0 && <li className="py-8 text-center text-muted-foreground">Nenhum pedido de entrada pendente.</li>}
+      {members.data && sorted.length === 0 && <li className="py-8 text-center text-muted-foreground">{wanted ? "Ninguém com esse nick." : "Nenhum pedido de entrada pendente."}</li>}
       {sorted.some((m) => m.status === "pending") && (
         <li className="rounded-sm bg-accent p-3 text-sm font-semibold text-accent-foreground">
           Há pedidos de entrada esperando você aceitar ou recusar.
         </li>
       )}
-      {members.isLoading && <li className="text-muted-foreground">Carregando…</li>}
+      {members.isLoading && <li><Loading /></li>}
       {sorted.map((m) => (
         <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card p-3">
           <UserAvatar name={m.display_name} path={m.avatar_url} />
@@ -210,12 +296,12 @@ function Members({ myId, pendingOnly, onPendingChange }: { myId: string; pending
                 </Button>
               )}
               {m.status === "pending" && (
-                <Button size="sm" variant="outline" onClick={() => setStatus.mutate({ id: m.id, status: "rejected" })}>
+                <Button size="sm" variant="outline" onClick={() => void confirmAction(`Recusar o pedido de ${m.display_name}?`, "Você pode aceitar depois, se mudar de ideia.").then((ok) => { if (ok) setStatus.mutate({ id: m.id, status: "rejected" }); })}>
                   Recusar
                 </Button>
               )}
               {m.status === "approved" && (
-                <Button size="sm" variant="destructive" onClick={() => setStatus.mutate({ id: m.id, status: "banned" })}>
+                <Button size="sm" variant="destructive" onClick={() => void confirmAction(`Banir ${m.display_name}?`, "A pessoa perde o acesso ao site até ser desbanida.").then((ok) => { if (ok) setStatus.mutate({ id: m.id, status: "banned" }); })}>
                   Banir
                 </Button>
               )}
@@ -241,8 +327,7 @@ function Members({ myId, pendingOnly, onPendingChange }: { myId: string; pending
                 variant="ghost"
                 aria-label={`Remover ${m.display_name}`}
                 onClick={() => {
-                  if (window.confirm(`Remover ${m.display_name} para sempre? Tudo o que a pessoa escreveu será apagado.`))
-                    remove.mutate(m.id);
+                  void confirmAction(`Remover ${m.display_name} para sempre?`, "Tudo o que a pessoa escreveu será apagado.").then((ok) => { if (ok) remove.mutate(m.id); });
                 }}
               >
                 <Trash2 />
@@ -309,7 +394,7 @@ function Reports() {
         <Button size="sm" variant={pendingOnly ? "secondary" : "outline"} aria-pressed={pendingOnly} onClick={() => setPendingOnly(true)}>Pendentes</Button>
         <Button size="sm" variant={!pendingOnly ? "secondary" : "outline"} aria-pressed={!pendingOnly} onClick={() => setPendingOnly(false)}>Todas</Button>
       </li>
-      {reports.isLoading && <li className="text-muted-foreground">Carregando…</li>}
+      {reports.isLoading && <li><Loading /></li>}
       {reports.data?.filter((r) => !pendingOnly || r.status === "pendente").length === 0 && <li className="py-8 text-center text-muted-foreground">{pendingOnly ? "Nenhuma denúncia pendente." : "Nenhuma denúncia."}</li>}
       {reports.data?.filter((r) => !pendingOnly || r.status === "pendente").map((r) => (
         <li key={r.id} className="space-y-2 rounded-sm border border-border bg-card p-3">
@@ -326,7 +411,7 @@ function Reports() {
               className="shrink-0 text-muted-foreground hover:text-destructive"
               disabled={remove.isPending}
               onClick={() => {
-                if (window.confirm("Apagar esta denúncia da lista?")) remove.mutate(r.id);
+                void confirmAction("Apagar esta denúncia da lista?").then((ok) => { if (ok) remove.mutate(r.id); });
               }}
             >
               <Trash2 className="size-4" />
@@ -340,7 +425,7 @@ function Reports() {
           {r.status === "pendente" && (
             <div className="flex flex-wrap gap-2">
               {r.message && !r.message.deleted && (
-                <Button size="sm" variant="destructive" onClick={() => { if (r.message) resolve.mutate({ id: r.id, messageId: r.message.id }); }}>
+                <Button size="sm" variant="destructive" onClick={() => void confirmAction("Excluir a mensagem denunciada?").then((ok) => { if (ok && r.message) resolve.mutate({ id: r.id, messageId: r.message.id }); })}>
                   Excluir mensagem
                 </Button>
               )}
@@ -406,7 +491,7 @@ function Tickets() {
         <Button size="sm" variant={pendingOnly ? "secondary" : "outline"} aria-pressed={pendingOnly} onClick={() => setPendingOnly(true)}>Em aberto</Button>
         <Button size="sm" variant={!pendingOnly ? "secondary" : "outline"} aria-pressed={!pendingOnly} onClick={() => setPendingOnly(false)}>Todos</Button>
       </li>
-      {tickets.isLoading && <li className="text-muted-foreground">Carregando…</li>}
+      {tickets.isLoading && <li><Loading /></li>}
       {tickets.data?.filter((t) => !pendingOnly || t.status !== "resolvido").length === 0 && <li className="py-8 text-center text-muted-foreground">{pendingOnly ? "Nenhum pedido em aberto." : "Nenhum pedido."}</li>}
       {tickets.data?.filter((t) => !pendingOnly || t.status !== "resolvido").map((t) => (
         <TicketRow key={t.id} ticket={t} onSave={(status, staff_response) => update.mutate({ id: t.id, status, staff_response })}
@@ -468,7 +553,7 @@ function TicketRow({
           variant="ghost"
           className="ml-auto text-muted-foreground hover:text-destructive"
           onClick={() => {
-            if (window.confirm(`Apagar "${ticket.title}" para sempre?`)) onDelete();
+            void confirmAction(`Apagar "${ticket.title}" para sempre?`).then((ok) => { if (ok) onDelete(); });
           }}
         >
           <Trash2 /> Apagar

@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { friendlyError } from "@/lib/errors";
+import { confirmAction } from "@/components/confirm";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BellOff, ImagePlus, LogIn, LogOut, MessageSquare, Plus, Search, Trash2, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -105,7 +107,7 @@ function Communities() {
       qc.invalidateQueries({ queryKey: ["communities"] });
       qc.invalidateQueries({ queryKey: ["my-communities"] });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
   const remove = useMutation({
@@ -114,14 +116,14 @@ function Communities() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["communities"] }),
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="title-marker text-3xl font-bold">Comunidades</h1>
-        <Button variant={open ? "outline" : "gold"} onClick={() => setOpen((o) => !o)}>
+        <Button variant={open ? "outline" : "default"} onClick={() => setOpen((o) => !o)}>
           {open ? "Cancelar" : (<><Plus /> Criar comunidade</>)}
         </Button>
       </div>
@@ -276,7 +278,7 @@ function Communities() {
                   aria-label={`Excluir comunidade ${c.name}`}
                   className="absolute right-3 top-3 text-muted-foreground hover:text-destructive"
                   onClick={() => {
-                    if (window.confirm(`Excluir a comunidade "${c.name}" e todas as mensagens?`)) remove.mutate(c.id);
+                    void confirmAction(`Excluir a comunidade "${c.name}" e todas as mensagens?`).then((ok) => { if (ok) remove.mutate(c.id); });
                   }}
                 >
                   <Trash2 className="size-4" />

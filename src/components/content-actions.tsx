@@ -1,4 +1,7 @@
 import { MemberName } from "@/components/member-name";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
+import { confirmAction } from "@/components/confirm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bookmark, Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
@@ -23,7 +26,7 @@ export type Social = {
   content_comments: { count: number }[];
 };
 
-const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : "Algo deu errado.");
+const fail = (e: unknown) => toast.error(friendlyError(e));
 const pill = "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold transition-transform active:scale-90";
 const column = (kind: ContentKind) => (kind === "quiz" ? "quiz_id" : "wiki_id");
 const NAME: Record<ContentKind, string> = { quiz: "quiz", wiki: "wiki" };
@@ -239,7 +242,7 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
           Enviar
         </Button>
       </form>
-      {comments.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+      {comments.isLoading && <Loading />}
       {comments.data?.length === 0 && <p className="text-sm text-muted-foreground">Ninguém comentou ainda.</p>}
       {comments.data?.map((c) => (
         <div key={c.id} className="rounded-sm bg-muted p-3">
@@ -255,7 +258,7 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
                 <button
                   aria-label="Excluir comentário"
                   onClick={() => {
-                    if (window.confirm("Excluir este comentário?")) remove.mutate(c.id);
+                    void confirmAction("Excluir este comentário?").then((ok) => { if (ok) remove.mutate(c.id); });
                   }}
                 >
                   <Trash2 className="size-4 text-muted-foreground hover:text-destructive" />

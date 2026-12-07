@@ -1,4 +1,7 @@
 import { MemberName } from "@/components/member-name";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
+import { confirmAction } from "@/components/confirm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
@@ -44,7 +47,7 @@ export function EventsPanel({ filter, showPast }: { filter: ServerFilter; showPa
     },
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["events"] });
-  const onError = (e: Error) => toast.error(e.message);
+  const onError = (e: Error) => toast.error(friendlyError(e));
 
   const save = useMutation({
     mutationFn: async () => {
@@ -147,7 +150,7 @@ export function EventsPanel({ filter, showPast }: { filter: ServerFilter; showPa
                   aria-label={`Apagar evento ${e.title}`}
                   className="hover:text-destructive"
                   onClick={() => {
-                    if (window.confirm(`Apagar o evento "${e.title}"?`)) remove.mutate(e.id);
+                    void confirmAction(`Apagar o evento "${e.title}"?`).then((ok) => { if (ok) remove.mutate(e.id); });
                   }}
                 >
                   <Trash2 className="size-4" />
@@ -218,7 +221,7 @@ export function EventsPanel({ filter, showPast }: { filter: ServerFilter; showPa
           <CalendarDays className="size-5 text-primary" /> Eventos
         </h2>
         {admin && (
-          <Button size="sm" variant={form ? "outline" : "gold"} onClick={() => setForm(form ? null : emptyForm())}>
+          <Button size="sm" variant={form ? "outline" : "default"} onClick={() => setForm(form ? null : emptyForm())}>
             {form ? "Cancelar" : (<><CalendarPlus /> Novo evento</>)}
           </Button>
         )}
@@ -267,7 +270,7 @@ export function EventsPanel({ filter, showPast }: { filter: ServerFilter; showPa
         </form>
       )}
 
-      {events.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+      {events.isLoading && <Loading />}
       {events.data && upcoming.length === 0 && (
         <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">Nenhum evento marcado por enquanto.</p>
       )}

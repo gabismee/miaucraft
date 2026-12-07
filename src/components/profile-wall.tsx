@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { confirmAction } from "@/components/confirm";
+import { friendlyError } from "@/lib/errors";
 import { CornerDownRight, Globe, Lock, Pencil, Reply, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -46,7 +48,7 @@ export function ProfileWall({
   const [editing, setEditing] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
   const mine = me?.id === profileId;
-  const onError = (e: Error) => toast.error(e.message);
+  const onError = (e: Error) => toast.error(friendlyError(e));
 
   const notes = useQuery({
     queryKey: ["wall", profileId],
@@ -158,7 +160,7 @@ export function ProfileWall({
               <button
                 aria-label="Apagar recado"
                 className="rounded-full p-1.5 hover:bg-muted hover:text-destructive"
-                onClick={() => remove.mutate(n.id)}
+                onClick={() => void confirmAction("Apagar este recado?").then((ok) => { if (ok) remove.mutate(n.id); })}
               >
                 <Trash2 className="size-4" />
               </button>

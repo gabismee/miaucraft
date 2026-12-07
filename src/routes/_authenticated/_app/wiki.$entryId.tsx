@@ -1,4 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
+import { confirmAction } from "@/components/confirm";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ImagePlus, Pencil, Trash2, X } from "lucide-react";
 import { useState } from "react";
@@ -61,7 +64,7 @@ function WikiEntry() {
       setDraft(null);
       qc.invalidateQueries({ queryKey: ["wiki"] });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
   const remove = useMutation({
@@ -73,10 +76,10 @@ function WikiEntry() {
       qc.invalidateQueries({ queryKey: ["wiki"] });
       navigate({ to: "/feed", search: { tipo: "wiki" } });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
-  if (entry.isLoading) return <p className="text-muted-foreground">Carregando…</p>;
+  if (entry.isLoading) return <Loading />;
   if (!entry.data) return <p className="text-muted-foreground">Página não encontrada.</p>;
   const e = entry.data;
   const mine = me?.id === e.author_id;
@@ -163,7 +166,7 @@ function WikiEntry() {
                   size="icon"
                   aria-label="Apagar página"
                   onClick={() => {
-                    if (window.confirm(`Apagar a página "${e.title}"?`)) remove.mutate();
+                    void confirmAction(`Apagar a página "${e.title}"?`).then((ok) => { if (ok) remove.mutate(); });
                   }}
                 >
                   <Trash2 />

@@ -116,11 +116,11 @@
 - [x] Verificar salvar, listar e remover quiz dos Salvos
 
 ## Melhorias de organização
-- [ ] Publicações: filtros destacados e cartões diferenciados
-- [ ] Menu no celular: todas as opções visíveis e destaque às mais usadas
+- [x] Publicações: filtros destacados e cartões diferenciados
+- [x] Menu no celular: todas as opções visíveis e destaque às mais usadas
 - [ ] Perfil: fixar uma publicação ou wiki própria no topo
-- [ ] Comunidades: última conversa e mensagens não lidas na lista
-- [ ] Administração: resumo de entrada, denúncias e suporte pendentes
+- [x] Comunidades: última conversa e mensagens não lidas na lista
+- [x] Administração: resumo de entrada, denúncias e suporte pendentes
 
 ## Pedido fundo e textos da página inicial
 - [x] Usar a imagem enviada no fundo da página inicial
@@ -156,3 +156,12 @@
 - [x] Avisos/eventos: só ADM publica (já estava assim; conferido)
 - [x] Ícone do suporte em forma de fone de atendimento
 - [x] Disco girando no tocador de música do perfil
+
+## Rodada de acabamento
+- [x] Visual: botões de criar e topos das páginas iguais, um só aviso de "carregando"
+- [x] Menu do celular: barra fixa embaixo com todas as seções
+- [x] Imagens: fotos reduzidas antes do envio e carregadas só quando aparecem
+- [x] Confirmação antes de apagar, expulsar, banir, recusar, bloquear e sair; erros em português
+- [x] Administração: procurar membro por nick; log filtrado por pessoa, ação e data
+- [x] Teste com duas contas: pedir entrada, aceitar, chat ao vivo, @, ADM da comunidade, expulsar, banir, remover, log
+

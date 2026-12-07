@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { friendlyError } from "@/lib/errors";
 import { Pin, PinOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,7 @@ export function ProfilePinButton({ kind, id, authorId }: { kind: "post" | "wiki"
       qc.invalidateQueries({ queryKey: ["profile-pin", me?.id] });
       toast.success(pinned ? "Destaque retirado." : "Fixado no topo do seu perfil.");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
   if (!canPinContent(me?.id, { author_id: authorId })) return null;
   const label = pinned ? "Desafixar do perfil" : "Fixar no perfil";

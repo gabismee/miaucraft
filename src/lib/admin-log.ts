@@ -52,3 +52,24 @@ export function logText({ action, target, detail }: LogEntry): { text: string; q
   }
   return { text: action, quote: "" };
 }
+
+/** The groups the log can be filtered by; each one covers the actions whose code starts with a prefix. */
+export const LOG_GROUPS = [
+  { id: "membros", label: "Entrada, banimento e remoção", prefixes: ["member_"] },
+  { id: "cargos", label: "Cargos", prefixes: ["role_"] },
+  { id: "apagados", label: "Conteúdo apagado", prefixes: ["delete_"] },
+  { id: "denuncias", label: "Denúncias", prefixes: ["report_"] },
+  { id: "suporte", label: "Suporte", prefixes: ["ticket_"] },
+  { id: "avisos", label: "Avisos e eventos", prefixes: ["announcement_", "event_"] },
+] as const;
+
+export function logGroupOf(action: string): string | null {
+  return LOG_GROUPS.find((g) => g.prefixes.some((p) => action.startsWith(p)))?.id ?? null;
+}
+
+/** A day picked in the filter ("2026-12-06"), as the instant it starts in the reader's own timezone. */
+export function dayStart(day: string, addDays = 0): string | null {
+  const [y, m, d] = day.split("-").map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d + addDays).toISOString();
+}

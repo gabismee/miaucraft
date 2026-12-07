@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { friendlyError } from "@/lib/errors";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "./me";
@@ -42,7 +43,7 @@ export function useMembership() {
       qc.invalidateQueries({ queryKey: ["unread"] });
       qc.invalidateQueries({ queryKey: ["community-members", v.communityId] });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 }
 
@@ -121,7 +122,7 @@ export function useMuteCommunity() {
       qc.invalidateQueries({ queryKey: ["muted-communities"] });
       qc.invalidateQueries({ queryKey: ["unread"] });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 }
 

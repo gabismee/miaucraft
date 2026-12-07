@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, Gamepad2, Trophy, X } from "lucide-react";
 import { useState } from "react";
@@ -80,12 +82,12 @@ function QuizPage() {
       refresh();
     },
     onError: (e) => {
-      toast.error(e.message);
+      toast.error(friendlyError(e));
       setAnswers(null);
     },
   });
 
-  if (quiz.isLoading) return <p className="text-muted-foreground">Carregando…</p>;
+  if (quiz.isLoading) return <Loading />;
   if (!quiz.data) return <p className="text-muted-foreground">Quiz não encontrado.</p>;
   const q = quiz.data;
   const questions = [...q.quiz_questions].sort((a, b) => a.position - b.position);

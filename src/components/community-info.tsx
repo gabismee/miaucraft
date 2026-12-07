@@ -1,4 +1,5 @@
 import { MemberName } from "@/components/member-name";
+import { friendlyError } from "@/lib/errors";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ImagePlus, Pencil, Users, X } from "lucide-react";
@@ -87,7 +88,7 @@ export function CommunityInfo({
       qc.invalidateQueries({ queryKey: ["community", community.id] });
       qc.invalidateQueries({ queryKey: ["communities"] });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
   const counter = (value: string, max: number) => (

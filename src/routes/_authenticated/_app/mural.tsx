@@ -1,4 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
+import { confirmAction } from "@/components/confirm";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, ImagePlus, MessageCircle, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useState } from "react";
@@ -58,7 +61,7 @@ function Market() {
     },
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["market"] });
-  const onError = (e: Error) => toast.error(e.message);
+  const onError = (e: Error) => toast.error(friendlyError(e));
 
   const create = useMutation({
     mutationFn: async () => {
@@ -115,12 +118,14 @@ function Market() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="title-marker text-3xl font-bold">Mural</h1>
-        <Button variant={open ? "outline" : "gold"} onClick={() => setOpen((o) => !o)}>
+        <div>
+          <h1 className="title-marker text-3xl font-bold">Mural</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Trocas, vendas, serviços, doações e gente procurando grupo para jogar.</p>
+        </div>
+        <Button variant={open ? "outline" : "default"} onClick={() => setOpen((o) => !o)}>
           {open ? "Cancelar" : (<><Plus /> Novo anúncio</>)}
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">Trocas, vendas, serviços, doações e gente procurando grupo para jogar.</p>
 
       {open && (
         <form
@@ -180,7 +185,7 @@ function Market() {
 
       <ServerFilterBar value={serverFilter} onChange={setServerFilter} />
 
-      {list.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+      {list.isLoading && <Loading />}
       {list.data && shown.length === 0 && (
         <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
           Nenhum anúncio por aqui ainda.
@@ -201,7 +206,7 @@ function Market() {
                     aria-label={`Apagar anúncio ${l.title}`}
                     className="text-muted-foreground hover:text-destructive"
                     onClick={() => {
-                      if (window.confirm(`Apagar o anúncio "${l.title}"?`)) remove.mutate(l.id);
+                      void confirmAction(`Apagar o anúncio "${l.title}"?`).then((ok) => { if (ok) remove.mutate(l.id); });
                     }}
                   >
                     <Trash2 className="size-4" />

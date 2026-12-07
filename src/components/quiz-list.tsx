@@ -1,4 +1,7 @@
 import { MemberName } from "@/components/member-name";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
+import { confirmAction } from "@/components/confirm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Gamepad2, Trash2, Trophy } from "lucide-react";
@@ -48,7 +51,7 @@ export function QuizCard({ quiz: q }: { quiz: QuizRow }) {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: ["quizzes"] });
-  const onError = (e: Error) => toast.error(e.message);
+  const onError = (e: Error) => toast.error(friendlyError(e));
 
   const remove = useMutation({
     mutationFn: async () => {
@@ -79,7 +82,7 @@ export function QuizCard({ quiz: q }: { quiz: QuizRow }) {
               aria-label={`Apagar quiz ${q.title}`}
               className="text-muted-foreground hover:text-destructive"
               onClick={() => {
-                if (window.confirm(`Apagar o quiz "${q.title}"?`)) remove.mutate();
+                void confirmAction(`Apagar o quiz "${q.title}"?`).then((ok) => { if (ok) remove.mutate(); });
               }}
             >
               <Trash2 className="size-4" />
@@ -153,7 +156,7 @@ export function QuizBrowser({ search }: { search: string }) {
           </h2>
           <p className="mb-3 text-sm text-muted-foreground">Soma da melhor pontuação de cada pessoa em cada quiz. Cada acerto vale 1 ponto.</p>
           {plays.isLoading ? (
-            <p className="text-muted-foreground">Carregando…</p>
+            <Loading />
           ) : (
             <RankingList
               rows={rankMembers(plays.data ?? []).slice(0, 50)}
@@ -165,7 +168,7 @@ export function QuizBrowser({ search }: { search: string }) {
         </section>
       ) : (
         <>
-          {list.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+          {list.isLoading && <Loading />}
           {list.data && shown.length === 0 && (
             <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
               {search

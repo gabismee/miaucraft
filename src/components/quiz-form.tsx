@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { friendlyError } from "@/lib/errors";
 import { ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -52,7 +53,7 @@ export function QuizForm({ onDone }: { onDone: () => void }) {
       qc.invalidateQueries({ queryKey: ["quizzes"] });
       onDone();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
   return (

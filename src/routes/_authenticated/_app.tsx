@@ -140,7 +140,7 @@ function AppShell() {
     : null;
   const pill =
     "flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-sm font-bold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
-  const activePill = { className: "!bg-primary !text-primary-foreground shadow-block-sm" };
+  const activePill = { className: "max-md:!text-primary md:!bg-primary md:!text-primary-foreground md:shadow-block-sm" };
   const badge = (l: NavLink) =>
     l.badge ? (
       <span
@@ -153,7 +153,7 @@ function AppShell() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-border bg-card">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5">
           <Link to="/feed" className="flex shrink-0 items-center gap-2 font-display text-xl font-bold text-foreground sm:text-2xl">
             <img src={logo.url} alt="" className="size-10 rounded-full border border-border object-cover" />
@@ -198,25 +198,33 @@ function AppShell() {
             </DropdownMenu>
           </div>
         </div>
-        <nav aria-label="Menu principal" className="mx-auto max-w-5xl border-t border-border px-3 pb-2 md:py-2">
-          <div className="grid grid-cols-4 gap-1 py-1 md:flex md:flex-wrap md:py-0">
-            {links.slice(0, 4).map((l) => (
-              <Link key={l.to} to={l.to} className={cn("relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-sm px-1 py-2 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted md:flex-row md:gap-2 md:px-3 md:text-sm", l.to === "/feed" && (path.startsWith("/quizzes") || path.startsWith("/wiki")) && activePill.className)} activeProps={activePill}>
-                <span className="flex items-center gap-1"><l.icon className="size-5 md:size-4" />{badge(l)}</span>
-                {l.label}
+        {/* Phones: a thumb-reach bar at the bottom with every section; wider screens: a row under the logo. */}
+        <nav
+          aria-label="Menu principal"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:static md:mx-auto md:max-w-5xl md:bg-transparent md:px-3 md:py-2"
+        >
+          <div className="flex items-stretch px-1 md:flex-wrap md:gap-1 md:px-0">
+            {links.map((l) => (
+              <Link
+                key={l.to}
+                to={l.to}
+                className={cn(
+                  "flex min-w-0 flex-auto flex-col items-center justify-center gap-0.5 rounded-md px-0.5 py-2 text-[10px] font-semibold text-muted-foreground transition-colors hover:text-foreground md:flex-none md:flex-row md:gap-2 md:px-3 md:text-sm md:hover:bg-muted",
+                  l.to === "/feed" && (path.startsWith("/quizzes") || path.startsWith("/wiki")) && activePill.className,
+                )}
+                activeProps={activePill}
+              >
+                <span className="flex items-center gap-1">
+                  <l.icon className="size-5 md:size-4" />
+                  {badge(l)}
+                </span>
+                <span className="max-w-full truncate">{l.label}</span>
               </Link>
             ))}
-            <div className="col-span-4 flex justify-around gap-1 border-t border-border pt-1 md:contents">
-              {links.slice(4).map((l) => (
-                <Link key={l.to} to={l.to} className="flex min-w-0 items-center gap-1.5 rounded-sm px-2 py-2 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted md:px-3 md:text-sm" activeProps={activePill}>
-                  <l.icon className="size-3.5 md:size-4" />{l.label}
-                </Link>
-              ))}
-            </div>
           </div>
         </nav>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <main className="mx-auto max-w-5xl px-4 pt-6 pb-24 md:pb-6">
         <AnnouncementBanner />
         <OnlineProvider myId={me.id}>
           <Outlet />

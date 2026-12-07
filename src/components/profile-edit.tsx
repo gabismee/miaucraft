@@ -1,4 +1,5 @@
 import { MemberName } from "@/components/member-name";
+import { friendlyError } from "@/lib/errors";
 import { NAME_FONTS } from "@/lib/name-style";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, ImagePlus, X } from "lucide-react";
@@ -20,7 +21,7 @@ import { usernameFromAddress } from "@/lib/username";
 import { cn } from "@/lib/utils";
 
 const BIO_MAX = 300;
-const onError = (e: Error) => toast.error(e.message);
+const onError = (e: Error) => toast.error(friendlyError(e));
 const TABS = [
   ["about", "Sobre"],
   ["look", "Aparência"],
@@ -372,7 +373,7 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
               <fieldset className="space-y-2">
                 <legend className="text-sm font-bold">Imagem de fundo</legend>
                 {backgroundUrl && (
-                  <img src={backgroundUrl} alt="Imagem de fundo atual" className="h-24 w-full rounded-md border border-border object-cover" />
+                  <img loading="lazy" decoding="async" src={backgroundUrl} alt="Imagem de fundo atual" className="h-24 w-full rounded-md border border-border object-cover" />
                 )}
                 <div className="flex flex-wrap gap-2">
                   {picker("background_image_url", profile?.background_image_url ? "Trocar imagem de fundo" : "Escolher imagem de fundo", ImagePlus)}

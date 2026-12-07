@@ -267,7 +267,7 @@ function SongCard({ song, player }: { song: ProfileSong; player: Player }) {
         className="music-disc relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-border bg-accent text-accent-foreground"
         style={{ animationPlayState: player.playing ? "running" : "paused" }}
       >
-        {song.artworkUrl ? <img src={song.artworkUrl} alt="" className="size-full object-cover" /> : <Music className="size-5" />}
+        {song.artworkUrl ? <img loading="lazy" decoding="async" src={song.artworkUrl} alt="" className="size-full object-cover" /> : <Music className="size-5" />}
         <span className="absolute size-3 rounded-full border-2 border-border bg-background" />
       </span>
       {player.playing && (
@@ -476,7 +476,7 @@ export function MusicPicker({ value, onChange }: { value: ProfileSong | null; on
               }}
               className="flex w-full items-center gap-3 rounded-md p-1.5 text-left hover:bg-muted"
             >
-              {s.artworkUrl && <img src={s.artworkUrl} alt="" className="size-10 shrink-0 rounded-sm object-cover" />}
+              {s.artworkUrl && <img loading="lazy" decoding="async" src={s.artworkUrl} alt="" className="size-10 shrink-0 rounded-sm object-cover" />}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold">{s.title}</span>
                 <span className="block truncate text-xs text-muted-foreground">{s.artist}</span>

@@ -1,4 +1,6 @@
 import { MemberName } from "@/components/member-name";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
 import grassBlock from "@/assets/grass-block.png.asset.json";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -24,7 +26,7 @@ import { canWriteOnWall, ROLE_LABEL, topRole } from "@/lib/permissions";
 import { accentStyle, isHexColor } from "@/lib/profile-colors";
 import { cn } from "@/lib/utils";
 
-const onError = (e: Error) => toast.error(e.message);
+const onError = (e: Error) => toast.error(friendlyError(e));
 
 /** Profile page in the style of a social network: cover, photo, bio, followers and posts. */
 export function ProfileView({ userId, initialTab = "posts" }: { userId: string; initialTab?: "posts" | "wall" | "wiki" }) {
@@ -112,7 +114,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
     };
   }, [background, backgroundUrl]);
 
-  if (member.isLoading) return <p className="text-muted-foreground">Carregando…</p>;
+  if (member.isLoading) return <Loading />;
   if (!member.data) return <p className="text-muted-foreground">Membro não encontrado.</p>;
   const m = member.data;
 
@@ -209,7 +211,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
           </div>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <img src={grassBlock.url} alt="Nick no Minecraft" className="size-4 object-contain" /> {m.minecraft_nick || "sem nick do Minecraft"}
+              <img loading="lazy" decoding="async" src={grassBlock.url} alt="Nick no Minecraft" className="size-4 object-contain" /> {m.minecraft_nick || "sem nick do Minecraft"}
             </span>
             <span className="flex items-center gap-1.5">
               <CalendarDays className="size-4 text-primary" /> Entrou {timeAgo(m.created_at)}
@@ -320,7 +322,7 @@ function FollowList({
           <DialogDescription className="sr-only">Lista de pessoas</DialogDescription>
         </DialogHeader>
         <ul className="max-h-80 space-y-1 overflow-y-auto">
-          {list.isLoading && <li className="text-sm text-muted-foreground">Carregando…</li>}
+          {list.isLoading && <li><Loading /></li>}
           {list.data?.length === 0 && <li className="text-sm text-muted-foreground">Ninguém por aqui ainda.</li>}
           {list.data?.map((p) => (
             <li key={p.id}>

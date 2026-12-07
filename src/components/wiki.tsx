@@ -1,4 +1,6 @@
 import { MemberName } from "@/components/member-name";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { BookOpen, ImagePlus, X } from "lucide-react";
@@ -48,7 +50,7 @@ export const wikiMatches = (e: WikiRow, term: string) =>
 function Cover({ path, title, className }: { path: string | null; title: string; className?: string }) {
   const url = useSignedUrl(path);
   return url ? (
-    <img src={url} alt="" className={cn("object-cover", className)} />
+    <img loading="lazy" decoding="async" src={url} alt="" className={cn("object-cover", className)} />
   ) : (
     <div className={cn("flex items-center justify-center bg-accent font-display text-4xl font-bold text-accent-foreground", className)}>
       {title.slice(0, 1).toUpperCase()}
@@ -88,7 +90,7 @@ export function WikiForm() {
       qc.invalidateQueries({ queryKey: ["wiki"] });
       if (id) navigate({ to: "/wiki/$entryId", params: { entryId: id } });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e)),
   });
 
   return (
@@ -186,7 +188,7 @@ export function WikiGrid({ search = "", authorId, emptyText }: { search?: string
           ))}
         </div>
       )}
-      {list.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+      {list.isLoading && <Loading />}
       {list.data && shown.length === 0 && (
         <p className="flex flex-col items-center gap-2 rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
           <BookOpen className="size-8" />

@@ -1,4 +1,7 @@
 import { MemberName } from "@/components/member-name";
+import { confirmAction } from "@/components/confirm";
+import { Loading } from "@/components/loading";
+import { friendlyError } from "@/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -292,7 +295,7 @@ function Chat() {
       .then(() => qc.invalidateQueries({ queryKey: ["unread"] }));
   }, [myId, communityId, lastId, qc, messages.isSuccess]);
 
-  const onError = (e: Error) => toast.error(e.message);
+  const onError = (e: Error) => toast.error(friendlyError(e));
 
   const send = useMutation({
     mutationFn: async () => {
@@ -526,7 +529,7 @@ function Chat() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-sm border border-border bg-card shadow-block">
+    <div className="flex h-[calc(100dvh-11rem)] md:h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-sm border border-border bg-card shadow-block">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border p-3">
         <Link to="/comunidades" aria-label="Voltar às comunidades" className="text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-5" />
@@ -593,7 +596,10 @@ function Chat() {
               size="sm"
               variant={isMember ? "outline" : "default"}
               disabled={membership.isPending}
-              onClick={() => membership.mutate({ communityId, join: !isMember })}
+              onClick={() => {
+                if (!isMember) return membership.mutate({ communityId, join: true });
+                void confirmAction("Sair desta comunidade?", "Você pode entrar de novo quando quiser.").then((ok) => { if (ok) membership.mutate({ communityId, join: false }); });
+              }}
             >
               {isMember ? (<><LogOut /> Sair</>) : (<><LogIn /> Entrar</>)}
             </Button>
@@ -724,7 +730,7 @@ function Chat() {
               <X /> Fechar
             </Button>
           </div>
-          {favorites.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+          {favorites.isLoading && <Loading />}
           {favorites.isSuccess && favorites.data.length === 0 && (
             <p className="py-10 text-center text-muted-foreground">
               Nenhuma favorita ainda. Abra os três pontinhos de uma mensagem e escolha “Favoritar”.
@@ -783,7 +789,7 @@ function Chat() {
         </div>
       ) : (
         <div className="flex-1 space-y-2 overflow-y-auto p-3">
-          {messages.isLoading && <p className="text-muted-foreground">Carregando…</p>}
+          {messages.isLoading && <Loading />}
           {messages.isError && <p className="text-destructive">Não foi possível carregar as mensagens.</p>}
           {messages.isSuccess && visible.length === 0 && (
             <p className="py-10 text-center text-muted-foreground">Nenhuma mensagem ainda. Comece a conversa!</p>
@@ -979,7 +985,7 @@ function Chat() {
                         </DropdownMenuItem>
                       )}
                       {(mine || staff) && (
-                        <DropdownMenuItem onSelect={() => remove.mutate(m.id)}>
+                        <DropdownMenuItem onSelect={() => void confirmAction("Excluir esta mensagem?").then((ok) => { if (ok) remove.mutate(m.id); })}>
                           <Trash2 /> Excluir
                         </DropdownMenuItem>
                       )}
@@ -988,7 +994,7 @@ function Chat() {
                           <DropdownMenuItem onSelect={() => report.mutate(m.id)}>
                             <Flag /> Denunciar
                           </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => block.mutate(m.author_id)}>
+                          <DropdownMenuItem onSelect={() => void confirmAction("Bloquear esta pessoa?", "Você deixa de ver o que ela escreve. Dá para desbloquear em Editar perfil.").then((ok) => { if (ok) block.mutate(m.author_id); })}>
                             <Ban /> Bloquear usuário
                           </DropdownMenuItem>
                         </>
