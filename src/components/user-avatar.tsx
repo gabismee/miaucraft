@@ -60,7 +60,7 @@ export function AuthorLine({ author, at }: { author: Author; at: string }) {
   );
 }
 
-export function StoredImage({ path, alt, small = false }: { path: string; alt: string; small?: boolean }) {
+export function StoredImage({ path, alt, small = false, className }: { path: string; alt: string; small?: boolean; className?: string }) {
   const url = useSignedUrl(path);
   if (!url) return <div className={cn("animate-pulse rounded-sm bg-muted", small ? "h-40 w-56" : "h-48 w-full")} />;
   return (
@@ -71,6 +71,7 @@ export function StoredImage({ path, alt, small = false }: { path: string; alt: s
         className={cn(
           "rounded-sm border border-border object-contain",
           small ? "max-h-64 max-w-full" : "max-h-[32rem] w-full",
+          className,
         )}
       />
     </a>

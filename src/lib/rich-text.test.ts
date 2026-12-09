@@ -4,12 +4,12 @@ import { colorKey, parseRich, plainText, POST_MAX_CHARS, toMarkup } from "./rich
 describe("formatação das publicações", () => {
   it("guarda negrito, itálico e cor do texto selecionado", () => {
     expect(parseRich("oi [b]forte[/b] [i]torto[/i] [c=rosa]rosa[/c]")).toEqual([
-      { text: "oi ", bold: false, italic: false, color: null },
-      { text: "forte", bold: true, italic: false, color: null },
-      { text: " ", bold: false, italic: false, color: null },
-      { text: "torto", bold: false, italic: true, color: null },
-      { text: " ", bold: false, italic: false, color: null },
-      { text: "rosa", bold: false, italic: false, color: "rosa" },
+      { text: "oi ", bold: false, italic: false, color: null, level: null, img: null },
+      { text: "forte", bold: true, italic: false, color: null, level: null, img: null },
+      { text: " ", bold: false, italic: false, color: null, level: null, img: null },
+      { text: "torto", bold: false, italic: true, color: null, level: null, img: null },
+      { text: " ", bold: false, italic: false, color: null, level: null, img: null },
+      { text: "rosa", bold: false, italic: false, color: "rosa", level: null, img: null },
     ]);
   });
   it("salvar e abrir de novo mantém a formatação", () => {
@@ -22,7 +22,7 @@ describe("formatação das publicações", () => {
   });
   it("aceita qualquer cor escolhida no seletor de cores", () => {
     expect(colorKey("rgb(18, 52, 86)")).toBe("#123456");
-    expect(parseRich("[c=#123456]oi[/c]")).toEqual([{ text: "oi", bold: false, italic: false, color: "#123456" }]);
+    expect(parseRich("[c=#123456]oi[/c]")).toEqual([{ text: "oi", bold: false, italic: false, color: "#123456", level: null, img: null }]);
     expect(plainText("[c=#12345]oi")).toBe("[c=#12345]oi");
   });
   it("cada publicação tem no máximo 500 letras", () => {

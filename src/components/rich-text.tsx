@@ -2,7 +2,8 @@ import { Bold, Eraser, Heading1, Heading2, Italic, Image as ImageIcon, Palette }
 import { useEffect, useRef, useState } from "react";
 import { colorHex, colorKey, parseRichWithImages, type Run, TEXT_COLORS, toHex, toMarkup } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
-import { useSignedUrl } from "@/lib/media";
+import { uploadImage, useSignedUrl } from "@/lib/media";
+import { useMe } from "@/lib/me";
 
 const HEADINGS: { id: "h1" | "h2" | "h3" | "h4"; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "h1", label: "Título 1", Icon: Heading1 },
@@ -84,7 +85,7 @@ function readEditor(root: HTMLElement): Run[] {
     if ((tag === "DIV" || tag === "P") && node !== root && out.length > 0) out.push({ text: "\n", ...style });
     node.childNodes.forEach((child) => walk(child, s));
   };
-  walk(root, { bold: false, italic: false, color: null, level: null });
+  walk(root, { bold: false, italic: false, color: null, level: null, img: null });
   return out;
 }
 

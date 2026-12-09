@@ -316,7 +316,7 @@ function PostCard({
           {p.edited_at && <p className="text-xs text-muted-foreground">(editado)</p>}
         </>
       )}
-      <PostImages images={[...(p.post_images ?? []).sort((a, b) => a.position - b.position).map((i) => i.image_url), p.image_url].filter(Boolean)} />
+      <PostImages images={[...(p.post_images ?? []).sort((a, b) => a.position - b.position).map((i) => i.image_url), p.image_url].filter((path): path is string => typeof path === "string" && path.length > 0)} />
       {p.poll_options.length > 0 && <Poll postId={p.id} options={p.poll_options} />}
       <div className="border-t border-border pt-2">
         <Comments
@@ -478,7 +478,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
       if (!me || !text.trim()) return;
       const { error } = await supabase
         .from("post_comments")
-        .insert({ post_id: postId, author_id: me.id, content: text.trim(), reply_to });
+        .insert({ post_id: postId, author_id: me.id, content: text.trim(), reply_to: replyTo });
       if (error) throw error;
     },
     onSuccess: () => {

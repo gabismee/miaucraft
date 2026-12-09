@@ -1,5 +1,9 @@
 export const QUIZ_LIMITS = { title: 80, description: 300, question: 200, option: 80, minOptions: 2, maxOptions: 4, maxQuestions: 30 } as const;
 
+export function canEditQuiz(authorId: string, userId: string | undefined): boolean {
+  return userId !== undefined && authorId === userId;
+}
+
 export type Play = { user_id: string; quiz_id: string; score: number; created_at: string };
 export type Ranked = { userId: string; points: number; at: string };
 
@@ -34,7 +38,7 @@ export function rankMembers(plays: readonly Play[]): Ranked[] {
   return [...total.values()].filter((r) => r.points > 0).sort((a, b) => b.points - a.points || a.at.localeCompare(b.at));
 }
 
-export type DraftQuestion = { text: string; options: string[]; correct: number; image_url: string | null };
+export type DraftQuestion = { text: string; options: string[]; correct: number; image_url?: string | null };
 
 const emptyDraftQuestion = (): DraftQuestion => ({ text: "", options: ["", ""], correct: 0, image_url: null });
 

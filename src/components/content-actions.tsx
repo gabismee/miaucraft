@@ -187,7 +187,7 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
       if (!me || !content) return;
       const { error } = await supabase
         .from("content_comments")
-        .insert(kind === "quiz" ? { quiz_id: id, author_id: me.id, content, reply_to } : { wiki_id: id, author_id: me.id, content, reply_to });
+        .insert(kind === "quiz" ? { quiz_id: id, author_id: me.id, content, reply_to: replyTo } : { wiki_id: id, author_id: me.id, content, reply_to: replyTo });
       if (error) throw new Error("Não foi possível enviar o comentário.");
     },
     onSuccess: () => {

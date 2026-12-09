@@ -7,7 +7,7 @@ import { ArrowLeft, Check, Gamepad2, Pencil, Trophy, Trash2, X } from "lucide-re
 import { useState } from "react";
 import { toast } from "sonner";
 import { ContentActions, ContentComments } from "@/components/content-actions";
-import { QuizForm } from "@/components/quiz-form";
+import { QuizForm, type QuizFormProps } from "@/components/quiz-form";
 import { RankingList } from "@/components/quiz-ranking";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,7 +15,7 @@ import { AuthorLine, StoredImage } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
-import { rankQuiz } from "@/lib/quiz";
+import { canEditQuiz, rankQuiz } from "@/lib/quiz";
 
 export const Route = createFileRoute("/_authenticated/_app/quizzes/$quizId")({
   head: () => ({ meta: [
@@ -46,7 +46,7 @@ function QuizPage() {
       const { data, error } = await supabase
         .from("quizzes")
         .select(
-          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), quiz_questions(id, position, text, options, correct, image_url), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
+          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), quiz_questions(id, position, text, options, image_url), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
         )
         .eq("id", quizId)
         .maybeSingle();
@@ -56,7 +56,16 @@ function QuizPage() {
   });
 
   const mine = !!quiz.data && quiz.data.author_id === me?.id;
-  const canEdit = mine || (me && canModerate(me.role));
+  const canEdit = quiz.data ? canEditQuiz(quiz.data.author_id, me?.id) : false;
+  const editQuiz = useQuery({
+    queryKey: ["quiz-edit", quizId],
+    enabled: mine && editOpen,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_quiz_edit", { _quiz: quizId });
+      if (error) throw error;
+      return data as unknown as NonNullable<QuizFormProps["quiz"]>;
+    },
+  });
   const handleEditDone = () => {
     setEditOpen(false);
     refresh();
@@ -241,17 +250,15 @@ function QuizPage() {
       <ContentComments kind="quiz" id={q.id} />
     </div>
 
-    {canEdit && editOpen && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={() => setEditOpen(false)}>
-        <div className="relative w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-          <h2 className="mb-4 text-xl font-bold">Editar quiz</h2>
-          <QuizForm onDone={handleEditDone} quiz={q as any} />
-          <Button type="button" variant="outline" className="mt-4" onClick={() => setEditOpen(false)}>
-            Cancelar
-          </Button>
-        </div>
-      </div>
-      )}
+    {canEdit && (
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader><DialogTitle>Editar quiz</DialogTitle><DialogDescription>Altere os dados do seu quiz.</DialogDescription></DialogHeader>
+          {editQuiz.isPending ? <Loading /> : editQuiz.isError ? <p role="alert">{friendlyError(editQuiz.error)}</p> : editQuiz.data && <QuizForm onDone={handleEditDone} quiz={editQuiz.data} />}
+          <Button type="button" variant="outline" onClick={() => setEditOpen(false)}>Cancelar</Button>
+        </DialogContent>
+      </Dialog>
+    )}
       </>
     );
 }

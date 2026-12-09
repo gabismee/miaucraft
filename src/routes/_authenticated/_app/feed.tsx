@@ -169,9 +169,10 @@ function Feed() {
         .single();
       if (error) throw error;
       if (files.length > 0) {
+        const images = await Promise.all(files.map(async (f, position) => ({ post_id: data.id, image_url: await uploadImage(me.id, f), position })));
         const res = await supabase
           .from("post_images")
-          .insert(files.map((f, position) => ({ post_id: data.id, image_url: await uploadImage(me.id, f), position })));
+          .insert(images);
         if (res.error) {
           await supabase.from("posts").delete().eq("id", data.id);
           throw res.error;
@@ -312,7 +313,7 @@ function Feed() {
               </button>
             </span>
           )}
-          {!file && draftImage && (
+          {files.length === 0 && draftImage && (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
               Imagem do rascunho
               <button type="button" onClick={() => setDraftImage(null)} aria-label="Remover imagem do rascunho">

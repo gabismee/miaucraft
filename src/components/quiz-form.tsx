@@ -12,7 +12,7 @@ import { uploadImage } from "@/lib/media";
 import { useMe } from "@/lib/me";
 import { cleanQuestions, type DraftQuestion, QUIZ_LIMITS, emptyDraftQuestion } from "@/lib/quiz";
 
-type QuizFormProps = { onDone: () => void; quiz?: { id: string; title: string; description: string; image_url: string | null; questions: { id: string; text: string; options: string[]; correct: number; image_url: string | null }[] } };
+export type QuizFormProps = { onDone: () => void; quiz?: { id: string; title: string; description: string; image_url: string | null; questions: { id: string; text: string; options: string[]; correct: number; image_url: string | null }[] } };
 
 /** The fields to create or edit a quiz; `onDone` runs after it is published/saved. */
 export function QuizForm({ onDone, quiz }: QuizFormProps) {
@@ -21,14 +21,13 @@ export function QuizForm({ onDone, quiz }: QuizFormProps) {
   const [title, setTitle] = useState(quiz?.title ?? "");
   const [description, setDescription] = useState(quiz?.description ?? "");
   const [file, setFile] = useState<File | null>(null);
-  const [editing, setEditing] = useState(!!quiz);
   const [questions, setQuestions] = useState<DraftQuestion[]>(
     quiz
       ? quiz.questions.map((q) => ({ text: q.text, options: q.options, correct: q.correct, image_url: q.image_url }))
       : [emptyDraftQuestion()]
   );
   // One chosen image file per question (keyed by question index while creating).
-  const [questionFiles, setQuestionFiles] = useState<Record<number, File>>({});
+  const [questionFiles, setQuestionFiles] = useState<Record<number, File | null>>({});
 
   const patch = (i: number, change: Partial<DraftQuestion>) =>
     setQuestions((qs) => qs.map((q, j) => (j === i ? { ...q, ...change } : q)));
@@ -41,49 +40,26 @@ export function QuizForm({ onDone, quiz }: QuizFormProps) {
       if (title.trim().length < 2) throw new Error("Dê um nome ao quiz.");
       const cleaned = cleanQuestions(questions);
 
-      let id = quizId;
-      if (!id) {
-        const image_url = file ? await uploadImage(me.id, file) : null;
-        const { data, error } = await supabase
-          .from("quizzes")
-          .insert({ author_id: me.id, title: title.trim(), description: description.trim(), image_url })
-          .select("id")
-          .single();
-        if (error) throw new Error("Não foi possível criar o quiz.");
-        id = data.id;
-      } else {
-        const image_url = file ? await uploadImage(me.id, file) : quiz?.image_url ?? null;
-        const { error } = await supabase
-          .from("quizzes")
-          .update({ title: title.trim(), description: description.trim(), image_url })
-          .eq("id", id);
-        if (error) throw new Error("Não foi possível salvar o quiz.");
-      }
-
-      // Replace all questions: delete the old ones and insert the current ones.
+      const cleanedWithImages = await Promise.all(cleaned.map(async (q, position) => ({
+        ...q, image_url: questionFiles[position] ? await uploadImage(me.id, questionFiles[position]) : q.image_url ?? null,
+      })));
+      const image_url = file ? await uploadImage(me.id, file) : quiz?.image_url ?? null;
       if (quizId) {
-        const { error } = await supabase.from("quiz_questions").delete().eq("quiz_id", quizId);
-        if (error) throw new Error("Não foi possível atualizar as perguntas do quiz.");
+        const { error } = await supabase.rpc("save_quiz_edit", {
+          _quiz: quizId, _title: title.trim(), _description: description.trim(),
+          _image_url: image_url ?? "", _questions: cleanedWithImages,
+        });
+        if (error) throw error;
+        return;
       }
-
-      const cleanedWithImages = await Promise.all(
-        cleaned.map(async (q, position) => {
-          let image_url = q.image_url;
-          const up = questionFiles[position];
-          if (up) image_url = await uploadImage(me.id, up);
-          return { quiz_id: id!, position, text: q.text, options: q.options, correct: q.correct, image_url };
-        })
-      );
-
-      const res = await supabase.from("quiz_questions").insert(cleanedWithImages);
+      const { data, error } = await supabase.from("quizzes")
+        .insert({ author_id: me.id, title: title.trim(), description: description.trim(), image_url })
+        .select("id").single();
+      if (error) throw error;
+      const res = await supabase.from("quiz_questions").insert(cleanedWithImages.map((q, position) => ({ ...q, quiz_id: data.id, position })));
       if (res.error) {
-        if (!quizId) await supabase.from("quizzes").delete().eq("id", id!);
-        throw new Error("Não foi possível guardar as perguntas do quiz.");
-      }
-
-      // Recalculate every play of this quiz against the new correct answers.
-      if (quizId) {
-        await supabase.rpc("recalc_quiz_plays", { _quiz: quizId });
+        await supabase.from("quizzes").delete().eq("id", data.id);
+        throw res.error;
       }
     },
     onSuccess: () => {
@@ -92,10 +68,11 @@ export function QuizForm({ onDone, quiz }: QuizFormProps) {
       setFile(null);
       setQuestionFiles({});
       setQuestions(quiz ? questions : [emptyDraftQuestion()]);
-      setEditing(!!quiz);
       toast.success(quiz ? "Quiz atualizado!" : "Quiz publicado!");
       qc.invalidateQueries({ queryKey: ["quizzes"] });
       qc.invalidateQueries({ queryKey: ["quiz"] });
+      qc.invalidateQueries({ queryKey: ["quiz-edit"] });
+      qc.invalidateQueries({ queryKey: ["quiz-plays"] });
       onDone();
     },
     onError: (e) => toast.error(friendlyError(e)),
@@ -132,7 +109,10 @@ export function QuizForm({ onDone, quiz }: QuizFormProps) {
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold">Pergunta {i + 1}</span>
               {questions.length > 1 && (
-                <Button type="button" size="sm" variant="ghost" className="ml-auto" onClick={() => setQuestions(questions.filter((_, j) => j !== i))}>
+                <Button type="button" size="sm" variant="ghost" className="ml-auto" onClick={() => {
+                  setQuestions(questions.filter((_, j) => j !== i));
+                  setQuestionFiles(Object.fromEntries(Object.entries(questionFiles).filter(([key]) => Number(key) !== i).map(([key, value]) => [Number(key) > i ? Number(key) - 1 : Number(key), value])));
+                }}>
                   <Trash2 /> Tirar
                 </Button>
               )}
@@ -152,17 +132,17 @@ export function QuizForm({ onDone, quiz }: QuizFormProps) {
             {file && (
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
                 {file.name}
-                <button type="button" onClick={() => setQuestionFiles({ ...questionFiles, [i]: null })} aria-label="Remover imagem da pergunta">
+                <Button variant="ghost" size="sm" type="button" onClick={() => setQuestionFiles({ ...questionFiles, [i]: null })} aria-label="Remover imagem da pergunta">
                   <X className="size-3" />
-                </button>
+                </Button>
               </span>
             )}
             {!file && q.image_url && (
               <div className="flex items-center gap-2 mt-2">
                 <StoredImage path={q.image_url} alt={`Imagem da pergunta ${i + 1}`} className="h-16 w-16 rounded-sm border border-border object-cover shrink-0" />
-                <button type="button" onClick={() => patch(i, { image_url: null })} aria-label="Remover imagem da pergunta" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-destructive">
+                <Button variant="ghost" size="sm" type="button" onClick={() => patch(i, { image_url: null })} aria-label="Remover imagem da pergunta" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-destructive">
                   Remover imagem salva
-                </button>
+                </Button>
               </div>
             )}
             <p className="text-xs text-muted-foreground">Marque a bolinha da resposta certa.</p>
@@ -223,9 +203,9 @@ export function QuizForm({ onDone, quiz }: QuizFormProps) {
         {file && (
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             {file.name}
-            <button type="button" onClick={() => setFile(null)} aria-label="Remover capa">
+            <Button variant="ghost" size="sm" type="button" onClick={() => setFile(null)} aria-label="Remover capa">
               <X className="size-3" />
-            </button>
+            </Button>
           </span>
         )}
         <Button type="submit" className="ml-auto" disabled={save.isPending}>

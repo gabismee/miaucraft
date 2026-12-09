@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { cleanQuestions, isQuizSaved, rankMembers, rankQuiz } from "./quiz";
+import { canEditQuiz, cleanQuestions, isQuizSaved, rankMembers, rankQuiz } from "./quiz";
+
+describe("editar quiz", () => {
+  it("somente quem criou pode editar", () => {
+    expect(canEditQuiz("ana", "ana")).toBe(true);
+    expect(canEditQuiz("ana", "bia")).toBe(false);
+    expect(canEditQuiz("ana", undefined)).toBe(false);
+  });
+  it("preserva a imagem e a resposta certa na edição", () => {
+    expect(cleanQuestions([{ text: "Pergunta editada", options: ["A", "B"], correct: 1, image_url: "ana/pergunta.webp" }]))
+      .toEqual([{ text: "Pergunta editada", options: ["A", "B"], correct: 1, image_url: "ana/pergunta.webp" }]);
+  });
+});
 
 const play = (user_id: string, score: number, created_at: string, quiz_id = "q1") => ({ user_id, quiz_id, score, created_at });
 
@@ -41,7 +53,7 @@ describe("criar quiz", () => {
   });
   it("respostas vazias somem e a certa continua sendo a mesma", () => {
     expect(cleanQuestions([{ text: " Qual? ", options: ["a", "", "c"], correct: 2 }])).toEqual([
-      { text: "Qual?", options: ["a", "c"], correct: 1 },
+      { text: "Qual?", options: ["a", "c"], correct: 1, image_url: null },
     ]);
   });
 });

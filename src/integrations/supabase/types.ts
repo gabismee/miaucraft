@@ -294,6 +294,7 @@ export type Database = {
           edited_at: string | null
           id: string
           quiz_id: string | null
+          reply_to: string | null
           wiki_id: string | null
         }
         ComputedFields: never
@@ -304,6 +305,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           quiz_id?: string | null
+          reply_to?: string | null
           wiki_id?: string | null
         }
         Update: {
@@ -313,6 +315,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           quiz_id?: string | null
+          reply_to?: string | null
           wiki_id?: string | null
         }
         Relationships: [
@@ -328,6 +331,13 @@ export type Database = {
             columns: ["quiz_id"]
             isOneToOne: false
             referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_comments_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "content_comments"
             referencedColumns: ["id"]
           },
           {
@@ -1476,6 +1486,39 @@ export type Database = {
           },
         ]
       }
+      post_images: {
+        Row: {
+          created_at: string
+          id: string
+          image_url: string
+          position: number
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          image_url: string
+          position?: number
+          post_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_url?: string
+          position?: number
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_images_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_likes: {
         Row: {
           created_at: string
@@ -1761,6 +1804,7 @@ export type Database = {
       }
       quiz_plays: {
         Row: {
+          answers: number[] | null
           created_at: string
           id: string
           quiz_id: string
@@ -1770,6 +1814,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          answers?: number[] | null
           created_at?: string
           id?: string
           quiz_id: string
@@ -1778,6 +1823,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          answers?: number[] | null
           created_at?: string
           id?: string
           quiz_id?: string
@@ -1806,6 +1852,7 @@ export type Database = {
         Row: {
           correct: number
           id: string
+          image_url: string | null
           options: string[]
           position: number
           quiz_id: string
@@ -1815,6 +1862,7 @@ export type Database = {
         Insert: {
           correct: number
           id?: string
+          image_url?: string | null
           options: string[]
           position: number
           quiz_id: string
@@ -1823,6 +1871,7 @@ export type Database = {
         Update: {
           correct?: number
           id?: string
+          image_url?: string | null
           options?: string[]
           position?: number
           quiz_id?: string
@@ -2045,6 +2094,40 @@ export type Database = {
         }
         Relationships: []
       }
+      wall_message_likes: {
+        Row: {
+          created_at: string
+          user_id: string
+          wall_message_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+          wall_message_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+          wall_message_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wall_message_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wall_message_likes_wall_message_id_fkey"
+            columns: ["wall_message_id"]
+            isOneToOne: false
+            referencedRelation: "wall_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wall_messages: {
         Row: {
           author_id: string
@@ -2160,6 +2243,7 @@ export type Database = {
         Args: { _content: string; _id: string }
         Returns: undefined
       }
+      get_quiz_edit: { Args: { _quiz: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2177,6 +2261,16 @@ export type Database = {
       play_quiz: { Args: { _answers: number[]; _quiz: string }; Returns: Json }
       remove_community_member: {
         Args: { _community: string; _user: string }
+        Returns: undefined
+      }
+      save_quiz_edit: {
+        Args: {
+          _description: string
+          _image_url: string
+          _questions: Json
+          _quiz: string
+          _title: string
+        }
         Returns: undefined
       }
       set_community_admin: {

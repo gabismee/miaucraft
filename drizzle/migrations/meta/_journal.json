@@ -169,6 +169,20 @@
       "when": 1796606236146,
       "tag": "0023_sticker_names_owner_delete_pin_rule",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796786154329,
+      "tag": "0024_quiz_owner_atomic_edit",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796786229510,
+      "tag": "0025_restore_content_schema_dependencies",
+      "breakpoints": true
     }
   ]
 }

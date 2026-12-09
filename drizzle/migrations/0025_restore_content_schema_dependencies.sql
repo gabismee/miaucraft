@@ -1,0 +1,18 @@
+alter table public.content_comments add column if not exists reply_to uuid references public.content_comments(id) on delete cascade;
+grant insert(reply_to) on public.content_comments to authenticated;
+create table public.post_images (id uuid primary key default gen_random_uuid(),post_id uuid not null references public.posts(id) on delete cascade,image_url text not null,position integer not null default 0,created_at timestamptz not null default now());
+revoke all on public.post_images from anon,authenticated;
+grant select,insert,delete on public.post_images to authenticated;
+grant all on public.post_images to service_role;
+alter table public.post_images enable row level security;
+create policy post_images_select on public.post_images for select to authenticated using ((select public.is_approved()));
+create policy post_images_insert on public.post_images for insert to authenticated with check ((select public.is_approved()) and post_id in (select id from public.posts where author_id=(select auth.uid())));
+create policy post_images_delete on public.post_images for delete to authenticated using (post_id in (select id from public.posts where author_id=(select auth.uid())));
+create table public.wall_message_likes(wall_message_id uuid not null references public.wall_messages(id) on delete cascade,user_id uuid not null references public.profiles(id) on delete cascade,created_at timestamptz not null default now(),primary key(wall_message_id,user_id));
+revoke all on public.wall_message_likes from anon,authenticated;
+grant select,insert,delete on public.wall_message_likes to authenticated;
+grant all on public.wall_message_likes to service_role;
+alter table public.wall_message_likes enable row level security;
+create policy wall_message_likes_select on public.wall_message_likes for select to authenticated using ((select public.is_approved()));
+create policy wall_message_likes_insert on public.wall_message_likes for insert to authenticated with check ((select public.is_approved()) and user_id=(select auth.uid()));
+create policy wall_message_likes_delete on public.wall_message_likes for delete to authenticated using(user_id=(select auth.uid()));
