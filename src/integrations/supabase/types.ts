@@ -1395,6 +1395,7 @@ export type Database = {
           edited_at: string | null
           id: string
           post_id: string
+          reply_to: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1404,6 +1405,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           post_id: string
+          reply_to?: string | null
         }
         Update: {
           author_id?: string
@@ -1412,6 +1414,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           post_id?: string
+          reply_to?: string | null
         }
         Relationships: [
           {
@@ -1426,6 +1429,13 @@ export type Database = {
             columns: ["post_id"]
             isOneToOne: false
             referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_comments_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "post_comments"
             referencedColumns: ["id"]
           },
         ]
