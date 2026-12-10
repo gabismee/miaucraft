@@ -504,7 +504,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
       const { data, error } = await supabase
         .from("post_comments")
         .select(
-          "id, content, created_at, edited_at, author_id, reply_to, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font), post_comment_likes(user_id)",
+          "id, content, created_at, edited_at, author_id, reply_to, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)",
         )
         .eq("post_id", postId)
         .order("created_at")
@@ -513,6 +513,23 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
       return data;
     },
   });
+
+  // Likes load on their own: if that table is missing or fails, comments still show (just without likes).
+  const likes = useQuery({
+    queryKey: ["comment-likes", postId, comments.data?.length ?? 0],
+    enabled: open && (comments.data?.length ?? 0) > 0,
+    retry: false,
+    queryFn: async () => {
+      const ids = (comments.data ?? []).map((c) => c.id);
+      const { data, error } = await supabase
+        .from("post_comment_likes")
+        .select("comment_id, user_id")
+        .in("comment_id", ids);
+      if (error) return [];
+      return data;
+    },
+  });
+  const likesOf = (commentId: string) => (likes.data ?? []).filter((l) => l.comment_id === commentId);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["comments", postId] });
@@ -573,7 +590,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
         : await supabase.from("post_comment_likes").insert({ comment_id: v.commentId, user_id: me.id });
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["comments", postId] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["comment-likes", postId] }),
     onError: fail,
   });
 
@@ -584,7 +601,8 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
   type CommentRow = (typeof all)[number];
 
   const renderComment = (c: CommentRow, isReply: boolean) => {
-    const liked = !!me && c.post_comment_likes.some((l) => l.user_id === me.id);
+    const commentLikes = likesOf(c.id);
+    const liked = !!me && commentLikes.some((l) => l.user_id === me.id);
     // Replies stay one level deep: answering a reply attaches to the same thread.
     const rootId = c.reply_to ?? c.id;
     return (
@@ -639,7 +657,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
         <div className="mt-2 flex items-center gap-1">
           <LikeButton
             liked={liked}
-            count={c.post_comment_likes.length}
+            count={commentLikes.length}
             disabled={!me || toggleLike.isPending}
             label="comentário"
             onToggle={() => toggleLike.mutate({ commentId: c.id, liked })}
@@ -673,6 +691,8 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
       </div>
       {open && (
         <div className="mt-3 space-y-3">
+          {comments.isLoading && <Loading />}
+          {comments.isError && <p className="text-sm text-destructive">Não foi possível carregar os comentários.</p>}
           {roots.map((c) => (
             <div key={c.id} className="space-y-2">
               {renderComment(c, false)}
