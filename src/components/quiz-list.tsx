@@ -4,11 +4,12 @@ import { friendlyError } from "@/lib/errors";
 import { confirmAction } from "@/components/confirm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Gamepad2, Trash2, Trophy } from "lucide-react";
+import { Gamepad2, Pencil, Trash2, Trophy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ContentActions } from "@/components/content-actions";
 import { ContentTypeBadge } from "@/components/content-type-badge";
+import { QuizEditDialog } from "@/components/quiz-form";
 import { RankingList } from "@/components/quiz-ranking";
 import { Button } from "@/components/ui/button";
 import { StoredImage, UserAvatar } from "@/components/user-avatar";
@@ -52,6 +53,7 @@ export function QuizCard({ quiz: q }: { quiz: QuizRow }) {
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: ["quizzes"] });
   const onError = (e: Error) => toast.error(friendlyError(e));
+  const [editOpen, setEditOpen] = useState(false);
 
   const remove = useMutation({
     mutationFn: async () => {
@@ -77,21 +79,39 @@ export function QuizCard({ quiz: q }: { quiz: QuizRow }) {
             <ContentTypeBadge kind="quiz" />
             <h2 className="mt-2 break-words text-xl font-semibold">{q.title}</h2>
           </div>
-          {me && (q.author_id === me.id || canModerate(me.role)) && (
-            <button
-              aria-label={`Apagar quiz ${q.title}`}
-              className="text-muted-foreground hover:text-destructive"
-              onClick={() => {
-                void confirmAction(`Apagar o quiz "${q.title}"?`).then((ok) => { if (ok) remove.mutate(); });
-              }}
-            >
-              <Trash2 className="size-4" />
-            </button>
-          )}
+          <div className="flex shrink-0 items-center gap-2">
+            {me && q.author_id === me.id && (
+              <button
+                aria-label={`Editar quiz ${q.title}`}
+                title="Editar quiz"
+                className="text-muted-foreground hover:text-primary"
+                onClick={() => setEditOpen(true)}
+              >
+                <Pencil className="size-4" />
+              </button>
+            )}
+            {me && (q.author_id === me.id || canModerate(me.role)) && (
+              <button
+                aria-label={`Apagar quiz ${q.title}`}
+                className="text-muted-foreground hover:text-destructive"
+                onClick={() => {
+                  void confirmAction(`Apagar o quiz "${q.title}"?`).then((ok) => {
+                    if (ok) remove.mutate();
+                  });
+                }}
+              >
+                <Trash2 className="size-4" />
+              </button>
+            )}
+          </div>
         </div>
         {q.description && <p className="line-clamp-3 break-words text-sm text-muted-foreground">{q.description}</p>}
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <UserAvatar name={q.author?.display_name ?? "Jogador"} path={q.author?.avatar_url ?? null} className="size-5 rounded-full" />
+          <UserAvatar
+            name={q.author?.display_name ?? "Jogador"}
+            path={q.author?.avatar_url ?? null}
+            className="size-5 rounded-full"
+          />
           <MemberName profile={q.author} /> · {count} {count === 1 ? "pergunta" : "perguntas"}
         </p>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
@@ -108,6 +128,7 @@ export function QuizCard({ quiz: q }: { quiz: QuizRow }) {
           <ContentActions kind="quiz" id={q.id} social={q} commentsLink />
         </div>
       </div>
+      {me && q.author_id === me.id && <QuizEditDialog quizId={q.id} open={editOpen} onOpenChange={setEditOpen} />}
     </article>
   );
 }
@@ -124,16 +145,16 @@ export function QuizBrowser({ search }: { search: string }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("quiz_plays")
-        .select("quiz_id, user_id, score, created_at, profile:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)")
+        .select(
+          "quiz_id, user_id, score, created_at, profile:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)",
+        )
         .limit(5000);
       if (error) throw error;
       return data;
     },
   });
 
-  const shown = (list.data ?? []).filter(
-    (q) => quizMatches(q, search) && (tab !== "saved" || isQuizSaved(q, me?.id)),
-  );
+  const shown = (list.data ?? []).filter((q) => quizMatches(q, search) && (tab !== "saved" || isQuizSaved(q, me?.id)));
   const names = new Map((plays.data ?? []).map((p) => [p.user_id, p.profile]));
 
   return (
@@ -142,10 +163,19 @@ export function QuizBrowser({ search }: { search: string }) {
         <button aria-pressed={tab === "all"} className={subPill(tab === "all")} onClick={() => setTab("all")}>
           Todos
         </button>
-        <Button variant="ghost" aria-pressed={tab === "saved"} className={subPill(tab === "saved")} onClick={() => setTab("saved")}>
+        <Button
+          variant="ghost"
+          aria-pressed={tab === "saved"}
+          className={subPill(tab === "saved")}
+          onClick={() => setTab("saved")}
+        >
           Salvos
         </Button>
-        <button aria-pressed={tab === "ranking"} className={subPill(tab === "ranking")} onClick={() => setTab("ranking")}>
+        <button
+          aria-pressed={tab === "ranking"}
+          className={subPill(tab === "ranking")}
+          onClick={() => setTab("ranking")}
+        >
           Ranking geral
         </button>
       </div>
@@ -154,7 +184,9 @@ export function QuizBrowser({ search }: { search: string }) {
           <h2 className="flex items-center gap-2 text-xl font-semibold">
             <Trophy className="size-5 text-gold" /> Ranking de pontos dos membros
           </h2>
-          <p className="mb-3 text-sm text-muted-foreground">Soma da melhor pontuação de cada pessoa em cada quiz. Cada acerto vale 1 ponto.</p>
+          <p className="mb-3 text-sm text-muted-foreground">
+            Soma da melhor pontuação de cada pessoa em cada quiz. Cada acerto vale 1 ponto.
+          </p>
           {plays.isLoading ? (
             <Loading />
           ) : (
