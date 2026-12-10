@@ -411,36 +411,42 @@ function PostImages({ images }: { images: string[] }) {
   // Images are private: the stored path has to be turned into a temporary signed link.
   const url = useSignedUrl(images[index]);
   if (images.length === 0) return null;
+  // A single picture is not a carousel: no arrows, no dots.
+  const only = images[0];
+  if (images.length === 1 && only) return <StoredImage path={only} alt="Imagem do post" />;
   return (
     <div className="relative">
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          disabled={index === 0}
-          onClick={() => setIndex(index - 1)}
-          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white"
-          aria-label="Imagem anterior"
-        >
-          <ArrowLeft className="size-5" />
-        </button>
-        <button
-          type="button"
-          disabled={index === images.length - 1}
-          onClick={() => setIndex(index + 1)}
-          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white"
-          aria-label="Próxima imagem"
-        >
-          <ArrowRight className="size-5" />
-        </button>
-      </div>
-      <div className="overflow-hidden rounded-sm border border-border bg-black aspect-video">
+      <button
+        type="button"
+        disabled={index === 0}
+        onClick={() => setIndex(index - 1)}
+        className="absolute left-0 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white hover:bg-black/70 disabled:opacity-40"
+        aria-label="Imagem anterior"
+      >
+        <ArrowLeft className="size-5" />
+      </button>
+      <button
+        type="button"
+        disabled={index === images.length - 1}
+        onClick={() => setIndex(index + 1)}
+        className="absolute right-0 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white hover:bg-black/70 disabled:opacity-40"
+        aria-label="Próxima imagem"
+      >
+        <ArrowRight className="size-5" />
+      </button>
+      <div className="aspect-video overflow-hidden rounded-sm border border-border bg-black">
         {url ? (
-          <img src={url} alt="Imagem do post" className="w-full h-full object-cover" loading="lazy" />
+          <img
+            src={url}
+            alt={`Imagem ${index + 1} de ${images.length}`}
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
         ) : (
           <div className="h-full w-full animate-pulse bg-muted" />
         )}
       </div>
-      <div className="flex justify-center gap-1 mt-2">
+      <div className="mt-2 flex justify-center gap-1">
         {images.map((_, i) => (
           <button
             key={i}
