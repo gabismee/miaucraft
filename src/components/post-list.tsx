@@ -4,9 +4,21 @@ import { friendlyError } from "@/lib/errors";
 import { confirmAction } from "@/components/confirm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Bookmark, Heart, MessageSquare, Pencil, Repeat2, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bookmark,
+  CornerDownRight,
+  Heart,
+  MessageSquare,
+  Pencil,
+  Reply,
+  Repeat2,
+  Trash2,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
+import { LikeButton } from "@/components/like-button";
 import { PollBars } from "@/components/poll-bars";
 import { ContentTypeBadge } from "@/components/content-type-badge";
 import { ProfilePinButton } from "@/components/profile-pin";
@@ -16,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { type Author, AuthorLine, StoredImage, timeAgo } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
+import { useSignedUrl } from "@/lib/media";
 import { canModerate } from "@/lib/permissions";
 import { plainText, POST_MAX_CHARS } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
@@ -394,8 +407,10 @@ function PostCard({
 
 /** Carrossel simples de imagens de um post (até 10). */
 function PostImages({ images }: { images: string[] }) {
-  if (images.length === 0) return null;
   const [index, setIndex] = useState(0);
+  // Images are private: the stored path has to be turned into a temporary signed link.
+  const url = useSignedUrl(images[index]);
+  if (images.length === 0) return null;
   return (
     <div className="relative">
       <div className="flex items-center justify-between">
@@ -419,7 +434,11 @@ function PostImages({ images }: { images: string[] }) {
         </button>
       </div>
       <div className="overflow-hidden rounded-sm border border-border bg-black aspect-video">
-        <img src={images[index]} alt="Imagem do post" className="w-full h-full object-cover" loading="lazy" />
+        {url ? (
+          <img src={url} alt="Imagem do post" className="w-full h-full object-cover" loading="lazy" />
+        ) : (
+          <div className="h-full w-full animate-pulse bg-muted" />
+        )}
       </div>
       <div className="flex justify-center gap-1 mt-2">
         {images.map((_, i) => (
@@ -474,7 +493,8 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
-  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [reply, setReply] = useState<{ rootId: string; name: string } | null>(null);
+  const [replyText, setReplyText] = useState("");
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
 
   const comments = useQuery({
@@ -484,11 +504,11 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
       const { data, error } = await supabase
         .from("post_comments")
         .select(
-          "id, content, created_at, edited_at, author_id, reply_to, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)",
+          "id, content, created_at, edited_at, author_id, reply_to, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font), post_comment_likes(user_id)",
         )
         .eq("post_id", postId)
         .order("created_at")
-        .limit(200);
+        .limit(300);
       if (error) throw error;
       return data;
     },
@@ -500,16 +520,21 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
   };
 
   const add = useMutation({
-    mutationFn: async () => {
-      if (!me || !text.trim()) return;
+    mutationFn: async (v: { content: string; replyTo: string | null }) => {
+      const content = v.content.trim();
+      if (!me || !content) return;
       const { error } = await supabase
         .from("post_comments")
-        .insert({ post_id: postId, author_id: me.id, content: text.trim(), reply_to: replyTo });
+        .insert({ post_id: postId, author_id: me.id, content, reply_to: v.replyTo });
       if (error) throw error;
     },
-    onSuccess: () => {
-      setText("");
-      setReplyTo(null);
+    onSuccess: (_d, v) => {
+      if (v.replyTo) {
+        setReplyText("");
+        setReply(null);
+      } else {
+        setText("");
+      }
       refresh();
     },
     onError: fail,
@@ -540,6 +565,103 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
     onError: fail,
   });
 
+  const toggleLike = useMutation({
+    mutationFn: async (v: { commentId: string; liked: boolean }) => {
+      if (!me) return;
+      const { error } = v.liked
+        ? await supabase.from("post_comment_likes").delete().eq("comment_id", v.commentId).eq("user_id", me.id)
+        : await supabase.from("post_comment_likes").insert({ comment_id: v.commentId, user_id: me.id });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["comments", postId] }),
+    onError: fail,
+  });
+
+  const all = comments.data ?? [];
+  const roots = all.filter((c) => !c.reply_to);
+  const repliesOf = (id: string) => all.filter((c) => c.reply_to === id);
+
+  type CommentRow = (typeof all)[number];
+
+  const renderComment = (c: CommentRow, isReply: boolean) => {
+    const liked = !!me && c.post_comment_likes.some((l) => l.user_id === me.id);
+    // Replies stay one level deep: answering a reply attaches to the same thread.
+    const rootId = c.reply_to ?? c.id;
+    return (
+      <div
+        key={c.id}
+        className={cn("rounded-sm p-3", isReply ? "border-l-2 border-l-primary/40 bg-muted/60 pl-4" : "bg-muted")}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <AuthorLine author={c.author} at={c.created_at} />
+          <div className="flex gap-2">
+            {me && c.author_id === me.id && (
+              <button aria-label="Editar comentário" onClick={() => setEditing({ id: c.id, text: c.content })}>
+                <Pencil className="size-4 text-muted-foreground hover:text-primary" />
+              </button>
+            )}
+            {me && (c.author_id === me.id || canModerate(me.role)) && (
+              <button aria-label="Excluir comentário" onClick={() => remove.mutate(c.id)}>
+                <Trash2 className="size-4 text-muted-foreground hover:text-destructive" />
+              </button>
+            )}
+          </div>
+        </div>
+        {editing?.id === c.id ? (
+          <form
+            className="mt-2 flex flex-wrap gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              edit.mutate();
+            }}
+          >
+            <Input
+              autoFocus
+              aria-label="Editar comentário"
+              className="min-w-40 flex-1 bg-card"
+              value={editing.text}
+              maxLength={1000}
+              onChange={(e) => setEditing({ id: c.id, text: e.target.value })}
+            />
+            <Button type="submit" size="sm" disabled={edit.isPending || !editing.text.trim()}>
+              Salvar
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(null)}>
+              Cancelar
+            </Button>
+          </form>
+        ) : (
+          <p className="mt-2 whitespace-pre-wrap break-words text-sm">
+            {c.content}
+            {c.edited_at && <span className="text-xs text-muted-foreground"> (editado)</span>}
+          </p>
+        )}
+        <div className="mt-2 flex items-center gap-1">
+          <LikeButton
+            liked={liked}
+            count={c.post_comment_likes.length}
+            disabled={!me || toggleLike.isPending}
+            label="comentário"
+            onToggle={() => toggleLike.mutate({ commentId: c.id, liked })}
+          />
+          {me && (
+            <button
+              type="button"
+              aria-label="Responder comentário"
+              onClick={() => {
+                setReplyText("");
+                setReply(reply?.rootId === rootId ? null : { rootId, name: c.author?.display_name ?? "Jogador" });
+              }}
+              className="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold text-muted-foreground hover:bg-card hover:text-primary"
+            >
+              <Reply className="size-4" /> Responder
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
@@ -551,51 +673,37 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
       </div>
       {open && (
         <div className="mt-3 space-y-3">
-          {comments.data?.map((c) => (
-            <div key={c.id} className="rounded-sm bg-muted p-3">
-              <div className="flex items-start justify-between gap-2">
-                <AuthorLine author={c.author} at={c.created_at} />
-                <div className="flex gap-2">
-                  {me && c.author_id === me.id && (
-                    <button aria-label="Editar comentário" onClick={() => setEditing({ id: c.id, text: c.content })}>
-                      <Pencil className="size-4 text-muted-foreground hover:text-primary" />
-                    </button>
-                  )}
-                  {me && (c.author_id === me.id || canModerate(me.role)) && (
-                    <button aria-label="Excluir comentário" onClick={() => remove.mutate(c.id)}>
-                      <Trash2 className="size-4 text-muted-foreground hover:text-destructive" />
-                    </button>
-                  )}
-                </div>
-              </div>
-              {editing?.id === c.id ? (
+          {roots.map((c) => (
+            <div key={c.id} className="space-y-2">
+              {renderComment(c, false)}
+              {repliesOf(c.id).map((r) => renderComment(r, true))}
+              {reply?.rootId === c.id && (
                 <form
-                  className="mt-2 flex flex-wrap gap-2"
+                  className="space-y-2 pl-4"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    edit.mutate();
+                    add.mutate({ content: replyText, replyTo: c.id });
                   }}
                 >
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                    <CornerDownRight className="size-3.5" /> Respondendo {reply.name}
+                  </p>
                   <Input
                     autoFocus
-                    aria-label="Editar comentário"
-                    className="min-w-40 flex-1 bg-card"
-                    value={editing.text}
+                    aria-label="Resposta ao comentário"
+                    value={replyText}
                     maxLength={1000}
-                    onChange={(e) => setEditing({ id: c.id, text: e.target.value })}
+                    onChange={(e) => setReplyText(e.target.value)}
                   />
-                  <Button type="submit" size="sm" disabled={edit.isPending || !editing.text.trim()}>
-                    Salvar
-                  </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(null)}>
-                    Cancelar
-                  </Button>
+                  <div className="flex justify-end gap-2">
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setReply(null)}>
+                      Cancelar
+                    </Button>
+                    <Button type="submit" size="sm" disabled={add.isPending || !replyText.trim()}>
+                      Responder
+                    </Button>
+                  </div>
                 </form>
-              ) : (
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm">
-                  {c.content}
-                  {c.edited_at && <span className="text-xs text-muted-foreground"> (editado)</span>}
-                </p>
               )}
             </div>
           ))}
@@ -603,7 +711,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
             className="flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              add.mutate();
+              add.mutate({ content: text, replyTo: null });
             }}
           >
             <Input
