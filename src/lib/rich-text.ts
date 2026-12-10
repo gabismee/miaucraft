@@ -13,7 +13,14 @@ export const POST_MAX_CHARS = 500;
 
 const HEX = /^#[0-9a-f]{6}$/;
 
-export type Run = { text: string; bold: boolean; italic: boolean; color: string | null; level: "h1" | "h2" | "h3" | "h4" | null; img: string | null };
+export type Run = {
+  text: string;
+  bold: boolean;
+  italic: boolean;
+  color: string | null;
+  level: "h1" | "h2" | "h3" | "h4" | null;
+  img: string | null;
+};
 
 /** The color to paint with: a palette name or any "#rrggbb" picked by the member. */
 export const colorHex = (key: string | null) =>
@@ -24,7 +31,13 @@ export function toHex(value: string | null | undefined): string | null {
   if (!value) return null;
   let hex = value.trim().toLowerCase();
   const rgb = hex.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-  if (rgb) hex = "#" + rgb.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+  if (rgb)
+    hex =
+      "#" +
+      rgb
+        .slice(1, 4)
+        .map((n) => Number(n).toString(16).padStart(2, "0"))
+        .join("");
   return HEX.test(hex) ? hex : null;
 }
 
@@ -37,9 +50,18 @@ export function colorKey(value: string | null | undefined): string | null {
 function mergeRuns(runs: Run[]): Run[] {
   const out: Run[] = [];
   for (const r of runs) {
-    if (!r.text) continue;
+    if (!r.text && !r.img) continue;
     const prev = out[out.length - 1];
-    if (prev && prev.bold === r.bold && prev.italic === r.italic && prev.color === r.color) prev.text += r.text;
+    if (
+      prev &&
+      !prev.img &&
+      !r.img &&
+      prev.bold === r.bold &&
+      prev.italic === r.italic &&
+      prev.color === r.color &&
+      prev.level === r.level
+    )
+      prev.text += r.text;
     else out.push({ ...r });
   }
   return out;
@@ -47,7 +69,8 @@ function mergeRuns(runs: Run[]): Run[] {
 
 const TAG = /\[(\/?)([bic]|h[1-4]|img)(?:=([a-z]+|#[0-9a-f]{6}))?\]/g;
 
-export function parseRich(markup: string): Run[] {
+/** Reads every tag ([b], [i], [c=cor], [h1]-[h4] and [img]caminho[/img]) into formatted runs. */
+export function parseRichWithImages(markup: string): Run[] {
   const runs: Run[] = [];
   let bold = false;
   let italic = false;
@@ -56,62 +79,35 @@ export function parseRich(markup: string): Run[] {
   let last = 0;
   const push = (text: string, img: string | null = null) => runs.push({ text, bold, italic, color, level, img });
   for (const m of markup.matchAll(TAG)) {
+    const at = m.index ?? 0;
+    if (at < last) continue; // inside an [img]…[/img] path already consumed
     const close = m[1] === "/";
     const tag = m[2];
     const arg = m[3] ?? null;
-    // Anything that is not one of our tags stays as normal text.
-    if (tag === "c" ? !close && !colorHex(arg) : arg !== null) {
-      if (tag === "img" && !close) continue;
+    if (tag === "img") {
+      if (close || arg !== null) continue;
+      const end = markup.indexOf("[/img]", at + m[0].length);
+      if (end === -1) continue;
+      push(markup.slice(last, at));
+      push("", markup.slice(at + m[0].length, end));
+      last = end + "[/img]".length;
       continue;
     }
-    const at = m.index ?? 0;
+    // Anything that is not one of our tags stays as normal text.
+    if (tag === "c" ? !close && !colorHex(arg) : arg !== null) continue;
     push(markup.slice(last, at));
     last = at + m[0].length;
     if (tag === "b") bold = !close;
     else if (tag === "i") italic = !close;
     else if (tag === "c") color = close ? null : arg;
-    else if (tag === "img") {
-      if (close) level = null;
-      else level = null; // img carries its path in the following text until [/img]
-    } else level = close ? null : (tag as "h1" | "h2" | "h3" | "h4");
+    else level = close ? null : (tag as "h1" | "h2" | "h3" | "h4");
   }
   push(markup.slice(last));
   return mergeRuns(runs);
 }
 
-/** Pega o caminho de imagem entre [img]…[/img] e devolve runs com img preenchido. */
-export function parseRichWithImages(markup: string): Run[] {
-  const runs: Run[] = [];
-  let bold = false;
-  let italic = false;
-  let color: string | null = null;
-  let level: "h1" | "h2" | "h3" | "h4" | null = null;
-  let img: string | null = null;
-  let last = 0;
-  const push = (text: string) => runs.push({ text, bold, italic, color, level, img });
-  const IMG = /\[(\/?)img\]/g;
-  let m: RegExpExecArray | null;
-  while ((m = IMG.exec(markup))) {
-    const close = m[1] === "/";
-    const at = m.index!;
-    push(markup.slice(last, at));
-    last = at + m[0].length;
-    if (close) img = null;
-    else {
-      // O caminho vai até a tag de fechamento [/img].
-      const end = markup.indexOf("[/img]", last);
-      if (end === -1) {
-        push(markup.slice(last));
-        last = markup.length;
-      } else {
-        img = markup.slice(last, end);
-        last = end + "[/img]".length;
-      }
-    }
-  }
-  push(markup.slice(last));
-  return mergeRuns(runs);
-}
+/** Same as above, without the images (used for letter counts and plain text). */
+export const parseRich = (markup: string): Run[] => parseRichWithImages(markup).filter((r) => !r.img);
 
 export function toMarkup(runs: Run[]): string {
   return mergeRuns(runs)
@@ -128,4 +124,7 @@ export function toMarkup(runs: Run[]): string {
 }
 
 /** The text a reader sees, without formatting. */
-export const plainText = (markup: string) => parseRich(markup).map((r) => r.text).join("");
+export const plainText = (markup: string) =>
+  parseRich(markup)
+    .map((r) => r.text)
+    .join("");
