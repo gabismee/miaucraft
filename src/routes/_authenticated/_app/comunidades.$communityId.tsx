@@ -49,7 +49,15 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Textarea } from "@/components/ui/textarea";
 import { type Author, StoredImage, timeAgo, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
-import { activeMention, DELETED_VISIBLE_MS, isShownInChat, mentionedIds, REACTIONS, splitMentions, typingText } from "@/lib/chat";
+import {
+  activeMention,
+  DELETED_VISIBLE_MS,
+  isShownInChat,
+  mentionedIds,
+  REACTIONS,
+  splitMentions,
+  typingText,
+} from "@/lib/chat";
 import {
   canManageCommunity,
   canPinMessages,
@@ -74,7 +82,7 @@ export const Route = createFileRoute("/_authenticated/_app/comunidades/$communit
 });
 
 const MESSAGE_SELECT =
-  "id, content, image_url, sticker_id, sticker:stickers(id, image_url), pinned, deleted, edited_at, created_at, author_id, reply_to, mentions, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), message_reactions(emoji, user_id), message_favorites(user_id), message_poll_options(id, label, position, message_poll_votes(user_id))";
+  "id, content, image_url, sticker_id, sticker:stickers(id, image_url), pinned, deleted, edited_at, created_at, author_id, reply_to, mentions, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), message_reactions(emoji, user_id), message_favorites(user_id), message_poll_options(id, label, position, message_poll_votes(user_id, voter:profiles(display_name)))";
 
 type Message = {
   id: string;
@@ -92,7 +100,12 @@ type Message = {
   author: Author;
   message_reactions: { emoji: string; user_id: string }[];
   message_favorites: { user_id: string }[];
-  message_poll_options: { id: string; label: string; position: number; message_poll_votes: { user_id: string }[] }[];
+  message_poll_options: {
+    id: string;
+    label: string;
+    position: number;
+    message_poll_votes: { user_id: string; voter?: { display_name: string } | null }[];
+  }[];
 };
 
 const MAX_POLL_OPTIONS = 4;
@@ -231,7 +244,9 @@ function Chat() {
       const pattern = `%${searchFor.replace(/[\\%_]/g, "\\$&")}%`;
       const { data, error } = await supabase
         .from("messages")
-        .select("id, content, created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)")
+        .select(
+          "id, content, created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)",
+        )
         .eq("community_id", communityId)
         .eq("deleted", false)
         .ilike("content", pattern)
@@ -321,7 +336,9 @@ function Chat() {
           content: body,
           image_url,
           reply_to: replyTo?.id ?? null,
-          mentions: mentionedIds(body, directory).filter((id) => id !== me.id).slice(0, 20),
+          mentions: mentionedIds(body, directory)
+            .filter((id) => id !== me.id)
+            .slice(0, 20),
         })
         .select("id")
         .single();
@@ -354,7 +371,13 @@ function Chat() {
       if (!me) return;
       const { error } = await supabase
         .from("messages")
-        .insert({ community_id: communityId, author_id: me.id, content: "", sticker_id: stickerId, reply_to: replyTo?.id ?? null });
+        .insert({
+          community_id: communityId,
+          author_id: me.id,
+          content: "",
+          sticker_id: stickerId,
+          reply_to: replyTo?.id ?? null,
+        });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -529,16 +552,12 @@ function Chat() {
   const myInvite = useMyInvites().data?.find((i) => i.community_id === communityId);
   const declineInvite = useDeclineInvite();
 
-  const typingNames = signals.typingIds
-    .filter((id) => !blocked.includes(id))
-    .flatMap((id) => nameOf(id) ?? []);
+  const typingNames = signals.typingIds.filter((id) => !blocked.includes(id)).flatMap((id) => nameOf(id) ?? []);
 
   // Marking someone: typing "@" opens the list of members.
   const mention = activeMention(text, caret);
   const suggestions = mention
-    ? directory
-        .filter((p) => p.id !== me?.id && p.display_name.toLowerCase().includes(mention.query))
-        .slice(0, 6)
+    ? directory.filter((p) => p.id !== me?.id && p.display_name.toLowerCase().includes(mention.query)).slice(0, 6)
     : [];
   const pickMention = (name: string) => {
     if (!mention) return;
@@ -563,7 +582,11 @@ function Chat() {
   return (
     <div className="flex h-[calc(100dvh-11rem)] md:h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-sm border border-border bg-card shadow-block">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border p-3">
-        <Link to="/comunidades" aria-label="Voltar às comunidades" className="text-muted-foreground hover:text-foreground">
+        <Link
+          to="/comunidades"
+          aria-label="Voltar às comunidades"
+          className="text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="size-5" />
         </Link>
         <button
@@ -577,7 +600,9 @@ function Chat() {
             <CommunityImage path={community.data.image_url} name={community.data.name} className="size-10" />
           )}
           <span className="min-w-0">
-            <span role="heading" aria-level={1} className="block truncate font-display text-xl font-bold">{community.data?.name ?? "Comunidade"}</span>
+            <span role="heading" aria-level={1} className="block truncate font-display text-xl font-bold">
+              {community.data?.name ?? "Comunidade"}
+            </span>
             {community.data && (
               <span className="block truncate text-xs font-semibold text-secondary-foreground">
                 {membersLabel(community.data.community_members[0]?.count ?? 0)} · assunto: {community.data.topic}
@@ -620,7 +645,9 @@ function Chat() {
             >
               {isMuted ? <BellOff /> : <Bell />}
               <span className="hidden sm:inline">{isMuted ? "Silenciada" : "Silenciar"}</span>
-              <span className="sr-only sm:hidden">{isMuted ? "Ligar avisos da comunidade" : "Silenciar comunidade"}</span>
+              <span className="sr-only sm:hidden">
+                {isMuted ? "Ligar avisos da comunidade" : "Silenciar comunidade"}
+              </span>
             </Button>
           )}
           {joined && (
@@ -630,10 +657,20 @@ function Chat() {
               disabled={membership.isPending}
               onClick={() => {
                 if (!isMember) return membership.mutate({ communityId, join: true });
-                void confirmAction("Sair desta comunidade?", "Você pode entrar de novo quando quiser.").then((ok) => { if (ok) membership.mutate({ communityId, join: false }); });
+                void confirmAction("Sair desta comunidade?", "Você pode entrar de novo quando quiser.").then((ok) => {
+                  if (ok) membership.mutate({ communityId, join: false });
+                });
               }}
             >
-              {isMember ? (<><LogOut /> Sair</>) : (<><LogIn /> Entrar</>)}
+              {isMember ? (
+                <>
+                  <LogOut /> Sair
+                </>
+              ) : (
+                <>
+                  <LogIn /> Entrar
+                </>
+              )}
             </Button>
           )}
         </div>
@@ -774,7 +811,11 @@ function Chat() {
             ?.filter((f) => !blocked.includes(f.message.author_id))
             .map(({ message: m }) => (
               <div key={m.id} className="flex gap-2 rounded-sm bg-muted p-2">
-                <UserAvatar name={m.author?.display_name ?? "Jogador"} path={m.author?.avatar_url ?? null} className="size-8" />
+                <UserAvatar
+                  name={m.author?.display_name ?? "Jogador"}
+                  path={m.author?.avatar_url ?? null}
+                  className="size-8"
+                />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted-foreground">
                     <span className="font-semibold text-foreground">{m.author?.display_name ?? "Jogador"}</span>{" "}
@@ -811,7 +852,11 @@ function Chat() {
             ?.filter((m) => !blocked.includes(m.author_id))
             .map((m) => (
               <div key={m.id} className="flex gap-2 rounded-sm bg-muted p-2">
-                <UserAvatar name={m.author?.display_name ?? "Jogador"} path={m.author?.avatar_url ?? null} className="size-8" />
+                <UserAvatar
+                  name={m.author?.display_name ?? "Jogador"}
+                  path={m.author?.avatar_url ?? null}
+                  className="size-8"
+                />
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">
                     <span className="font-semibold text-foreground">{m.author?.display_name ?? "Jogador"}</span>{" "}
@@ -846,7 +891,9 @@ function Chat() {
                 <UserAvatar name={authorName} path={m.author?.avatar_url ?? null} className="size-8" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted-foreground">
-                    <span className={mine ? "font-semibold text-primary" : "font-semibold text-foreground"}><MemberName profile={m.author} /></span>{" "}
+                    <span className={mine ? "font-semibold text-primary" : "font-semibold text-foreground"}>
+                      <MemberName profile={m.author} />
+                    </span>{" "}
                     <AdminCrown userId={m.author_id} /> · {timeAgo(m.created_at)}
                     {m.edited_at && !m.deleted ? " · editada" : ""}
                     {isFavorite && (
@@ -926,7 +973,9 @@ function Chat() {
                           <StickerImage path={m.sticker.image_url} className="w-28" />
                         </button>
                       ) : (
-                        !m.content && !m.image_url && m.message_poll_options.length === 0 && (
+                        !m.content &&
+                        !m.image_url &&
+                        m.message_poll_options.length === 0 && (
                           <p className="text-sm italic text-muted-foreground">Sticker apagado</p>
                         )
                       )}
@@ -959,7 +1008,9 @@ function Chat() {
                               onClick={() => react.mutate({ message: m, emoji })}
                               className={cn(
                                 "flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold",
-                                reacted ? "border-primary bg-accent" : "border-border bg-background hover:border-primary",
+                                reacted
+                                  ? "border-primary bg-accent"
+                                  : "border-border bg-background hover:border-primary",
                               )}
                             >
                               <span>{emoji}</span> {who.length}
@@ -997,7 +1048,10 @@ function Chat() {
                 {!m.deleted && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button aria-label="Opções da mensagem" className="self-start text-muted-foreground hover:text-foreground">
+                      <button
+                        aria-label="Opções da mensagem"
+                        className="self-start text-muted-foreground hover:text-foreground"
+                      >
                         <MoreVertical className="size-4" />
                       </button>
                     </DropdownMenuTrigger>
@@ -1034,7 +1088,13 @@ function Chat() {
                         </DropdownMenuItem>
                       )}
                       {(mine || staff) && (
-                        <DropdownMenuItem onSelect={() => void confirmAction("Excluir esta mensagem?").then((ok) => { if (ok) remove.mutate(m.id); })}>
+                        <DropdownMenuItem
+                          onSelect={() =>
+                            void confirmAction("Excluir esta mensagem?").then((ok) => {
+                              if (ok) remove.mutate(m.id);
+                            })
+                          }
+                        >
                           <Trash2 /> Excluir
                         </DropdownMenuItem>
                       )}
@@ -1043,7 +1103,16 @@ function Chat() {
                           <DropdownMenuItem onSelect={() => report.mutate(m.id)}>
                             <Flag /> Denunciar
                           </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => void confirmAction("Bloquear esta pessoa?", "Você deixa de ver o que ela escreve. Dá para desbloquear em Editar perfil.").then((ok) => { if (ok) block.mutate(m.author_id); })}>
+                          <DropdownMenuItem
+                            onSelect={() =>
+                              void confirmAction(
+                                "Bloquear esta pessoa?",
+                                "Você deixa de ver o que ela escreve. Dá para desbloquear em Editar perfil.",
+                              ).then((ok) => {
+                                if (ok) block.mutate(m.author_id);
+                              })
+                            }
+                          >
                             <Ban /> Bloquear usuário
                           </DropdownMenuItem>
                         </>
@@ -1071,7 +1140,11 @@ function Chat() {
           </p>
           <div className="flex gap-2">
             {myInvite && (
-              <Button variant="outline" disabled={declineInvite.isPending} onClick={() => declineInvite.mutate(communityId)}>
+              <Button
+                variant="outline"
+                disabled={declineInvite.isPending}
+                onClick={() => declineInvite.mutate(communityId)}
+              >
                 Recusar
               </Button>
             )}
@@ -1106,7 +1179,8 @@ function Chat() {
             <p className="flex items-center gap-2 px-3 pt-2 text-xs text-muted-foreground">
               <CornerUpLeft className="size-3 shrink-0" />
               <span className="min-w-0 flex-1 truncate">
-                Respondendo a <span className="font-bold">{replyTo.author?.display_name ?? "Jogador"}</span>: {snippet(replyTo)}
+                Respondendo a <span className="font-bold">{replyTo.author?.display_name ?? "Jogador"}</span>:{" "}
+                {snippet(replyTo)}
               </span>
               <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancelar resposta">
                 <X className="size-3" />
@@ -1115,7 +1189,9 @@ function Chat() {
           )}
           {poll && (
             <div className="space-y-2 px-3 pt-2">
-              <p className="text-xs font-bold text-muted-foreground">Enquete: escreva a pergunta na mensagem e as opções aqui</p>
+              <p className="text-xs font-bold text-muted-foreground">
+                Enquete: escreva a pergunta na mensagem e as opções aqui
+              </p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {poll.map((o, i) => (
                   <Input
