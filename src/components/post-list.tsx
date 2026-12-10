@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 const fail = (e: unknown) => toast.error(friendlyError(e));
 
 const POST_SELECT =
-  "id, content, image_url, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), post_comments(count), post_likes(user_id), post_saves(user_id), post_images(id, image_url, position), poll_options(id, label, position, poll_votes(user_id))";
+  "id, content, image_url, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), post_comments(count), post_likes(user_id), post_saves(user_id), post_images(id, image_url, position), poll_options(id, label, position, poll_votes(user_id, voter:profiles(display_name)))";
 
 type PostRow = {
   id: string;
@@ -39,7 +39,12 @@ type PostRow = {
   /** Only the signed-in member's own save is ever visible here. */
   post_saves: { user_id: string }[];
   post_images: { id: string; image_url: string; position: number }[];
-  poll_options: { id: string; label: string; position: number; poll_votes: { user_id: string }[] }[];
+  poll_options: {
+    id: string;
+    label: string;
+    position: number;
+    poll_votes: { user_id: string; voter?: { display_name: string } | null }[];
+  }[];
 };
 
 type Filter = {
@@ -68,14 +73,28 @@ const likePattern = (words: string) => `%${words.replace(/[\\%_]/g, (c) => `\\${
 const pill = "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold transition-transform active:scale-90";
 
 /** Posts (newest first) with likes, reposts, polls and comments. */
-export function PostList({ authorId, authorIds, postId, excludePostId, saved, kind, search = "", extras, emptyText }: Filter & { emptyText: string }) {
+export function PostList({
+  authorId,
+  authorIds,
+  postId,
+  excludePostId,
+  saved,
+  kind,
+  search = "",
+  extras,
+  emptyText,
+}: Filter & { emptyText: string }) {
   const posts = useQuery({
     queryKey: ["posts", authorId ?? postId ?? authorIds ?? (saved ? "saved" : "all"), search],
     queryFn: async () => {
       if (authorIds && authorIds.length === 0) return { rows: [], byId: {}, reposts: [] };
       let savedIds: string[] | null = null;
       if (saved) {
-        const res = await supabase.from("post_saves").select("post_id").order("created_at", { ascending: false }).limit(50);
+        const res = await supabase
+          .from("post_saves")
+          .select("post_id")
+          .order("created_at", { ascending: false })
+          .limit(50);
         if (res.error) throw res.error;
         savedIds = res.data.map((r) => r.post_id);
         if (savedIds.length === 0) return { rows: [], byId: {}, reposts: [] };
@@ -144,9 +163,7 @@ export function PostList({ authorId, authorIds, postId, excludePostId, saved, ki
       {posts.isLoading && <Loading />}
       {posts.isError && <p className="text-destructive">Não foi possível carregar os posts.</p>}
       {posts.data && items.length === 0 && (
-        <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">
-          {emptyText}
-        </p>
+        <p className="rounded-sm border border-border bg-card/60 p-8 text-center text-muted-foreground">{emptyText}</p>
       )}
       {posts.data && items.map((item) => <div key={item.key}>{item.node}</div>)}
     </div>
@@ -178,7 +195,10 @@ function PostCard({
       const hasPoll = p.poll_options.length > 0;
       if (!letters && (hasPoll || !p.image_url)) throw new Error("O post não pode ficar sem texto.");
       if (letters > POST_MAX_CHARS) throw new Error(`O texto pode ter no máximo ${POST_MAX_CHARS} letras.`);
-      const { error } = await supabase.from("posts").update({ content: letters ? draft : "" }).eq("id", p.id);
+      const { error } = await supabase
+        .from("posts")
+        .update({ content: letters ? draft : "" })
+        .eq("id", p.id);
       if (error) throw new Error("Não foi possível salvar o post.");
     },
     onSuccess: () => {
@@ -276,7 +296,9 @@ function PostCard({
               size="icon"
               aria-label="Excluir post"
               onClick={() => {
-                void confirmAction("Excluir este post?").then((ok) => { if (ok) remove.mutate(); });
+                void confirmAction("Excluir este post?").then((ok) => {
+                  if (ok) remove.mutate();
+                });
               }}
             >
               <Trash2 />
@@ -316,7 +338,12 @@ function PostCard({
           {p.edited_at && <p className="text-xs text-muted-foreground">(editado)</p>}
         </>
       )}
-      <PostImages images={[...(p.post_images ?? []).sort((a, b) => a.position - b.position).map((i) => i.image_url), p.image_url].filter((path): path is string => typeof path === "string" && path.length > 0)} />
+      <PostImages
+        images={[
+          ...(p.post_images ?? []).sort((a, b) => a.position - b.position).map((i) => i.image_url),
+          p.image_url,
+        ].filter((path): path is string => typeof path === "string" && path.length > 0)}
+      />
       {p.poll_options.length > 0 && <Poll postId={p.id} options={p.poll_options} />}
       <div className="border-t border-border pt-2">
         <Comments
@@ -339,7 +366,10 @@ function PostCard({
                 aria-label={reposted ? "Desfazer republicação" : "Republicar"}
                 disabled={repost.isPending}
                 onClick={() => repost.mutate()}
-                className={cn(pill, reposted ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:bg-muted")}
+                className={cn(
+                  pill,
+                  reposted ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:bg-muted",
+                )}
               >
                 <Repeat2 className="size-4" />
                 {reposters.length}
@@ -389,12 +419,7 @@ function PostImages({ images }: { images: string[] }) {
         </button>
       </div>
       <div className="overflow-hidden rounded-sm border border-border bg-black aspect-video">
-        <img
-          src={images[index]}
-          alt="Imagem do post"
-          className="w-full h-full object-cover"
-          loading="lazy"
-        />
+        <img src={images[index]} alt="Imagem do post" className="w-full h-full object-cover" loading="lazy" />
       </div>
       <div className="flex justify-center gap-1 mt-2">
         {images.map((_, i) => (
@@ -403,10 +428,7 @@ function PostImages({ images }: { images: string[] }) {
             type="button"
             aria-label={`Imagem ${i + 1}`}
             onClick={() => setIndex(i)}
-            className={cn(
-              "h-1.5 w-1.5 rounded-full transition-colors",
-              index === i ? "bg-primary" : "bg-muted/60",
-            )}
+            className={cn("h-1.5 w-1.5 rounded-full transition-colors", index === i ? "bg-primary" : "bg-muted/60")}
           />
         ))}
       </div>
@@ -427,7 +449,9 @@ function Poll({ postId, options }: { postId: string; options: PostRow["poll_opti
         if (error) throw error;
       }
       if (v.mine !== v.optionId) {
-        const { error } = await supabase.from("poll_votes").insert({ post_id: postId, user_id: me.id, option_id: v.optionId });
+        const { error } = await supabase
+          .from("poll_votes")
+          .insert({ post_id: postId, user_id: me.id, option_id: v.optionId });
         if (error) throw error;
       }
     },
@@ -459,7 +483,9 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
     queryFn: async () => {
       const { data, error } = await supabase
         .from("post_comments")
-        .select("id, content, created_at, edited_at, author_id, reply_to, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)")
+        .select(
+          "id, content, created_at, edited_at, author_id, reply_to, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)",
+        )
         .eq("post_id", postId)
         .order("created_at")
         .limit(200);
@@ -492,7 +518,10 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
   const edit = useMutation({
     mutationFn: async () => {
       if (!editing || !editing.text.trim()) return;
-      const { error } = await supabase.from("post_comments").update({ content: editing.text.trim() }).eq("id", editing.id);
+      const { error } = await supabase
+        .from("post_comments")
+        .update({ content: editing.text.trim() })
+        .eq("id", editing.id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -515,10 +544,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
     <div>
       <div className="flex flex-wrap items-center gap-2">
         {actions}
-        <button
-          onClick={() => setOpen((o) => !o)}
-          className={cn(pill, "text-muted-foreground hover:bg-muted")}
-        >
+        <button onClick={() => setOpen((o) => !o)} className={cn(pill, "text-muted-foreground hover:bg-muted")}>
           <MessageSquare className="size-4" />
           {count} {count === 1 ? "comentário" : "comentários"}
         </button>
