@@ -510,7 +510,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
       const { data, error } = await supabase
         .from("post_comments")
         .select(
-          "id, content, created_at, edited_at, author_id, reply_to, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)",
+          "id, content, created_at, edited_at, author_id, reply_to, author:profiles!post_comments_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)",
         )
         .eq("post_id", postId)
         .order("created_at")
@@ -520,7 +520,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
     },
   });
 
-  // Likes load on their own: if that table is missing or fails, comments still show (just without likes).
+  // Likes load separately so comments remain readable if their counts fail to load.
   const likes = useQuery({
     queryKey: ["comment-likes", postId, comments.data?.length ?? 0],
     enabled: open && (comments.data?.length ?? 0) > 0,
@@ -531,7 +531,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
         .from("post_comment_likes")
         .select("comment_id, user_id")
         .in("comment_id", ids);
-      if (error) return [];
+      if (error) throw error;
       return data;
     },
   });
@@ -664,7 +664,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
           <LikeButton
             liked={liked}
             count={commentLikes.length}
-            disabled={!me || toggleLike.isPending}
+            disabled={!me || likes.isPending || likes.isError || toggleLike.isPending}
             label="comentário"
             onToggle={() => toggleLike.mutate({ commentId: c.id, liked })}
           />

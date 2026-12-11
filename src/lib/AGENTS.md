@@ -1,5 +1,7 @@
 # Lib
 
+- Post comment likes are separate owner-writable rows; post comment author embeds name their direct foreign key. Why: one like per member, and the new many-to-many relationship otherwise makes author reads ambiguous.
+
 - Quiz editing uses owner-checked `get_quiz_edit` and atomic `save_quiz_edit`; public quiz queries omit correct answers. Why: only the creator sees the answer key, and failed saves leave existing questions intact.
 
 - Errors shown to members go through `friendlyError` (`errors.ts`); the query and mutation caches in `src/router.tsx` toast anything a screen does not handle itself. Why: no raw English database errors, no silent failures.

@@ -183,6 +183,13 @@
       "when": 1796786229510,
       "tag": "0025_restore_content_schema_dependencies",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797022798629,
+      "tag": "0026_enable_post_comment_likes",
+      "breakpoints": true
     }
   ]
 }
