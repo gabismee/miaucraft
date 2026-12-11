@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { postHasSomething, songColumns } from "./posts";
+import { postHasSomething, spotifyColumns } from "./posts";
 
 const empty = { letters: 0, images: 0, sticker: false, audio: false, music: false };
 
@@ -14,12 +14,20 @@ describe("posts", () => {
     expect(postHasSomething({ ...empty, music: true })).toBe(true);
   });
 
-  it("guarda a música do YouTube com o trecho escolhido", () => {
-    const cols = songColumns({ id: 0, title: "Sweden", artist: "C418", previewUrl: "", artworkUrl: "x", youtubeId: "aBlsrtxuwss", start: 12, length: 30 });
-    expect(cols).toMatchObject({ music_youtube_id: "aBlsrtxuwss", music_track_id: null, music_preview_url: null, music_start: 12, music_length: 30 });
+  it("guarda uma faixa do Spotify sem YouTube nem escolha de trecho", () => {
+    const cols = spotifyColumns({ id: "11dFghVXANMlKmJXsNCbNl", title: "Cut To The Feeling" });
+    expect(cols).toMatchObject({
+      music_spotify_id: "11dFghVXANMlKmJXsNCbNl",
+      music_title: "Cut To The Feeling",
+      music_youtube_id: null,
+      music_track_id: null,
+      music_preview_url: null,
+      music_start: 0,
+      music_length: 30,
+    });
   });
 
   it("post sem música não guarda nada de música", () => {
-    expect(songColumns(null)).toMatchObject({ music_youtube_id: null, music_track_id: null, music_title: null });
+    expect(spotifyColumns(null)).toMatchObject({ music_spotify_id: null, music_youtube_id: null, music_track_id: null, music_title: null });
   });
 });

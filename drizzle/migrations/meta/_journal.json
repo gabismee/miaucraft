@@ -225,6 +225,13 @@
       "when": 1797027463036,
       "tag": "0031_wiki_sticker_update_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797027901632,
+      "tag": "0032_post_spotify_previews",
+      "breakpoints": true
     }
   ]
 }

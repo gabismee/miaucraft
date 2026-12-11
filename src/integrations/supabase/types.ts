@@ -1641,6 +1641,7 @@ export type Database = {
           music_artwork_url: string | null
           music_length: number
           music_preview_url: string | null
+          music_spotify_id: string | null
           music_start: number
           music_title: string | null
           music_track_id: number | null
@@ -1662,6 +1663,7 @@ export type Database = {
           music_artwork_url?: string | null
           music_length?: number
           music_preview_url?: string | null
+          music_spotify_id?: string | null
           music_start?: number
           music_title?: string | null
           music_track_id?: number | null
@@ -1682,6 +1684,7 @@ export type Database = {
           music_artwork_url?: string | null
           music_length?: number
           music_preview_url?: string | null
+          music_spotify_id?: string | null
           music_start?: number
           music_title?: string | null
           music_track_id?: number | null
