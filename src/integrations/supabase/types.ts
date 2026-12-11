@@ -1184,6 +1184,8 @@ export type Database = {
       }
       messages: {
         Row: {
+          audio_seconds: number | null
+          audio_url: string | null
           author_id: string
           community_id: string
           content: string
@@ -1199,6 +1201,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          audio_seconds?: number | null
+          audio_url?: string | null
           author_id: string
           community_id: string
           content: string
@@ -1213,6 +1217,8 @@ export type Database = {
           sticker_id?: string | null
         }
         Update: {
+          audio_seconds?: number | null
+          audio_url?: string | null
           author_id?: string
           community_id?: string
           content?: string

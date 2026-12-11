@@ -204,6 +204,13 @@
       "when": 1797026154709,
       "tag": "0028_voice_session_membership_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797026672413,
+      "tag": "0029_chat_audio_messages",
+      "breakpoints": true
     }
   ]
 }

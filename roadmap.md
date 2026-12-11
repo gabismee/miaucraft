@@ -183,3 +183,6 @@
 ## Chamadas de voz
 - [x] Adicionar chamada de voz às comunidades, com participantes, microfone e saída
 - [x] Proteger acesso e verificar áudio com duas contas
+
+## Áudio no chat
+- [x] Gravar áudio no chat, ouvir antes e só então enviar

@@ -15,6 +15,7 @@ import {
   ImagePlus,
   LogIn,
   LogOut,
+  Mic,
   MoreVertical,
   Pencil,
   Pin,
@@ -36,6 +37,7 @@ import { CommunityInfo } from "@/components/community-info";
 import { CommunityMembers } from "@/components/community-members";
 import { CommunityVoice } from "@/components/community-voice";
 import { PollBars } from "@/components/poll-bars";
+import { AudioMessage, VoiceRecorder } from "@/components/voice-message";
 import { StickerDialog, StickerImage, StickerPicker } from "@/components/stickers";
 import { AdminCrown } from "@/components/role-badge";
 import { Button } from "@/components/ui/button";
@@ -71,6 +73,7 @@ import {
   useMutedCommunityIds,
   useMyCommunityIds,
 } from "@/lib/communities";
+import { uploadAudio } from "@/lib/audio";
 import { uploadImage } from "@/lib/media";
 import { useBlockedIds, useMe } from "@/lib/me";
 import { useMemberDirectory } from "@/lib/members";
@@ -90,12 +93,14 @@ export const Route = createFileRoute("/_authenticated/_app/comunidades/$communit
 });
 
 const MESSAGE_SELECT =
-  "id, content, image_url, sticker_id, sticker:stickers(id, image_url), pinned, deleted, edited_at, created_at, author_id, reply_to, mentions, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), message_reactions(emoji, user_id), message_favorites(user_id), message_poll_options(id, label, position, message_poll_votes(user_id, voter:profiles(display_name)))";
+  "id, content, image_url, audio_url, audio_seconds, sticker_id, sticker:stickers(id, image_url), pinned, deleted, edited_at, created_at, author_id, reply_to, mentions, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), message_reactions(emoji, user_id), message_favorites(user_id), message_poll_options(id, label, position, message_poll_votes(user_id, voter:profiles(display_name)))";
 
 type Message = {
   id: string;
   content: string;
   image_url: string | null;
+  audio_url: string | null;
+  audio_seconds: number | null;
   sticker_id: string | null;
   sticker: { id: string; image_url: string } | null;
   pinned: boolean;
@@ -117,8 +122,10 @@ type Message = {
 };
 
 const MAX_POLL_OPTIONS = 4;
-const snippet = (m: Pick<Message, "content" | "image_url" | "deleted" | "sticker_id">) =>
-  m.deleted ? "Mensagem excluída" : m.content || (m.image_url ? "📷 imagem" : m.sticker_id ? "Sticker" : "");
+const mediaLabel = (m: { image_url: string | null; audio_url: string | null; sticker_id?: string | null }) =>
+  m.image_url ? "📷 imagem" : m.audio_url ? "🎤 áudio" : m.sticker_id ? "Sticker" : "";
+const snippet = (m: Pick<Message, "content" | "image_url" | "audio_url" | "deleted" | "sticker_id">) =>
+  m.deleted ? "Mensagem excluída" : m.content || mediaLabel(m);
 
 /**
  * Light signals between the people with this chat open: who is typing, and "something changed"
@@ -190,6 +197,7 @@ function Chat() {
   const [searchFor, setSearchFor] = useState("");
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [recordingAudio, setRecordingAudio] = useState(false);
   const [stickerOpen, setStickerOpen] = useState<string | null>(null);
   // "Mensagem excluída" shows for a few seconds, then the message leaves the chat.
   const [justDeleted, setJustDeleted] = useState<string[]>([]);
@@ -234,7 +242,7 @@ function Chat() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("messages")
-        .select("id, content, image_url, sticker_id, author:profiles!messages_author_id_fkey(display_name)")
+        .select("id, content, image_url, audio_url, sticker_id, author:profiles!messages_author_id_fkey(display_name)")
         .eq("community_id", communityId)
         .eq("pinned", true)
         .eq("deleted", false)
@@ -272,7 +280,7 @@ function Chat() {
       const { data, error } = await supabase
         .from("message_favorites")
         .select(
-          "created_at, message:messages!inner(id, content, image_url, sticker:stickers(id, image_url), created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font))",
+          "created_at, message:messages!inner(id, content, image_url, audio_url, audio_seconds, sticker:stickers(id, image_url), created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font))",
         )
         .eq("message.community_id", communityId)
         .eq("message.deleted", false)
@@ -389,6 +397,32 @@ function Chat() {
       if (error) throw error;
     },
     onSuccess: () => {
+      setReplyTo(null);
+      refresh();
+      signals.sendChanged();
+    },
+    onError,
+  });
+
+  const sendAudio = useMutation({
+    mutationFn: async (take: { blob: Blob; seconds: number }) => {
+      if (!me) return;
+      const audio_url = await uploadAudio(me.id, take.blob);
+      const { error } = await supabase.from("messages").insert({
+        community_id: communityId,
+        author_id: me.id,
+        content: "",
+        audio_url,
+        audio_seconds: take.seconds,
+        reply_to: replyTo?.id ?? null,
+      });
+      if (error) {
+        await supabase.storage.from("media").remove([audio_url]);
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      setRecordingAudio(false);
       setReplyTo(null);
       refresh();
       signals.sendChanged();
@@ -789,7 +823,7 @@ function Chat() {
               <Pin className="mt-0.5 size-4 shrink-0 text-primary" />
               <p className="min-w-0 flex-1 break-words">
                 <span className="font-bold">{p.author?.display_name ?? "Jogador"}: </span>
-                {p.content || (p.image_url ? "📷 imagem" : p.sticker_id ? "Sticker" : "")}
+                {p.content || mediaLabel(p)}
               </p>
               {canPin && (
                 <button aria-label="Desafixar mensagem" onClick={() => pin.mutate({ id: p.id, pinned: false })}>
@@ -836,6 +870,9 @@ function Chat() {
                     <div className="mt-1">
                       <StoredImage path={m.image_url} alt="Imagem da mensagem favorita" small />
                     </div>
+                  )}
+                  {m.audio_url && (
+                    <AudioMessage path={m.audio_url} seconds={m.audio_seconds ?? 1} label="áudio da mensagem favorita" className="mt-1" />
                   )}
                   {m.sticker && <StickerImage path={m.sticker.image_url} className="mt-1 w-24" />}
                 </div>
@@ -973,6 +1010,14 @@ function Chat() {
                           <StoredImage path={m.image_url} alt={`Imagem enviada por ${authorName}`} small />
                         </div>
                       )}
+                      {m.audio_url && (
+                        <AudioMessage
+                          path={m.audio_url}
+                          seconds={m.audio_seconds ?? 1}
+                          label={`áudio enviado por ${authorName}`}
+                          className="mt-1"
+                        />
+                      )}
                       {m.sticker ? (
                         <button
                           type="button"
@@ -985,6 +1030,7 @@ function Chat() {
                       ) : (
                         !m.content &&
                         !m.image_url &&
+                        !m.audio_url &&
                         m.message_poll_options.length === 0 && (
                           <p className="text-sm italic text-muted-foreground">Sticker apagado</p>
                         )
@@ -1087,7 +1133,7 @@ function Chat() {
                       <DropdownMenuItem onSelect={() => favorite.mutate({ id: m.id, on: !isFavorite })}>
                         <Star /> {isFavorite ? "Tirar das favoritas" : "Favoritar"}
                       </DropdownMenuItem>
-                      {mine && !m.sticker && (
+                      {mine && !m.sticker && !m.audio_url && (
                         <DropdownMenuItem onSelect={() => setEditing({ id: m.id, text: m.content })}>
                           <Pencil /> Editar
                         </DropdownMenuItem>
@@ -1229,8 +1275,15 @@ function Chat() {
               </button>
             </p>
           )}
+          {recordingAudio && (
+            <VoiceRecorder
+              sending={sendAudio.isPending}
+              onClose={() => setRecordingAudio(false)}
+              onSend={(take) => sendAudio.mutate(take)}
+            />
+          )}
           <form
-            className="flex items-center gap-2 p-3"
+            className={cn("flex items-center gap-2 p-3", recordingAudio && "hidden")}
             onSubmit={(e) => {
               e.preventDefault();
               send.mutate();
@@ -1293,9 +1346,15 @@ function Chat() {
               }
               maxLength={2000}
             />
-            <Button type="submit" disabled={send.isPending || (!text.trim() && !file)} aria-label="Enviar mensagem">
-              <Send />
-            </Button>
+            {!text.trim() && !file && !poll ? (
+              <Button type="button" onClick={() => setRecordingAudio(true)} aria-label="Gravar áudio">
+                <Mic />
+              </Button>
+            ) : (
+              <Button type="submit" disabled={send.isPending || (!text.trim() && !file)} aria-label="Enviar mensagem">
+                <Send />
+              </Button>
+            )}
           </form>
         </div>
       )}

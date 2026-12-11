@@ -12,3 +12,4 @@
 - Stickers live in `stickers` + owner-only `sticker_saves`; the saved count is a trigger-kept column, and a chat message may only carry a sticker its author saved (database trigger); only the creator may delete one (`canDeleteSticker` mirrors the policy). Why: nobody sees who saved what, and counts cannot be forged.
 - Community invitations are created only by `invite_to_community`; joining clears them. Why: the database checks membership, approval and blocks.
 - What a signed-in person sees first (waiting, welcome notice, site) is decided by `entryScreen` (`me.ts`) from `profiles.status` and `welcomed_at`. Why: the welcome shows once per account, on any device.
+- Chat audio is recorded in the browser, heard first and uploaded only on send (`VoiceRecorder`, `src/lib/audio.ts`); the message row stores the path and length, both checked by table constraints. Why: recorded files often carry no duration, and nothing leaves the device before the member sends.
