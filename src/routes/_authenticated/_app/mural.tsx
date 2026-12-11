@@ -19,7 +19,14 @@ import { canModerate } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/mural")({
-  head: () => ({ meta: [{ title: "Mural: trocas, doações e grupos — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Mural: trocas, doações e grupos — MiauCraft" },
+    { name: "description", content: "Encontre trocas, serviços, doações e grupos nos servidores do MiauCraft." },
+    { property: "og:title", content: "Mural: trocas, doações e grupos — MiauCraft" },
+    { property: "og:description", content: "Encontre trocas, serviços, doações e grupos nos servidores do MiauCraft." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Market,
 });
 

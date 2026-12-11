@@ -21,7 +21,14 @@ import { cn } from "@/lib/utils";
 import { useUnread } from "@/lib/unread";
 
 export const Route = createFileRoute("/_authenticated/_app/comunidades/")({
-  head: () => ({ meta: [{ title: "Comunidades — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Comunidades — MiauCraft" },
+    { name: "description", content: "Encontre comunidades do MiauCraft e participe de conversas e chamadas de voz." },
+    { property: "og:title", content: "Comunidades — MiauCraft" },
+    { property: "og:description", content: "Encontre comunidades do MiauCraft e participe de conversas e chamadas de voz." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Communities,
 });
 

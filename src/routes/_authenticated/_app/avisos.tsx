@@ -7,7 +7,14 @@ import type { ServerFilter } from "@/lib/servers";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/avisos")({
-  head: () => ({ meta: [{ title: "Avisos — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Avisos — MiauCraft" },
+    { name: "description", content: "Avisos, eventos e atualizações dos servidores do MiauCraft." },
+    { property: "og:title", content: "Avisos — MiauCraft" },
+    { property: "og:description", content: "Avisos, eventos e atualizações dos servidores do MiauCraft." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: News,
 });
 

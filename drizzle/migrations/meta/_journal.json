@@ -190,6 +190,20 @@
       "when": 1797022798629,
       "tag": "0026_enable_post_comment_likes",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797026071564,
+      "tag": "0027_community_voice_calls",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797026154709,
+      "tag": "0028_voice_session_membership_cleanup",
+      "breakpoints": true
     }
   ]
 }

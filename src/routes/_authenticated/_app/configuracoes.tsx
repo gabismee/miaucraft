@@ -16,7 +16,14 @@ import { PASSWORD_MIN, passwordProblem, usernameFromAddress } from "@/lib/userna
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/configuracoes")({
-  head: () => ({ meta: [{ title: "Configurações — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Configurações — MiauCraft" },
+    { name: "description", content: "Ajuste sua conta, notificações e aparência do MiauCraft." },
+    { property: "og:title", content: "Configurações — MiauCraft" },
+    { property: "og:description", content: "Ajuste sua conta, notificações e aparência do MiauCraft." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Settings,
 });
 

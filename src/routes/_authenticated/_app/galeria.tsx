@@ -21,7 +21,14 @@ import { useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_authenticated/_app/galeria")({
-  head: () => ({ meta: [{ title: "Galeria — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Galeria — MiauCraft" },
+    { name: "description", content: "Compartilhe e comente imagens dos servidores do MiauCraft." },
+    { property: "og:title", content: "Galeria — MiauCraft" },
+    { property: "og:description", content: "Compartilhe e comente imagens dos servidores do MiauCraft." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Gallery,
 });
 

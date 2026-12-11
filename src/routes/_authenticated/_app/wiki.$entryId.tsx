@@ -19,7 +19,14 @@ import { cn } from "@/lib/utils";
 import { WIKI_LIMITS, wikiLetters } from "@/lib/wiki";
 
 export const Route = createFileRoute("/_authenticated/_app/wiki/$entryId")({
-  head: () => ({ meta: [{ title: "Página da wiki — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Página da wiki — MiauCraft" },
+    { name: "description", content: "Explore uma wiki criada pelos membros do MiauCraft." },
+    { property: "og:title", content: "Página da wiki — MiauCraft" },
+    { property: "og:description", content: "Explore uma wiki criada pelos membros do MiauCraft." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: WikiEntry,
 });
 

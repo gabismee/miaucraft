@@ -18,7 +18,14 @@ import { useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_authenticated/_app/forum/$topicId")({
-  head: () => ({ meta: [{ title: "Tópico — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Tópico — MiauCraft" },
+    { name: "description", content: "Converse e responda aos tópicos do fórum do MiauCraft." },
+    { property: "og:title", content: "Tópico — MiauCraft" },
+    { property: "og:description", content: "Converse e responda aos tópicos do fórum do MiauCraft." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Topic,
 });
 

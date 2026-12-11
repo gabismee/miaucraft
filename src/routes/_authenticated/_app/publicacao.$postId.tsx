@@ -3,7 +3,14 @@ import { ArrowLeft } from "lucide-react";
 import { PostList } from "@/components/post-list";
 
 export const Route = createFileRoute("/_authenticated/_app/publicacao/$postId")({
-  head: () => ({ meta: [{ title: "Post — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Post — MiauCraft" },
+    { name: "description", content: "Veja um post da comunidade MiauCraft e participe dos comentários." },
+    { property: "og:title", content: "Post — MiauCraft" },
+    { property: "og:description", content: "Veja um post da comunidade MiauCraft e participe dos comentários." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: PostPage,
 });
 

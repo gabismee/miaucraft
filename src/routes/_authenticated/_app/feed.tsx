@@ -35,7 +35,14 @@ const KINDS: { id: Kind; label: string; icon: LucideIcon }[] = [
 ];
 
 export const Route = createFileRoute("/_authenticated/_app/feed")({
-  head: () => ({ meta: [{ title: "Posts — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Posts — MiauCraft" },
+    { name: "description", content: "Explore posts, enquetes, quizzes e wikis dos membros do MiauCraft." },
+    { property: "og:title", content: "Posts — MiauCraft" },
+    { property: "og:description", content: "Explore posts, enquetes, quizzes e wikis dos membros do MiauCraft." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   // `?tipo=quiz` opens the list already filtered (used by the "back" links of a quiz or wiki page).
   validateSearch: (search: Record<string, unknown>): { tipo?: Kind } => {
     const tipo = KINDS.find((k) => k.id === search["tipo"])?.id;

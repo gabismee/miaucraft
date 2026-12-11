@@ -20,7 +20,14 @@ import { useMe } from "@/lib/me";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/forum/")({
-  head: () => ({ meta: [{ title: "Fórum — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Fórum — MiauCraft" },
+    { name: "description", content: "Compartilhe sugestões, dúvidas e conversas no fórum do MiauCraft." },
+    { property: "og:title", content: "Fórum — MiauCraft" },
+    { property: "og:description", content: "Compartilhe sugestões, dúvidas e conversas no fórum do MiauCraft." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Forum,
 });
 

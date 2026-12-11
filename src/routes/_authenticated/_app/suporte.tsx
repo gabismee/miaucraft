@@ -15,7 +15,14 @@ import { useMe } from "@/lib/me";
 import { TICKET_KINDS, type TicketKind, ticketLabel } from "@/lib/support";
 
 export const Route = createFileRoute("/_authenticated/_app/suporte")({
-  head: () => ({ meta: [{ title: "Suporte — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Suporte — MiauCraft" },
+    { name: "description", content: "Envie pedidos de suporte, relatos de erros, denúncias e sugestões à administração do MiauCraft." },
+    { property: "og:title", content: "Suporte — MiauCraft" },
+    { property: "og:description", content: "Envie pedidos de suporte, relatos de erros, denúncias e sugestões à administração do MiauCraft." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Support,
 });
 

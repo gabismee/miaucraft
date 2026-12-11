@@ -34,6 +34,7 @@ import { toast } from "sonner";
 import { CommunityImage } from "@/components/community-image";
 import { CommunityInfo } from "@/components/community-info";
 import { CommunityMembers } from "@/components/community-members";
+import { CommunityVoice } from "@/components/community-voice";
 import { PollBars } from "@/components/poll-bars";
 import { StickerDialog, StickerImage, StickerPicker } from "@/components/stickers";
 import { AdminCrown } from "@/components/role-badge";
@@ -77,7 +78,14 @@ import { canModerate } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/comunidades/$communityId")({
-  head: () => ({ meta: [{ title: "Chat — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Chat e chamadas de voz — MiauCraft" },
+    { name: "description", content: "Converse por mensagens e chamadas de voz nas comunidades do MiauCraft." },
+    { property: "og:title", content: "Chat e chamadas de voz — MiauCraft" },
+    { property: "og:description", content: "Converse por mensagens e chamadas de voz nas comunidades do MiauCraft." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Chat,
 });
 
@@ -675,6 +683,8 @@ function Chat() {
           )}
         </div>
       </div>
+
+      {me && community.data && <CommunityVoice key={communityId} communityId={communityId} userId={me.id} isMember={isMember} />}
 
       {community.data && (
         <CommunityInfo

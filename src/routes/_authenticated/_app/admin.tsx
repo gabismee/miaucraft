@@ -21,7 +21,14 @@ import { useMe } from "@/lib/me";
 import { canManageMembers, canModerate, ROLE_LABEL, topRole, type Role } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_authenticated/_app/admin")({
-  head: () => ({ meta: [{ title: "Administração — MiauCraft" }] }),
+  head: () => ({ meta: [
+    { title: "Administração — MiauCraft" },
+    { name: "description", content: "Gerencie pedidos de entrada, membros e ações da administração do MiauCraft." },
+    { property: "og:title", content: "Administração — MiauCraft" },
+    { property: "og:description", content: "Gerencie pedidos de entrada, membros e ações da administração do MiauCraft." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Admin,
 });
 

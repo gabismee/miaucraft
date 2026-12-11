@@ -2128,6 +2128,86 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_sessions: {
+        Row: {
+          community_id: string
+          last_seen: string
+          muted: boolean
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          community_id: string
+          last_seen?: string
+          muted?: boolean
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          community_id?: string
+          last_seen?: string
+          muted?: boolean
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_sessions_community_id_fkey"
+            columns: ["community_id"]
+            isOneToOne: false
+            referencedRelation: "communities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voice_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      voice_signals: {
+        Row: {
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+          recipient: string
+          sender: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          payload: NonNullable<Json>
+          recipient: string
+          sender: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          recipient?: string
+          sender?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_signals_recipient_fkey"
+            columns: ["recipient"]
+            isOneToOne: false
+            referencedRelation: "voice_sessions"
+            referencedColumns: ["session_id"]
+          },
+          {
+            foreignKeyName: "voice_signals_sender_fkey"
+            columns: ["sender"]
+            isOneToOne: false
+            referencedRelation: "voice_sessions"
+            referencedColumns: ["session_id"]
+          },
+        ]
+      }
       wall_message_likes: {
         Row: {
           created_at: string
@@ -2270,6 +2350,7 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["app_role"]; _user: string }
         Returns: undefined
       }
+      can_join_voice: { Args: { _community: string }; Returns: boolean }
       can_manage_community: { Args: { _community: string }; Returns: boolean }
       can_write_wall: { Args: { _profile: string }; Returns: boolean }
       delete_message: { Args: { _id: string }; Returns: undefined }
@@ -2343,6 +2424,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      voice_join: {
+        Args: { _community: string; _session: string }
+        Returns: undefined
+      }
+      voice_leave: { Args: { _session: string }; Returns: undefined }
+      voice_send: {
+        Args: { _payload: Json; _recipient: string; _session: string }
+        Returns: undefined
+      }
+      voice_sync: { Args: { _muted: boolean; _session: string }; Returns: Json }
       write_admin_log: {
         Args: { _action: string; _detail: string; _target: string }
         Returns: undefined

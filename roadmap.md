@@ -179,3 +179,7 @@
 - [x] Sticker: cortar 1:1, dar nome e salvar
 - [x] Excluir sticker pela aba de stickers (só quem criou); quem salvou só tira dos salvos
 - [x] Suporte: texto de que é anônimo; administração não vê o nick
+
+## Chamadas de voz
+- [x] Adicionar chamada de voz às comunidades, com participantes, microfone e saída
+- [x] Proteger acesso e verificar áudio com duas contas
