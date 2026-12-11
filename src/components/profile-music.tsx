@@ -295,6 +295,30 @@ function SongCard({ song, player }: { song: ProfileSong; player: Player }) {
   );
 }
 
+/** Starts the song as soon as its player is ready (the member already pressed play). */
+function AutoMusic({ song }: { song: ProfileSong }) {
+  const player = usePlayer(song);
+  const started = useRef(false);
+  const ready = !song.youtubeId || player.duration !== null;
+  const toggle = player.toggle;
+  useEffect(() => {
+    if (!ready || started.current) return;
+    started.current = true;
+    toggle();
+    return () => {
+      started.current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+  return <SongCard song={song} player={player} />;
+}
+
+/** A song inside a list (posts): nothing is loaded until the member presses play. */
+export function LazyMusic({ song }: { song: ProfileSong }) {
+  const [on, setOn] = useState(false);
+  return on ? <AutoMusic song={song} /> : <SongCard song={song} player={{ playing: false, progress: 0, toggle: () => setOn(true) }} />;
+}
+
 /** Music player shown on a profile. */
 export function ProfileMusic({ song }: { song: ProfileSong }) {
   return <SongCard song={song} player={usePlayer(song)} />;
@@ -376,7 +400,7 @@ function Trimmer({ song, onChange }: { song: ProfileSong; onChange: (song: Profi
 }
 
 /** Search for a song and choose which part of its preview the profile plays. */
-export function MusicPicker({ value, onChange }: { value: ProfileSong | null; onChange: (song: ProfileSong | null) => void }) {
+export function MusicPicker({ value, onChange, removeLabel = "Tirar a música do perfil" }: { value: ProfileSong | null; onChange: (song: ProfileSong | null) => void; removeLabel?: string }) {
   const [term, setTerm] = useState("");
   const [results, setResults] = useState<Song[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -415,7 +439,7 @@ export function MusicPicker({ value, onChange }: { value: ProfileSong | null; on
         <>
           <Trimmer song={value} onChange={onChange} />
           <Button type="button" size="sm" variant="outline" onClick={() => onChange(null)}>
-            Tirar a música do perfil
+            {removeLabel}
           </Button>
         </>
       )}

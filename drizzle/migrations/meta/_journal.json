@@ -211,6 +211,20 @@
       "when": 1797026672413,
       "tag": "0029_chat_audio_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797027101746,
+      "tag": "0030_post_sticker_audio_music_wiki_sticker",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797027463036,
+      "tag": "0031_wiki_sticker_update_grant",
+      "breakpoints": true
     }
   ]
 }

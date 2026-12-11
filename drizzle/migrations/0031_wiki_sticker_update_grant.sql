@@ -1,0 +1,1 @@
+GRANT UPDATE (sticker_id) ON public.wiki_entries TO authenticated;

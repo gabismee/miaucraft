@@ -1,5 +1,5 @@
 import { Mic, Pause, Play, Send, Square, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Loading } from "@/components/loading";
 import { Button } from "@/components/ui/button";
 import { audioSeconds, formatAudioTime, MAX_AUDIO_SECONDS, pickRecordType } from "@/lib/audio";
@@ -84,10 +84,15 @@ export function VoiceRecorder({
   onSend,
   onClose,
   sending,
+  sendLabel = "Enviar áudio",
+  sendIcon,
 }: {
   onSend: (take: { blob: Blob; seconds: number }) => void;
   onClose: () => void;
   sending: boolean;
+  /** What accepting the recording is called (a post attaches it instead of sending). */
+  sendLabel?: string;
+  sendIcon?: ReactNode;
 }) {
   const [elapsed, setElapsed] = useState(0);
   const [take, setTake] = useState<Take | null>(null);
@@ -187,8 +192,8 @@ export function VoiceRecorder({
         )}
       </div>
       {take ? (
-        <Button type="button" onClick={() => onSend(take)} disabled={sending} aria-label="Enviar áudio">
-          <Send />
+        <Button type="button" onClick={() => onSend(take)} disabled={sending} aria-label={sendLabel} title={sendLabel}>
+          {sendIcon ?? <Send />}
         </Button>
       ) : (
         !error && (

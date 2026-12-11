@@ -7,6 +7,7 @@ import { ArrowLeft, ImagePlus, Pencil, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ContentActions, ContentComments } from "@/components/content-actions";
+import { PostedSticker, StickerField } from "@/components/post-extras";
 import { RichEditor, RichText } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,7 +36,7 @@ function WikiEntry() {
   const { data: me } = useMe();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [draft, setDraft] = useState<{ title: string; category: string; body: string; image: string | null; file: File | null } | null>(null);
+  const [draft, setDraft] = useState<{ title: string; category: string; body: string; image: string | null; file: File | null; stickerId: string | null } | null>(null);
 
   const entry = useQuery({
     queryKey: ["wiki", entryId],
@@ -43,7 +44,7 @@ function WikiEntry() {
       const { data, error } = await supabase
         .from("wiki_entries")
         .select(
-          "*, author:profiles!wiki_entries_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
+          "*, sticker:stickers(id, image_url, name), author:profiles!wiki_entries_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
         )
         .eq("id", entryId)
         .maybeSingle();
@@ -63,9 +64,9 @@ function WikiEntry() {
       const image_url = draft.file ? await uploadImage(me.id, draft.file) : draft.image;
       const { error } = await supabase
         .from("wiki_entries")
-        .update({ title: draft.title.trim(), category: draft.category.trim(), body: draft.body, image_url, updated_at: new Date().toISOString() })
+        .update({ title: draft.title.trim(), category: draft.category.trim(), body: draft.body, image_url, sticker_id: draft.stickerId, updated_at: new Date().toISOString() })
         .eq("id", entryId);
-      if (error) throw new Error("Não foi possível salvar a página.");
+      if (error) throw new Error(error.message);
     },
     onSuccess: () => {
       setDraft(null);
@@ -140,6 +141,7 @@ function WikiEntry() {
                 </button>
               </span>
             )}
+            <StickerField value={draft.stickerId} onChange={(stickerId) => setDraft((d) => (d ? { ...d, stickerId } : d))} />
             <Button type="button" variant="ghost" className="ml-auto" onClick={() => setDraft(null)}>
               Cancelar
             </Button>
@@ -163,7 +165,7 @@ function WikiEntry() {
                     variant="ghost"
                     size="icon"
                     aria-label="Editar página"
-                    onClick={() => setDraft({ title: e.title, category: e.category, body: e.body, image: e.image_url, file: null })}
+                    onClick={() => setDraft({ title: e.title, category: e.category, body: e.body, image: e.image_url, file: null, stickerId: e.sticker_id })}
                   >
                     <Pencil />
                   </Button>
@@ -182,6 +184,7 @@ function WikiEntry() {
             )}
           </div>
           <RichText value={e.body} className="leading-relaxed" />
+          {e.sticker && <PostedSticker sticker={e.sticker} />}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
             <AuthorLine author={e.author} at={e.created_at} />
             {e.updated_at !== e.created_at && <p className="text-xs text-muted-foreground">Atualizada {timeAgo(e.updated_at)}</p>}

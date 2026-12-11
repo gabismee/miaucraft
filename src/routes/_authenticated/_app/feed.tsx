@@ -3,10 +3,12 @@ import { confirmAction } from "@/components/confirm";
 import { Loading } from "@/components/loading";
 import { friendlyError } from "@/lib/errors";
 import { createFileRoute } from "@tanstack/react-router";
-import { BarChart3, BookOpen, FileText, Gamepad2, ImagePlus, type LucideIcon, PenLine, Plus, Search, Trash2, X } from "lucide-react";
+import { BarChart3, BookOpen, FileText, Gamepad2, ImagePlus, type LucideIcon, Music, PenLine, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PostList } from "@/components/post-list";
+import { AudioField, type AudioTake, StickerField } from "@/components/post-extras";
+import { MusicPicker, type ProfileSong } from "@/components/profile-music";
 import { QuizForm } from "@/components/quiz-form";
 import { useContentExtras } from "@/components/content-feed";
 import { QuizBrowser } from "@/components/quiz-list";
@@ -17,7 +19,9 @@ import { ContentTypeBadge, CONTENT_TYPES } from "@/components/content-type-badge
 import { timeAgo } from "@/components/user-avatar";
 import { WikiForm, WikiGrid } from "@/components/wiki";
 import { supabase } from "@/integrations/supabase/client";
+import { uploadAudio } from "@/lib/audio";
 import { uploadImage } from "@/lib/media";
+import { postHasSomething, songColumns } from "@/lib/posts";
 import { useMe } from "@/lib/me";
 import { plainText, POST_MAX_CHARS } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
@@ -73,6 +77,10 @@ function Feed() {
   const [editorKey, setEditorKey] = useState(0);
   const [files, setFiles] = useState<File[]>([]);
   const [poll, setPoll] = useState<string[] | null>(null);
+  const [stickerId, setStickerId] = useState<string | null>(null);
+  const [audio, setAudio] = useState<AudioTake | null>(null);
+  const [song, setSong] = useState<ProfileSong | null>(null);
+  const [musicOpen, setMusicOpen] = useState(false);
   const [tab, setTab] = useState<"all" | "following" | "saved">("all");
   // A draft being continued: its id, its saved image and the text the editor starts with.
   const [draftId, setDraftId] = useState<string | null>(null);
@@ -109,6 +117,10 @@ function Feed() {
     setInitial("");
     setEditorKey((k) => k + 1);
     setFiles([]);
+    setStickerId(null);
+    setAudio(null);
+    setSong(null);
+    setMusicOpen(false);
     setPoll(kind === "poll" ? ["", ""] : null);
     setDraftId(null);
     setDraftImage(null);
@@ -128,8 +140,9 @@ function Feed() {
       if (error) throw new Error("Não foi possível guardar o rascunho.");
     },
     onSuccess: () => {
+      const extras = !!stickerId || !!audio || !!song;
       reset();
-      toast.success("Rascunho guardado. Só você vê.");
+      toast.success(extras ? "Rascunho guardado. Sticker, áudio e música não ficam no rascunho." : "Rascunho guardado. Só você vê.");
       qc.invalidateQueries({ queryKey: ["drafts"] });
     },
     onError: (e) => toast.error(friendlyError(e)),
@@ -166,15 +179,28 @@ function Feed() {
       if (poll && options.length < 2) throw new Error("A enquete precisa de pelo menos 2 opções.");
       if (poll && !typed) throw new Error("Escreva a pergunta da enquete.");
       if (files.length > MAX_POST_IMAGES) throw new Error("No máximo 10 imagens por post.");
-      if (!typed && files.length === 0 && !draftImage) throw new Error("Escreva algo ou escolha uma imagem.");
+      if (!postHasSomething({ letters: typed.length, images: files.length + (draftImage ? 1 : 0), sticker: !!stickerId, audio: !!audio, music: !!song }))
+        throw new Error("Escreva algo ou escolha uma imagem, um sticker, um áudio ou uma música.");
       if (typed.length > POST_MAX_CHARS) throw new Error(`O texto pode ter no máximo ${POST_MAX_CHARS} letras.`);
       const image_url = files.length === 0 ? draftImage : null;
+      const audio_url = audio ? await uploadAudio(me.id, audio.blob) : null;
       const { data, error } = await supabase
         .from("posts")
-        .insert({ author_id: me.id, content: typed ? text : "", image_url })
+        .insert({
+          author_id: me.id,
+          content: typed ? text : "",
+          image_url,
+          sticker_id: stickerId,
+          audio_url,
+          audio_seconds: audio?.seconds ?? null,
+          ...songColumns(song),
+        })
         .select("id")
         .single();
-      if (error) throw error;
+      if (error) {
+        if (audio_url) await supabase.storage.from("media").remove([audio_url]);
+        throw error;
+      }
       if (files.length > 0) {
         const images = await Promise.all(files.map(async (f, position) => ({ post_id: data.id, image_url: await uploadImage(me.id, f), position })));
         const res = await supabase
@@ -327,6 +353,21 @@ function Feed() {
                 <X className="size-3" />
               </button>
             </span>
+          )}
+          <StickerField value={stickerId} onChange={setStickerId} />
+          <AudioField value={audio} onChange={setAudio} chipClass={chip} />
+          <button
+            type="button"
+            aria-expanded={musicOpen}
+            className={cn(chip, (musicOpen || song) && "border-primary bg-accent text-accent-foreground")}
+            onClick={() => setMusicOpen((v) => !v)}
+          >
+            <Music className="size-4" /> {song ? "Música escolhida" : "Música"}
+          </button>
+          {musicOpen && (
+            <div className="w-full rounded-md border border-border bg-muted/40 p-3">
+              <MusicPicker value={song} onChange={setSong} removeLabel="Tirar a música do post" />
+            </div>
           )}
           <Button
             type="button"

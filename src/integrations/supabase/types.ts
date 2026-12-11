@@ -1629,32 +1629,65 @@ export type Database = {
       }
       posts: {
         Row: {
+          audio_seconds: number | null
+          audio_url: string | null
           author_id: string
           content: string
           created_at: string
           edited_at: string | null
           id: string
           image_url: string | null
+          music_artist: string | null
+          music_artwork_url: string | null
+          music_length: number
+          music_preview_url: string | null
+          music_start: number
+          music_title: string | null
+          music_track_id: number | null
+          music_youtube_id: string | null
           repost_of: string | null
+          sticker_id: string | null
         }
         ComputedFields: never
         Insert: {
+          audio_seconds?: number | null
+          audio_url?: string | null
           author_id: string
           content?: string
           created_at?: string
           edited_at?: string | null
           id?: string
           image_url?: string | null
+          music_artist?: string | null
+          music_artwork_url?: string | null
+          music_length?: number
+          music_preview_url?: string | null
+          music_start?: number
+          music_title?: string | null
+          music_track_id?: number | null
+          music_youtube_id?: string | null
           repost_of?: string | null
+          sticker_id?: string | null
         }
         Update: {
+          audio_seconds?: number | null
+          audio_url?: string | null
           author_id?: string
           content?: string
           created_at?: string
           edited_at?: string | null
           id?: string
           image_url?: string | null
+          music_artist?: string | null
+          music_artwork_url?: string | null
+          music_length?: number
+          music_preview_url?: string | null
+          music_start?: number
+          music_title?: string | null
+          music_track_id?: number | null
+          music_youtube_id?: string | null
           repost_of?: string | null
+          sticker_id?: string | null
         }
         Relationships: [
           {
@@ -1669,6 +1702,13 @@ export type Database = {
             columns: ["repost_of"]
             isOneToOne: false
             referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_sticker_id_fkey"
+            columns: ["sticker_id"]
+            isOneToOne: false
+            referencedRelation: "stickers"
             referencedColumns: ["id"]
           },
         ]
@@ -2309,6 +2349,7 @@ export type Database = {
           created_at: string
           id: string
           image_url: string | null
+          sticker_id: string | null
           title: string
           updated_at: string
         }
@@ -2320,6 +2361,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          sticker_id?: string | null
           title: string
           updated_at?: string
         }
@@ -2330,6 +2372,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          sticker_id?: string | null
           title?: string
           updated_at?: string
         }
@@ -2339,6 +2382,13 @@ export type Database = {
             columns: ["author_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wiki_entries_sticker_id_fkey"
+            columns: ["sticker_id"]
+            isOneToOne: false
+            referencedRelation: "stickers"
             referencedColumns: ["id"]
           },
         ]

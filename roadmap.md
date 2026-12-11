@@ -186,3 +186,8 @@
 
 ## Áudio no chat
 - [x] Gravar áudio no chat, ouvir antes e só então enviar
+
+## Sticker, áudio e música nos posts
+- [x] Post e wiki com sticker
+- [x] Post com áudio gravado
+- [x] Post com música (mesma busca da música do perfil)

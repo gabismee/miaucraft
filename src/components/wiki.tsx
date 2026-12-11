@@ -8,6 +8,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ContentActions } from "@/components/content-actions";
 import { ContentTypeBadge } from "@/components/content-type-badge";
+import { StickerField } from "@/components/post-extras";
 import { ProfilePinButton } from "@/components/profile-pin";
 import { RichEditor } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
@@ -68,6 +69,7 @@ export function WikiForm() {
   const [category, setCategory] = useState("");
   const [body, setBody] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [stickerId, setStickerId] = useState<string | null>(null);
   const categories = [...new Set((list.data ?? []).map((e) => e.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const letters = wikiLetters(body);
 
@@ -80,10 +82,10 @@ export function WikiForm() {
       const image_url = file ? await uploadImage(me.id, file) : null;
       const { data, error } = await supabase
         .from("wiki_entries")
-        .insert({ author_id: me.id, title: title.trim(), category: category.trim(), body, image_url })
+        .insert({ author_id: me.id, title: title.trim(), category: category.trim(), body, image_url, sticker_id: stickerId })
         .select("id")
         .single();
-      if (error) throw new Error("Não foi possível criar a wiki.");
+      if (error) throw new Error(error.message);
       return data.id;
     },
     onSuccess: (id) => {
@@ -135,6 +137,7 @@ export function WikiForm() {
             </button>
           </span>
         )}
+        <StickerField value={stickerId} onChange={setStickerId} />
         <Button type="submit" className="ml-auto" disabled={create.isPending || letters > WIKI_LIMITS.body}>
           {create.isPending ? "Criando…" : "Publicar wiki"}
         </Button>

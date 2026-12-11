@@ -21,6 +21,10 @@ import { toast } from "sonner";
 import { LikeButton } from "@/components/like-button";
 import { PollBars } from "@/components/poll-bars";
 import { ContentTypeBadge } from "@/components/content-type-badge";
+import { PostedSticker } from "@/components/post-extras";
+import { songOf } from "@/components/profile-edit";
+import { LazyMusic } from "@/components/profile-music";
+import { AudioMessage } from "@/components/voice-message";
 import { ProfilePinButton } from "@/components/profile-pin";
 import { RichEditor, RichText } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
@@ -30,18 +34,31 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { useSignedUrl } from "@/lib/media";
 import { canModerate } from "@/lib/permissions";
+import { postHasSomething } from "@/lib/posts";
 import { plainText, POST_MAX_CHARS } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 
 const fail = (e: unknown) => toast.error(friendlyError(e));
 
 const POST_SELECT =
-  "id, content, image_url, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), post_comments(count), post_likes(user_id), post_saves(user_id), post_images(id, image_url, position), poll_options(id, label, position, poll_votes(user_id, voter:profiles(display_name)))";
+  "id, content, image_url, sticker_id, sticker:stickers(id, image_url, name), audio_url, audio_seconds, music_track_id, music_title, music_artist, music_preview_url, music_artwork_url, music_youtube_id, music_start, music_length, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), post_comments(count), post_likes(user_id), post_saves(user_id), post_images(id, image_url, position), poll_options(id, label, position, poll_votes(user_id, voter:profiles(display_name)))";
 
 type PostRow = {
   id: string;
   content: string;
   image_url: string | null;
+  sticker_id: string | null;
+  sticker: { id: string; image_url: string; name: string } | null;
+  audio_url: string | null;
+  audio_seconds: number | null;
+  music_track_id: number | null;
+  music_title: string | null;
+  music_artist: string | null;
+  music_preview_url: string | null;
+  music_artwork_url: string | null;
+  music_youtube_id: string | null;
+  music_start: number;
+  music_length: number;
   created_at: string;
   edited_at: string | null;
   author_id: string;
@@ -201,12 +218,14 @@ function PostCard({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(p.content);
   const letters = plainText(draft).trim().length;
+  const song = songOf(p);
 
   // Only the person who wrote the publication can change its text.
   const edit = useMutation({
     mutationFn: async () => {
       const hasPoll = p.poll_options.length > 0;
-      if (!letters && (hasPoll || !p.image_url)) throw new Error("O post não pode ficar sem texto.");
+      const images = (p.post_images?.length ?? 0) + (p.image_url ? 1 : 0);
+      if (hasPoll ? !letters : !postHasSomething({ letters, images, sticker: !!p.sticker, audio: !!p.audio_url, music: !!song })) throw new Error("O post não pode ficar sem texto.");
       if (letters > POST_MAX_CHARS) throw new Error(`O texto pode ter no máximo ${POST_MAX_CHARS} letras.`);
       const { error } = await supabase
         .from("posts")
@@ -357,6 +376,9 @@ function PostCard({
           p.image_url,
         ].filter((path): path is string => typeof path === "string" && path.length > 0)}
       />
+      {p.sticker && <PostedSticker sticker={p.sticker} />}
+      {p.audio_url && <AudioMessage path={p.audio_url} seconds={p.audio_seconds ?? 1} label="áudio do post" />}
+      {song && <LazyMusic song={song} />}
       {p.poll_options.length > 0 && <Poll postId={p.id} options={p.poll_options} />}
       <div className="border-t border-border pt-2">
         <Comments
