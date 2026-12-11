@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { postHasSomething, spotifyColumns } from "./posts";
+import { postHasSomething, songColumns } from "./posts";
 
 const empty = { letters: 0, images: 0, sticker: false, audio: false, music: false };
 
@@ -14,20 +14,29 @@ describe("posts", () => {
     expect(postHasSomething({ ...empty, music: true })).toBe(true);
   });
 
-  it("guarda uma faixa do Spotify sem YouTube nem escolha de trecho", () => {
-    const cols = spotifyColumns({ id: "11dFghVXANMlKmJXsNCbNl", title: "Cut To The Feeling" });
+  it("guarda a prévia buscada pelo nome e o trecho escolhido", () => {
+    const cols = songColumns({
+      id: 1440783617,
+      title: "Cut To The Feeling",
+      artist: "Carly Rae Jepsen",
+      previewUrl: "https://audio-ssl.itunes.apple.com/preview.m4a",
+      artworkUrl: "https://is1-ssl.mzstatic.com/cover.jpg",
+      start: 7,
+      length: 20,
+    });
     expect(cols).toMatchObject({
-      music_spotify_id: "11dFghVXANMlKmJXsNCbNl",
+      music_spotify_id: null,
       music_title: "Cut To The Feeling",
+      music_artist: "Carly Rae Jepsen",
       music_youtube_id: null,
-      music_track_id: null,
-      music_preview_url: null,
-      music_start: 0,
-      music_length: 30,
+      music_track_id: 1440783617,
+      music_preview_url: "https://audio-ssl.itunes.apple.com/preview.m4a",
+      music_start: 7,
+      music_length: 20,
     });
   });
 
   it("post sem música não guarda nada de música", () => {
-    expect(spotifyColumns(null)).toMatchObject({ music_spotify_id: null, music_youtube_id: null, music_track_id: null, music_title: null });
+    expect(songColumns(null)).toMatchObject({ music_spotify_id: null, music_youtube_id: null, music_track_id: null, music_title: null });
   });
 });

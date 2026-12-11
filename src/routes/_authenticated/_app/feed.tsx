@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PostList } from "@/components/post-list";
 import { AudioField, type AudioTake, StickerField } from "@/components/post-extras";
-import { SpotifyPicker } from "@/components/spotify-music";
+import { MusicPicker, type ProfileSong } from "@/components/profile-music";
 import { QuizForm } from "@/components/quiz-form";
 import { useContentExtras } from "@/components/content-feed";
 import { QuizBrowser } from "@/components/quiz-list";
@@ -21,8 +21,7 @@ import { WikiForm, WikiGrid } from "@/components/wiki";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadAudio } from "@/lib/audio";
 import { uploadImage } from "@/lib/media";
-import { postHasSomething, spotifyColumns } from "@/lib/posts";
-import type { SpotifyTrack } from "@/lib/spotify";
+import { postHasSomething, songColumns } from "@/lib/posts";
 import { useMe } from "@/lib/me";
 import { plainText, POST_MAX_CHARS } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
@@ -80,7 +79,7 @@ function Feed() {
   const [poll, setPoll] = useState<string[] | null>(null);
   const [stickerId, setStickerId] = useState<string | null>(null);
   const [audio, setAudio] = useState<AudioTake | null>(null);
-  const [song, setSong] = useState<SpotifyTrack | null>(null);
+  const [song, setSong] = useState<ProfileSong | null>(null);
   const [musicOpen, setMusicOpen] = useState(false);
   const [tab, setTab] = useState<"all" | "following" | "saved">("all");
   // A draft being continued: its id, its saved image and the text the editor starts with.
@@ -194,7 +193,7 @@ function Feed() {
           sticker_id: stickerId,
           audio_url,
           audio_seconds: audio?.seconds ?? null,
-          ...spotifyColumns(song),
+          ...songColumns(song),
         })
         .select("id")
         .single();
@@ -367,7 +366,7 @@ function Feed() {
           </button>
           {musicOpen && (
             <div className="w-full rounded-md border border-border bg-muted/40 p-3">
-              <SpotifyPicker value={song} onChange={setSong} />
+              <MusicPicker value={song} onChange={setSong} searchOnly removeLabel="Tirar a música do post" />
             </div>
           )}
           <Button

@@ -192,3 +192,4 @@
 - [x] Post com áudio gravado
 - [x] Post com música (mesma busca da música do perfil)
 - [x] Trocar a música dos posts para a prévia de 30 segundos do Spotify, sem YouTube
+- [x] Música dos posts: buscar pelo nome e usar o player do perfil, sem colar link

@@ -399,8 +399,8 @@ function Trimmer({ song, onChange }: { song: ProfileSong; onChange: (song: Profi
   );
 }
 
-/** Search for a song and choose which part of its preview the profile plays. */
-export function MusicPicker({ value, onChange, removeLabel = "Tirar a música do perfil" }: { value: ProfileSong | null; onChange: (song: ProfileSong | null) => void; removeLabel?: string }) {
+/** Search for a song and choose its excerpt; posts can hide the YouTube link field. */
+export function MusicPicker({ value, onChange, removeLabel = "Tirar a música do perfil", searchOnly = false }: { value: ProfileSong | null; onChange: (song: ProfileSong | null) => void; removeLabel?: string; searchOnly?: boolean }) {
   const [term, setTerm] = useState("");
   const [results, setResults] = useState<Song[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -443,31 +443,35 @@ export function MusicPicker({ value, onChange, removeLabel = "Tirar a música do
           </Button>
         </>
       )}
-      <div className="space-y-1">
-        <p className="text-sm font-bold">Música inteira: cole o link do YouTube</p>
-        <div className="flex gap-2">
-          <Input
-            value={link}
-            onChange={(e) => setLink(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                applyLink();
-              }
-            }}
-            placeholder="https://www.youtube.com/watch?v=…"
-            aria-label="Link da música no YouTube"
-          />
-          <Button type="button" variant="outline" disabled={loadingLink} onClick={applyLink}>
-            <Link2 /> {loadingLink ? "Abrindo…" : "Usar"}
-          </Button>
+      {!searchOnly && (
+        <div className="space-y-1">
+          <p className="text-sm font-bold">Música inteira: cole o link do YouTube</p>
+          <div className="flex gap-2">
+            <Input
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  applyLink();
+                }
+              }}
+              placeholder="https://www.youtube.com/watch?v=…"
+              aria-label="Link da música no YouTube"
+            />
+            <Button type="button" variant="outline" disabled={loadingLink} onClick={applyLink}>
+              <Link2 /> {loadingLink ? "Abrindo…" : "Usar"}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Você vê a música inteira e escolhe até {MUSIC_MAX_LENGTH} segundos dela.</p>
         </div>
-        <p className="text-xs text-muted-foreground">Você vê a música inteira e escolhe até {MUSIC_MAX_LENGTH} segundos dela.</p>
-      </div>
+      )}
       <div>
-        <p className="text-sm font-bold">Ou busque pelo nome</p>
+        <p className="text-sm font-bold">{searchOnly ? "Busque pelo nome" : "Ou busque pelo nome"}</p>
         <p className="text-xs text-muted-foreground">
-          Pela busca só existe uma amostra de 30 s de cada música; você escolhe o trecho dentro dela. Para escolher qualquer parte da música inteira, use o link do YouTube acima.
+          {searchOnly
+            ? "A prévia gratuita tem 30 segundos. Arraste as alças para escolher o trecho que vai tocar no post."
+            : "Pela busca só existe uma amostra de 30 s de cada música; você escolhe o trecho dentro dela. Para escolher qualquer parte da música inteira, use o link do YouTube acima."}
         </p>
       </div>
       <div className="flex gap-2">
