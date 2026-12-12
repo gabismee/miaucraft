@@ -43,12 +43,7 @@ function Support() {
     refetchInterval: 10000,
     queryFn: async () => {
       if (!me) return [];
-      const { data, error } = await supabase
-        .from("support_tickets")
-        .select("*")
-        .eq("author_id", me.id)
-        .order("created_at", { ascending: false })
-        .limit(100);
+      const { data, error } = await supabase.rpc("get_support_tickets", { _mine: true });
       if (error) throw error;
       return data;
     },
@@ -84,7 +79,7 @@ function Support() {
       <div>
         <h1 className="title-marker text-3xl font-bold">Suporte</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Aqui é anônimo: só a administração vê e responde, e o seu nick não aparece no pedido.
+          Seu pedido é privado: outros membros não têm acesso. Só os ADMs podem ver o seu nome; você pode acompanhar e responder aqui.
         </p>
       </div>
       <form

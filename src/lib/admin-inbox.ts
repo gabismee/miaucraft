@@ -14,7 +14,7 @@ export function useAdminInbox() {
       const [members, reports, tickets] = await Promise.all([
         admin ? supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending") : Promise.resolve({ count: 0, error: null }),
         supabase.from("message_reports").select("id", { count: "exact", head: true }).eq("status", "pendente"),
-        supabase.from("support_tickets").select("id", { count: "exact", head: true }).in("status", ["aberto", "em_andamento"]),
+        admin ? supabase.from("support_tickets").select("id", { count: "exact", head: true }).in("status", ["aberto", "em_andamento"]) : supabase.rpc("get_support_tickets", { _mine: false }).then(({ data, error }) => ({ count: data?.filter((ticket) => ticket.status !== "resolvido").length ?? 0, error })),
       ]);
       for (const result of [members, reports, tickets]) if (result.error) throw result.error;
       return { members: members.count ?? 0, reports: reports.count ?? 0, tickets: tickets.count ?? 0 };

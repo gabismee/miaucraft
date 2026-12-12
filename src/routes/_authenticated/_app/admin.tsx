@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { timeAgo, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
-import { ticketLabel } from "@/lib/support";
+import { ticketLabel, supportSenderLabel } from "@/lib/support";
 import { removeMember } from "@/lib/admin.functions";
 import { useAdminInbox } from "@/lib/admin-inbox";
 import { dayStart, LOG_GROUPS, logText } from "@/lib/admin-log";
@@ -448,17 +448,15 @@ function Reports() {
 }
 
 function Tickets() {
+  const { data: me } = useMe();
   const qc = useQueryClient();
   const [pendingOnly, setPendingOnly] = useState(true);
   const tickets = useQuery({
-    queryKey: ["all-tickets"],
+    queryKey: ["all-tickets", me?.id, me?.role],
+    enabled: !!me,
     refetchInterval: 10000,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("support_tickets")
-        .select("id, kind, title, description, status, staff_response, attachment_url, attachment_name, created_at")
-        .order("created_at", { ascending: false })
-        .limit(200);
+      const { data, error } = await supabase.rpc("get_support_tickets", { _mine: false });
       if (error) throw error;
       return data;
     },
@@ -466,10 +464,7 @@ function Tickets() {
 
   const update = useMutation({
     mutationFn: async (v: { id: string; status: string }) => {
-      const { error } = await supabase
-        .from("support_tickets")
-        .update({ status: v.status })
-        .eq("id", v.id);
+      const { error } = await supabase.rpc("manage_support_ticket", { _ticket: v.id, _status: v.status });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -483,7 +478,7 @@ function Tickets() {
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("support_tickets").delete().eq("id", id);
+      const { error } = await supabase.rpc("manage_support_ticket", { _ticket: id, _delete: true });
       if (error) throw new Error("Não foi possível apagar o pedido.");
     },
     onSuccess: () => {
@@ -501,6 +496,7 @@ function Tickets() {
         <Button size="sm" variant={!pendingOnly ? "secondary" : "outline"} aria-pressed={!pendingOnly} onClick={() => setPendingOnly(false)}>Todos</Button>
       </li>
       {tickets.isLoading && <li><Loading /></li>}
+      {tickets.isError && <li className="text-sm text-destructive">Não foi possível carregar os pedidos.</li>}
       {tickets.data?.filter((t) => !pendingOnly || t.status !== "resolvido").length === 0 && <li className="py-8 text-center text-muted-foreground">{pendingOnly ? "Nenhum pedido em aberto." : "Nenhum pedido."}</li>}
       {tickets.data?.filter((t) => !pendingOnly || t.status !== "resolvido").map((t) => (
         <TicketRow key={t.id} ticket={t} onSave={(status) => update.mutate({ id: t.id, status })} saving={update.isPending}
@@ -527,17 +523,19 @@ function TicketRow({
     attachment_url: string | null;
     attachment_name: string;
     created_at: string;
+    author_name: string | null;
   };
   onSave: (status: string) => void;
   onDelete: () => void;
   saving: boolean;
 }) {
+  const { data: me } = useMe();
   const [status, setStatus] = useState(ticket.status);
   return (
     <li className="space-y-2 rounded-sm border border-border bg-card p-3">
       <p className="text-xs text-muted-foreground">
         <span className="font-semibold text-secondary-foreground">{ticketLabel(ticket.kind)}</span> ·{" "}
-        Anônimo · {timeAgo(ticket.created_at)}
+        {supportSenderLabel(me?.role ?? "user", ticket.author_name)} · {timeAgo(ticket.created_at)}
       </p>
       <h3 className="font-sans text-base font-semibold">{ticket.title}</h3>
       {ticket.description && <p className="whitespace-pre-wrap break-words text-sm">{ticket.description}</p>}

@@ -9,7 +9,7 @@ import { timeAgo } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/errors";
 import { useMe } from "@/lib/me";
-import { canReplyToTicket } from "@/lib/support";
+import { canReplyToTicket, supportSenderLabel } from "@/lib/support";
 
 export function SupportConversation({ ticketId, status, legacyResponse }: {
   ticketId: string;
@@ -20,20 +20,15 @@ export function SupportConversation({ ticketId, status, legacyResponse }: {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [content, setContent] = useState("");
-  const key = ["support-messages", ticketId, me?.id];
+  const key = ["support-messages", ticketId, me?.id, me?.role];
   const messages = useQuery({
     queryKey: key,
     enabled: open && !!me,
     refetchInterval: 5000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("support_messages")
-        .select("id, author_id, content, staff, created_at")
-        .eq("ticket_id", ticketId)
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(200);
+      const { data, error } = await supabase.rpc("get_support_messages", { _ticket: ticketId });
       if (error) throw error;
-      return data.reverse();
+      return data;
     },
   });
   const send = useMutation({
@@ -74,7 +69,7 @@ export function SupportConversation({ ticketId, status, legacyResponse }: {
         {messages.data?.map((message) => <li key={message.id} className="border-l-2 border-border pl-3 text-sm">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <strong className={message.staff ? "text-primary" : "text-foreground"}>
-              {message.staff ? "Equipe" : "Solicitante"}{message.author_id === me?.id ? " (você)" : ""}
+              {supportSenderLabel(me?.role ?? "user", message.author_name, message.staff, message.is_own)}
             </strong>
             <time className="text-muted-foreground" dateTime={message.created_at} title={new Date(message.created_at).toLocaleString("pt-BR")}>{timeAgo(message.created_at)}</time>
           </div>

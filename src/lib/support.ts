@@ -19,3 +19,9 @@ export const ticketLabel = (kind: string) =>
 export function canReplyToTicket(status: string): boolean {
   return status === "aberto" || status === "em_andamento";
 }
+
+/** Names are supplied by protected database functions, never public profile lookups. */
+export function supportSenderLabel(role: string, name: string | null, staff = false, isOwn = false): string {
+  const label = role === "admin" && name ? name : staff ? "Equipe" : "Solicitante";
+  return `${label}${isOwn ? " (você)" : ""}`;
+}

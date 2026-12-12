@@ -2467,6 +2467,7 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["app_role"]; _user: string }
         Returns: undefined
       }
+      can_access_support: { Args: { _ticket: string }; Returns: boolean }
       can_join_voice: { Args: { _community: string }; Returns: boolean }
       can_manage_community: { Args: { _community: string }; Returns: boolean }
       can_write_wall: { Args: { _profile: string }; Returns: boolean }
@@ -2476,6 +2477,32 @@ export type Database = {
         Returns: undefined
       }
       get_quiz_edit: { Args: { _quiz: string }; Returns: Json }
+      get_support_messages: {
+        Args: { _ticket: string }
+        Returns: {
+          author_name: string
+          content: string
+          created_at: string
+          id: string
+          is_own: boolean
+          staff: boolean
+        }[]
+      }
+      get_support_tickets: {
+        Args: { _mine?: boolean }
+        Returns: {
+          attachment_name: string
+          attachment_url: string
+          author_name: string
+          created_at: string
+          description: string
+          id: string
+          kind: string
+          staff_response: string
+          status: string
+          title: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2490,6 +2517,10 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      manage_support_ticket: {
+        Args: { _delete?: boolean; _status?: string; _ticket: string }
+        Returns: undefined
+      }
       play_quiz: { Args: { _answers: number[]; _quiz: string }; Returns: Json }
       remove_community_member: {
         Args: { _community: string; _user: string }

@@ -1,6 +1,6 @@
 # Lib
 
-- Support conversations are immutable `support_messages` rows scoped by RLS to the ticket owner and staff; the database sets the staff flag and checks the ticket is open. Both screens share `SupportConversation`, polling only expanded threads; legacy `staff_response` remains readable. Why: private two-way replies retain their history without forged staff messages.
+- Support conversations are immutable `support_messages` rows; reads use `get_support_tickets`/`get_support_messages`, masking names and attachment paths for moderators, with raw reads owner/admin-only. Staff changes use `manage_support_ticket`; the database sets the staff flag and checks the ticket is open. Both screens share `SupportConversation`, polling expanded threads; legacy responses remain readable. Why: retain private history and moderator replies without forged staff messages or identity leaks.
 
 - Community voice uses browser WebRTC audio with owner-checked RPCs for temporary sessions and recipient-only signals; each community has the fixed channels of `VOICE_CHANNELS`, and the one active call lives in `VoiceCallProvider` (app shell), so it survives page changes and ends on leaving, signing out or closing the site. Muting others is listener-only state (`hearsParticipant`). Why: no recording, membership is checked outside the browser, and nobody can silence someone for everyone.
 

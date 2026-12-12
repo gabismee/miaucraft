@@ -207,3 +207,7 @@
 - [x] Guardar mensagens da equipe e do solicitante no mesmo pedido, com acesso privado
 - [x] Mostrar e enviar respostas nas telas de suporte e administração
 - [x] Verificar conversa, atualização e privacidade com duas contas
+
+## Identidade no suporte
+- [x] Mostrar o nome de quem enviou somente aos ADMs, preservando respostas privadas
+- [x] Verificar a proteção para ADM, moderador, solicitante e outros membros
