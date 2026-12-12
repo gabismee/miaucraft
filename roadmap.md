@@ -202,3 +202,8 @@
 ## Áudio nos comentários
 - [x] Comentar e responder com áudio nos posts, quizzes e wikis, com prévia antes do envio
 - [x] Verificar envio, reprodução e persistência após recarregar
+
+## Conversa no suporte
+- [x] Guardar mensagens da equipe e do solicitante no mesmo pedido, com acesso privado
+- [x] Mostrar e enviar respostas nas telas de suporte e administração
+- [x] Verificar conversa, atualização e privacidade com duas contas

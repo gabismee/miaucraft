@@ -5,6 +5,7 @@ import { Paperclip, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AttachmentLink } from "@/components/attachment-link";
+import { SupportConversation } from "@/components/support-conversation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -39,11 +40,13 @@ function Support() {
   const tickets = useQuery({
     queryKey: ["my-tickets", me?.id],
     enabled: !!me,
+    refetchInterval: 10000,
     queryFn: async () => {
+      if (!me) return [];
       const { data, error } = await supabase
         .from("support_tickets")
         .select("*")
-        .eq("author_id", me!.id)
+        .eq("author_id", me.id)
         .order("created_at", { ascending: false })
         .limit(100);
       if (error) throw error;
@@ -148,12 +151,7 @@ function Support() {
           <h3 className="font-sans text-base font-semibold">{t.title}</h3>
           {t.description && <p className="whitespace-pre-wrap break-words text-sm">{t.description}</p>}
           {t.attachment_url && <AttachmentLink path={t.attachment_url} name={t.attachment_name} />}
-          {t.staff_response && (
-            <p className="whitespace-pre-wrap rounded-sm border-l-4 border-primary bg-muted p-3 text-sm">
-              <span className="font-semibold text-primary">Resposta da equipe: </span>
-              {t.staff_response}
-            </p>
-          )}
+          <SupportConversation ticketId={t.id} status={t.status} legacyResponse={t.staff_response} />
         </article>
       ))}
     </div>

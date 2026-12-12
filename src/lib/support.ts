@@ -14,3 +14,8 @@ export type TicketKind = keyof typeof TICKET_KINDS;
 
 export const ticketLabel = (kind: string) =>
   kind in TICKET_KINDS ? TICKET_KINDS[kind as TicketKind].label : "Suporte";
+
+/** Mirrors the database's allowed conversation states. */
+export function canReplyToTicket(status: string): boolean {
+  return status === "aberto" || status === "em_andamento";
+}

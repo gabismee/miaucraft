@@ -8,9 +8,9 @@ import { Headset, ShieldAlert, Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AttachmentLink } from "@/components/attachment-link";
+import { SupportConversation } from "@/components/support-conversation";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { timeAgo, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { ticketLabel } from "@/lib/support";
@@ -452,6 +452,7 @@ function Tickets() {
   const [pendingOnly, setPendingOnly] = useState(true);
   const tickets = useQuery({
     queryKey: ["all-tickets"],
+    refetchInterval: 10000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("support_tickets")
@@ -464,16 +465,17 @@ function Tickets() {
   });
 
   const update = useMutation({
-    mutationFn: async (v: { id: string; status: string; staff_response: string }) => {
+    mutationFn: async (v: { id: string; status: string }) => {
       const { error } = await supabase
         .from("support_tickets")
-        .update({ status: v.status, staff_response: v.staff_response })
+        .update({ status: v.status })
         .eq("id", v.id);
       if (error) throw error;
     },
     onSuccess: () => {
       toast.success("Pedido atualizado.");
       qc.invalidateQueries({ queryKey: ["all-tickets"] });
+      qc.invalidateQueries({ queryKey: ["my-tickets"] });
       qc.invalidateQueries({ queryKey: ["admin-inbox"] });
     },
     onError,
@@ -501,7 +503,7 @@ function Tickets() {
       {tickets.isLoading && <li><Loading /></li>}
       {tickets.data?.filter((t) => !pendingOnly || t.status !== "resolvido").length === 0 && <li className="py-8 text-center text-muted-foreground">{pendingOnly ? "Nenhum pedido em aberto." : "Nenhum pedido."}</li>}
       {tickets.data?.filter((t) => !pendingOnly || t.status !== "resolvido").map((t) => (
-        <TicketRow key={t.id} ticket={t} onSave={(status, staff_response) => update.mutate({ id: t.id, status, staff_response })}
+        <TicketRow key={t.id} ticket={t} onSave={(status) => update.mutate({ id: t.id, status })} saving={update.isPending}
           onDelete={() => remove.mutate(t.id)}
         />
       ))}
@@ -513,8 +515,10 @@ function TicketRow({
   ticket,
   onSave,
   onDelete,
+  saving,
 }: {
   ticket: {
+    id: string;
     title: string;
     description: string;
     kind: string;
@@ -524,11 +528,11 @@ function TicketRow({
     attachment_name: string;
     created_at: string;
   };
-  onSave: (status: string, response: string) => void;
+  onSave: (status: string) => void;
   onDelete: () => void;
+  saving: boolean;
 }) {
   const [status, setStatus] = useState(ticket.status);
-  const [response, setResponse] = useState(ticket.staff_response);
   return (
     <li className="space-y-2 rounded-sm border border-border bg-card p-3">
       <p className="text-xs text-muted-foreground">
@@ -538,21 +542,15 @@ function TicketRow({
       <h3 className="font-sans text-base font-semibold">{ticket.title}</h3>
       {ticket.description && <p className="whitespace-pre-wrap break-words text-sm">{ticket.description}</p>}
       {ticket.attachment_url && <AttachmentLink path={ticket.attachment_url} name={ticket.attachment_name} />}
-      <Textarea
-        value={response}
-        onChange={(e) => setResponse(e.target.value)}
-        placeholder="Resposta para o membro…"
-        rows={2}
-        maxLength={2000}
-      />
+      <SupportConversation ticketId={ticket.id} status={ticket.status} legacyResponse={ticket.staff_response} />
       <div className="flex flex-wrap gap-2">
         <select aria-label="Situação do pedido" className="field w-auto" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="aberto">Aberto</option>
           <option value="em_andamento">Em andamento</option>
           <option value="resolvido">Resolvido</option>
         </select>
-        <Button size="sm" onClick={() => onSave(status, response.trim())}>
-          Salvar
+        <Button size="sm" disabled={saving} onClick={() => onSave(status)}>
+          Salvar situação
         </Button>
         <Button
           size="sm"
