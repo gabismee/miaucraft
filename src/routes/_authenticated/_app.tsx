@@ -4,6 +4,7 @@ import { ChevronDown, UserRound, type LucideIcon, Hourglass, Images, Megaphone, 
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import logo from "@/assets/smiaup-logo.png.asset.json";
+import { VoiceCallBar } from "@/components/community-voice";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { NotificationBell } from "@/components/notification-bell";
 import { RoleBadge } from "@/components/role-badge";
@@ -23,6 +24,7 @@ import { friendlyError } from "@/lib/errors";
 import { entryScreen, useBlockedIds, useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
 import { OnlineProvider } from "@/lib/presence";
+import { VoiceCallProvider } from "@/lib/voice-call";
 import { useUnread } from "@/lib/unread";
 import { cn } from "@/lib/utils";
 
@@ -260,7 +262,10 @@ function AppShell() {
       <main className="mx-auto max-w-5xl px-4 pt-6 pb-24 md:pb-6">
         <AnnouncementBanner />
         <OnlineProvider myId={me.id}>
-          <Outlet />
+          <VoiceCallProvider userId={me.id}>
+            <Outlet />
+            <VoiceCallBar />
+          </VoiceCallProvider>
         </OnlineProvider>
       </main>
     </div>

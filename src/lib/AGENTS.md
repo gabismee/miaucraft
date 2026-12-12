@@ -1,6 +1,6 @@
 # Lib
 
-- Community voice uses browser WebRTC audio with owner-checked RPCs for temporary sessions and recipient-only signals; leaving the chat stops all tracks. Why: no recording, and membership is checked outside the browser.
+- Community voice uses browser WebRTC audio with owner-checked RPCs for temporary sessions and recipient-only signals; each community has the fixed channels of `VOICE_CHANNELS`, and the one active call lives in `VoiceCallProvider` (app shell), so it survives page changes and ends on leaving, signing out or closing the site. Muting others is listener-only state (`hearsParticipant`). Why: no recording, membership is checked outside the browser, and nobody can silence someone for everyone.
 
 - Post comment likes are separate owner-writable rows; post comment author embeds name their direct foreign key. Why: one like per member, and the new many-to-many relationship otherwise makes author reads ambiguous.
 

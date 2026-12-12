@@ -12,6 +12,21 @@ export type VoiceParticipant = z.infer<typeof peerSchema> & { connected: boolean
 type Signal = z.infer<typeof signalSchema>;
 type Remote = { connection: RTCPeerConnection; candidates: RTCIceCandidateInit[]; stream?: MediaStream };
 
+/** A community has this many separate calls. The database enforces the same range. */
+export const VOICE_CHANNELS = [1, 2, 3] as const;
+export const voiceChannelName = (channel: number) => `Call ${channel}`;
+
+/** Muting is local: it only decides what this listener hears, never what others hear. */
+export const hearsParticipant = (userId: string, mutedAll: boolean, mutedUsers: ReadonlySet<string>) => !mutedAll && !mutedUsers.has(userId);
+
+const overviewSchema = z.array(z.object({ channel: z.number(), user_id: z.string().uuid(), muted: z.boolean() }));
+export type VoiceOverview = z.infer<typeof overviewSchema>;
+export async function fetchVoiceOverview(communityId: string): Promise<VoiceOverview> {
+  const { data, error } = await supabase.rpc("voice_overview", { _community: communityId });
+  if (error) throw error;
+  return overviewSchema.parse(data);
+}
+
 export const initiatesVoice = (localSession: string, remoteSession: string) => localSession < remoteSession;
 
 /** Audio stays peer-to-peer. Only short-lived, recipient-scoped signaling reaches the database. */
@@ -27,14 +42,14 @@ export class VoiceRoom {
   private failures = 0;
   private muted = false;
 
-  constructor(private communityId: string, private onParticipants: (peers: VoiceParticipant[]) => void, private onError: (message: string) => void, private onEnded: () => void) {}
+  constructor(private communityId: string, private channel: number, private onParticipants: (peers: VoiceParticipant[]) => void, private onError: (message: string) => void, private onEnded: () => void) {}
 
   async start() {
     if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) throw new Error("Este navegador não permite chamadas de voz. Abra o site em um navegador atualizado.");
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
       if (this.closed) { this.stopTracks(); return false; }
-      const { error } = await supabase.rpc("voice_join", { _community: this.communityId, _session: this.session });
+      const { error } = await supabase.rpc("voice_join", { _community: this.communityId, _session: this.session, _channel: this.channel });
       if (error) throw new Error(error.message);
       this.joined = true;
       if (this.closed) { await supabase.rpc("voice_leave", { _session: this.session }); return false; }

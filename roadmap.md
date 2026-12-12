@@ -193,3 +193,8 @@
 - [x] Post com música (mesma busca da música do perfil)
 - [x] Trocar a música dos posts para a prévia de 30 segundos do Spotify, sem YouTube
 - [x] Música dos posts: buscar pelo nome e usar o player do perfil, sem colar link
+
+## Calls: mutar, 3 calls e continuar fora da página
+- [x] Mutar uma pessoa ou todos na call (só para quem mutou)
+- [x] 3 calls por comunidade
+- [x] Call continua ao navegar pelo site ou trocar de aba

@@ -2179,6 +2179,7 @@ export type Database = {
       }
       voice_sessions: {
         Row: {
+          channel: number
           community_id: string
           last_seen: string
           muted: boolean
@@ -2187,6 +2188,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          channel?: number
           community_id: string
           last_seen?: string
           muted?: boolean
@@ -2194,6 +2196,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          channel?: number
           community_id?: string
           last_seen?: string
           muted?: boolean
@@ -2483,11 +2486,14 @@ export type Database = {
         }
         Returns: undefined
       }
-      voice_join: {
-        Args: { _community: string; _session: string }
-        Returns: undefined
-      }
+      voice_join:
+        | { Args: { _community: string; _session: string }; Returns: undefined }
+        | {
+            Args: { _channel: number; _community: string; _session: string }
+            Returns: undefined
+          }
       voice_leave: { Args: { _session: string }; Returns: undefined }
+      voice_overview: { Args: { _community: string }; Returns: Json }
       voice_send: {
         Args: { _payload: Json; _recipient: string; _session: string }
         Returns: undefined
