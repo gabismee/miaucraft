@@ -26,6 +26,7 @@ import { songOf } from "@/components/profile-edit";
 import { LazyMusic } from "@/components/profile-music";
 import { SpotifyMusic } from "@/components/spotify-music";
 import { AudioMessage } from "@/components/voice-message";
+import { CommentAudio } from "@/components/comment-audio";
 import { ProfilePinButton } from "@/components/profile-pin";
 import { RichEditor, RichText } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
@@ -538,7 +539,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
       const { data, error } = await supabase
         .from("post_comments")
         .select(
-          "id, content, created_at, edited_at, author_id, reply_to, author:profiles!post_comments_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)",
+          "id, content, audio_url, audio_seconds, created_at, edited_at, author_id, reply_to, author:profiles!post_comments_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)",
         )
         .eq("post_id", postId)
         .order("created_at")
@@ -607,6 +608,16 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
     onError: fail,
   });
 
+  const addAudio = async (audio: { audio_url: string; audio_seconds: number }, replyTo: string | null) => {
+    if (!me) throw new Error("Entre na sua conta para comentar.");
+    const { error } = await supabase.from("post_comments").insert({
+      post_id: postId, author_id: me.id, content: "", reply_to: replyTo, ...audio,
+    });
+    if (error) throw error;
+    if (replyTo) { setReply(null); setReplyText(""); }
+    refresh();
+  };
+
   const remove = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("post_comments").delete().eq("id", id);
@@ -647,7 +658,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
         <div className="flex items-start justify-between gap-2">
           <AuthorLine author={c.author} at={c.created_at} />
           <div className="flex gap-2">
-            {me && c.author_id === me.id && (
+            {me && c.author_id === me.id && !c.audio_url && (
               <button aria-label="Editar comentário" onClick={() => setEditing({ id: c.id, text: c.content })}>
                 <Pencil className="size-4 text-muted-foreground hover:text-primary" />
               </button>
@@ -688,6 +699,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
             {c.edited_at && <span className="text-xs text-muted-foreground"> (editado)</span>}
           </p>
         )}
+        {c.audio_url && c.audio_seconds && <AudioMessage path={c.audio_url} seconds={c.audio_seconds} label="áudio do comentário" className="mt-2" />}
         <div className="mt-2 flex items-center gap-1">
           <LikeButton
             liked={liked}
@@ -749,6 +761,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
                     maxLength={1000}
                     onChange={(e) => setReplyText(e.target.value)}
                   />
+                  {me && <CommentAudio key={reply.rootId} userId={me.id} disabled={add.isPending} onSave={(audio) => addAudio(audio, c.id)} />}
                   <div className="flex justify-end gap-2">
                     <Button type="button" size="sm" variant="ghost" onClick={() => setReply(null)}>
                       Cancelar
@@ -762,18 +775,20 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
             </div>
           ))}
           <form
-            className="flex gap-2"
+            className="flex flex-wrap gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               add.mutate({ content: text, replyTo: null });
             }}
           >
             <Input
+              className="min-w-0 flex-1"
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Escreva um comentário…"
               maxLength={1000}
             />
+            {me && <CommentAudio userId={me.id} disabled={add.isPending} onSave={(audio) => addAudio(audio, null)} />}
             <Button type="submit" disabled={add.isPending || !text.trim()}>
               Enviar
             </Button>

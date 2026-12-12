@@ -14,6 +14,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/me";
 import { canModerate } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
+import { CommentAudio } from "@/components/comment-audio";
+import { AudioMessage } from "@/components/voice-message";
 
 export type ContentKind = "quiz" | "wiki";
 
@@ -168,7 +170,7 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
     queryFn: async () => {
       const { data, error } = await supabase
         .from("content_comments")
-        .select("id, content, created_at, edited_at, author_id, reply_to, author:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)")
+        .select("id, content, audio_url, audio_seconds, created_at, edited_at, author_id, reply_to, author:profiles!content_comments_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)")
         .eq(column(kind), id)
         .order("created_at")
         .limit(300);
@@ -211,6 +213,15 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
     onError: fail,
   });
 
+  const addAudio = async (audio: { audio_url: string; audio_seconds: number }) => {
+    if (!me) throw new Error("Entre na sua conta para comentar.");
+    const row = { author_id: me.id, content: "", reply_to: replyTo, ...audio };
+    const { error } = await supabase.from("content_comments").insert(kind === "quiz" ? { quiz_id: id, ...row } : { wiki_id: id, ...row });
+    if (error) throw error;
+    setReplyTo(null);
+    refresh();
+  };
+
   const remove = useMutation({
     mutationFn: async (commentId: string) => {
       const { error } = await supabase.from("content_comments").delete().eq("id", commentId);
@@ -230,19 +241,21 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
         <MessageSquare className="size-5 text-primary" /> {total} {total === 1 ? "comentário" : "comentários"}
       </h2>
       <form
-        className="flex gap-2"
+        className="flex flex-wrap gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           add.mutate();
         }}
       >
         <Input
+          className="min-w-0 flex-1"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={replyTo ? "Escreva uma resposta…" : "Escreva um comentário…"}
           aria-label="Novo comentário"
           maxLength={1000}
         />
+        {me && !replyTo && <CommentAudio userId={me.id} disabled={add.isPending} onSave={addAudio} />}
         <Button type="submit" disabled={add.isPending || !text.trim()}>
           {replyTo ? "Responder" : "Enviar"}
         </Button>
@@ -260,7 +273,7 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
             <div className="flex items-start justify-between gap-2">
               <AuthorLine author={c.author} at={c.created_at} />
               <div className="flex gap-2">
-                {me && c.author_id === me.id && (
+                {me && c.author_id === me.id && !c.audio_url && (
                   <button aria-label="Editar comentário" onClick={() => setEditing({ id: c.id, text: c.content })}>
                     <Pencil className="size-4 text-muted-foreground hover:text-primary" />
                   </button>
@@ -313,6 +326,7 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
                 {c.edited_at && <span className="text-xs text-muted-foreground"> (editado)</span>}
               </p>
             )}
+            {c.audio_url && c.audio_seconds && <AudioMessage path={c.audio_url} seconds={c.audio_seconds} label="áudio do comentário" className="mt-2" />}
           </div>
           {repliesOf(c.id).map((r) => (
             <div key={r.id} className="rounded-sm bg-muted/60 p-3 pl-4 border-l-2 border-l-primary/40">
@@ -322,7 +336,7 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground">resposta</p>
                 </div>
                 <div className="flex gap-2">
-                  {me && r.author_id === me.id && (
+                  {me && r.author_id === me.id && !r.audio_url && (
                     <button aria-label="Editar resposta" onClick={() => setEditing({ id: r.id, text: r.content })}>
                       <Pencil className="size-4 text-muted-foreground hover:text-primary" />
                     </button>
@@ -343,6 +357,7 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
                 {r.content}
                 {r.edited_at && <span className="text-xs text-muted-foreground"> (editado)</span>}
               </p>
+              {r.audio_url && r.audio_seconds && <AudioMessage path={r.audio_url} seconds={r.audio_seconds} label="áudio da resposta" className="mt-2" />}
             </div>
           ))}
           {replyTo === c.id && (
@@ -363,6 +378,7 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
                 maxLength={1000}
                 autoFocus
               />
+              {me && <CommentAudio key={c.id} userId={me.id} disabled={add.isPending} onSave={addAudio} />}
               <div className="flex justify-end gap-2">
                 <Button type="button" size="sm" variant="ghost" onClick={() => setReplyTo(null)}>
                   Cancelar

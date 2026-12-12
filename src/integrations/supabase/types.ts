@@ -288,6 +288,8 @@ export type Database = {
       }
       content_comments: {
         Row: {
+          audio_seconds: number | null
+          audio_url: string | null
           author_id: string
           content: string
           created_at: string
@@ -299,6 +301,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          audio_seconds?: number | null
+          audio_url?: string | null
           author_id: string
           content: string
           created_at?: string
@@ -309,6 +313,8 @@ export type Database = {
           wiki_id?: string | null
         }
         Update: {
+          audio_seconds?: number | null
+          audio_url?: string | null
           author_id?: string
           content?: string
           created_at?: string
@@ -1439,6 +1445,8 @@ export type Database = {
       }
       post_comments: {
         Row: {
+          audio_seconds: number | null
+          audio_url: string | null
           author_id: string
           content: string
           created_at: string
@@ -1449,6 +1457,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          audio_seconds?: number | null
+          audio_url?: string | null
           author_id: string
           content: string
           created_at?: string
@@ -1458,6 +1468,8 @@ export type Database = {
           reply_to?: string | null
         }
         Update: {
+          audio_seconds?: number | null
+          audio_url?: string | null
           author_id?: string
           content?: string
           created_at?: string

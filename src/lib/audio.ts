@@ -39,3 +39,20 @@ export async function uploadAudio(userId: string, blob: Blob): Promise<string> {
   if (error) throw error;
   return path;
 }
+
+/** Upload only when accepted; remove the file if saving its comment fails. */
+export async function saveCommentAudio(
+  userId: string,
+  take: { blob: Blob; seconds: number },
+  save: (audio: { audio_url: string; audio_seconds: number }) => Promise<void>,
+): Promise<void> {
+  if (!Number.isInteger(take.seconds) || take.seconds < 1 || take.seconds > MAX_AUDIO_SECONDS)
+    throw new Error("O áudio precisa ter entre 1 segundo e 2 minutos.");
+  const path = await uploadAudio(userId, take.blob);
+  try {
+    await save({ audio_url: path, audio_seconds: take.seconds });
+  } catch (error) {
+    await supabase.storage.from("media").remove([path]);
+    throw error;
+  }
+}

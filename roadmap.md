@@ -198,3 +198,7 @@
 - [x] Mutar uma pessoa ou todos na call (só para quem mutou)
 - [x] 3 calls por comunidade
 - [x] Call continua ao navegar pelo site ou trocar de aba
+
+## Áudio nos comentários
+- [x] Comentar e responder com áudio nos posts, quizzes e wikis, com prévia antes do envio
+- [x] Verificar envio, reprodução e persistência após recarregar
