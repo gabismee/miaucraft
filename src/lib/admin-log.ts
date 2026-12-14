@@ -39,6 +39,9 @@ export function logText({ action, target, detail }: LogEntry): { text: string; q
   if (action === "member_banned") return { text: `baniu ${who}`, quote: "" };
   if (action === "member_pending") return { text: `voltou ${who} para a fila de espera`, quote: "" };
   if (action === "member_removed") return { text: `removeu a conta de ${who}`, quote: "" };
+  if (action === "recovery_approved") return { text: `liberou a recuperação de senha de ${who}`, quote: "" };
+  if (action === "recovery_rejected") return { text: `recusou a recuperação de senha de ${who}`, quote: "" };
+  if (action === "recovery_completed") return { text: `confirmou a recuperação de senha de ${who}`, quote: "" };
   if (action === "role_admin") return { text: `colocou ${who} como ADM`, quote: "" };
   if (action === "role_moderator") return { text: `colocou ${who} como moderador`, quote: "" };
   if (action === "role_user") return { text: `tirou o cargo de ${who}`, quote: "" };
@@ -56,6 +59,7 @@ export function logText({ action, target, detail }: LogEntry): { text: string; q
 
 /** The groups the log can be filtered by; each one covers the actions whose code starts with a prefix. */
 export const LOG_GROUPS = [
+  { id: "recuperacao", label: "Recuperação de senha", prefixes: ["recovery_"] },
   { id: "membros", label: "Entrada, banimento e remoção", prefixes: ["member_"] },
   { id: "cargos", label: "Cargos", prefixes: ["role_"] },
   { id: "apagados", label: "Conteúdo apagado", prefixes: ["delete_"] },

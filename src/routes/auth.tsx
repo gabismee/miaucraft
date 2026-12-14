@@ -168,6 +168,7 @@ function AuthPage() {
             <ArrowRight aria-hidden="true" />
           </Button>
         </form>
+        {!asking && <Button asChild variant="link" className="mt-3 w-full"><Link to="/redefinir-senha">Esqueci minha senha</Link></Button>}
         {!first && (
           <Button
             variant="link"

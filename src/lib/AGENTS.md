@@ -1,5 +1,7 @@
 # Lib
 
+- Password recovery uses anonymous, rate-limited requests and admin-confirmed one-use codes; only hashes are stored, codes expire in one hour, and privileged Auth updates require an atomic service-only claim. Public recovery never changes approval or roles and invalidates outstanding codes on success. Why: synthetic e-mails cannot receive recovery links and nick-only resets would allow account theft.
+
 - Support conversations are immutable `support_messages` rows; reads use `get_support_tickets`/`get_support_messages`, masking names and attachment paths for moderators, with raw reads owner/admin-only. Staff changes use `manage_support_ticket`; the database sets the staff flag and checks the ticket is open. Both screens share `SupportConversation`, polling expanded threads; legacy responses remain readable. Why: retain private history and moderator replies without forged staff messages or identity leaks.
 
 - Community voice uses browser WebRTC audio with owner-checked RPCs for temporary sessions and recipient-only signals; each community has the fixed channels of `VOICE_CHANNELS`, and the one active call lives in `VoiceCallProvider` (app shell), so it survives page changes and ends on leaving, signing out or closing the site. Muting others is listener-only state (`hearsParticipant`). Why: no recording, membership is checked outside the browser, and nobody can silence someone for everyone.

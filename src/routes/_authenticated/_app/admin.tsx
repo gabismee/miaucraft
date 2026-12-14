@@ -9,6 +9,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { AttachmentLink } from "@/components/attachment-link";
 import { SupportConversation } from "@/components/support-conversation";
+import { PasswordRecoveryAdmin } from "@/components/password-recovery-admin";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { timeAgo, UserAvatar } from "@/components/user-avatar";
@@ -68,6 +69,7 @@ function Admin() {
       <Tabs value={tab ?? (admin ? "membros" : "denuncias")} onValueChange={setTab}>
         <TabsList className="h-auto flex-wrap">
           {admin && <TabsTrigger value="membros">Membros</TabsTrigger>}
+          {admin && <TabsTrigger value="senhas">Recuperação de senha</TabsTrigger>}
           <TabsTrigger value="denuncias">Denúncias</TabsTrigger>
           <TabsTrigger value="suporte">Suporte</TabsTrigger>
           <TabsTrigger value="log">Log</TabsTrigger>
@@ -80,6 +82,7 @@ function Admin() {
         <TabsContent value="denuncias">
           <Reports />
         </TabsContent>
+        {admin && <TabsContent value="senhas"><PasswordRecoveryAdmin /></TabsContent>}
         <TabsContent value="suporte">
           <Tickets />
         </TabsContent>

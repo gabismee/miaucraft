@@ -1,4 +1,6 @@
 # Roadmap — SmiauP
+- [x] Recuperação de senha sem e-mail: pedido público, liberação por ADM, código de uso único e nova senha
+- [x] Verificar recuperação completa e bloqueios de acesso com contas temporárias
 - [x] Corrigir erro ao curtir comentários e verificar curtir/descurtir após recarregar
 - [x] Editar quiz próprio: carregar perguntas, respostas e imagens, salvar e verificar na tela
 - [x] Banco de dados, regras de acesso e armazenamento de imagens

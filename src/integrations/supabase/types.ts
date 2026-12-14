@@ -1342,6 +1342,58 @@ export type Database = {
           },
         ]
       }
+      password_recoveries: {
+        Row: {
+          code_hash: string | null
+          created_at: string
+          decided_by: string | null
+          details: string
+          expires_at: string | null
+          id: string
+          login_name: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash?: string | null
+          created_at?: string
+          decided_by?: string | null
+          details: string
+          expires_at?: string | null
+          id?: string
+          login_name: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          code_hash?: string | null
+          created_at?: string
+          decided_by?: string | null
+          details?: string
+          expires_at?: string | null
+          id?: string
+          login_name?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "password_recoveries_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "password_recoveries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       poll_options: {
         Row: {
           id: string
@@ -2471,9 +2523,21 @@ export type Database = {
       can_join_voice: { Args: { _community: string }; Returns: boolean }
       can_manage_community: { Args: { _community: string }; Returns: boolean }
       can_write_wall: { Args: { _profile: string }; Returns: boolean }
+      claim_password_recovery: {
+        Args: { _hash: string; _login: string }
+        Returns: string
+      }
+      decide_password_recovery: {
+        Args: { _hash?: string; _id: string }
+        Returns: undefined
+      }
       delete_message: { Args: { _id: string }; Returns: undefined }
       edit_message: {
         Args: { _content: string; _id: string }
+        Returns: undefined
+      }
+      finish_password_recovery: {
+        Args: { _id: string; _success: boolean }
         Returns: undefined
       }
       get_quiz_edit: { Args: { _quiz: string }; Returns: Json }
@@ -2524,6 +2588,10 @@ export type Database = {
       play_quiz: { Args: { _answers: number[]; _quiz: string }; Returns: Json }
       remove_community_member: {
         Args: { _community: string; _user: string }
+        Returns: undefined
+      }
+      request_password_recovery: {
+        Args: { _details: string; _login: string }
         Returns: undefined
       }
       save_quiz_edit: {
