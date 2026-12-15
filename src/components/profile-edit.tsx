@@ -35,6 +35,8 @@ const TABS = [
 type ImageField = "avatar_url" | "cover_url" | "background_image_url";
 type ProfileRow = NonNullable<NonNullable<ReturnType<typeof useMe>["data"]>["profile"]>;
 
+const FRAME_CREATOR_IDS = AVATAR_FRAMES.map((frame) => frame.creator.profileId);
+
 /** The song stored on a profile row, if any. */
 export function songOf(p: Pick<ProfileRow, "music_track_id" | "music_title" | "music_artist" | "music_preview_url" | "music_artwork_url" | "music_start" | "music_length" | "music_youtube_id">): ProfileSong | null {
   if (p.music_youtube_id && p.music_title) {
@@ -65,6 +67,19 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
   const { data: me } = useMe();
   const qc = useQueryClient();
   const profile = me?.profile;
+  const { data: frameCreators } = useQuery({
+    queryKey: ["avatar-frame-creators", FRAME_CREATOR_IDS],
+    enabled: open,
+    staleTime: 60 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, display_name, avatar_url")
+        .in("id", FRAME_CREATOR_IDS);
+      if (error) return [];
+      return data ?? [];
+    },
+  });
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("about");
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
@@ -338,9 +353,26 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
                   {frameChoice(null, "Sem moldura")}
                   {AVATAR_FRAMES.map((frame) => frameChoice(frame.id, frame.label))}
                 </div>
-                {AVATAR_FRAMES.map((frame) => <p key={frame.id} className="text-xs text-muted-foreground">
-                  {frame.label} · Criador: <Link to="/membro/$userId" params={{ userId: frame.creator.profileId }} className="font-semibold text-primary underline underline-offset-2" onClick={() => onOpenChange(false)}>{frame.creator.name}</Link>
-                </p>)}
+                {AVATAR_FRAMES.filter((frame) => frame.id === avatarFrameId).map((frame) => {
+                  const creator = frameCreators?.find((p) => p.id === frame.creator.profileId);
+                  const creatorName = creator?.display_name ?? frame.creator.name;
+                  return (
+                    <div key={frame.id} className="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
+                      <UserAvatar name={creatorName} path={creator?.avatar_url ?? null} className="size-8 rounded-full" />
+                      <p className="min-w-0 text-xs text-muted-foreground">
+                        {frame.label} · Criador:{" "}
+                        <Link
+                          to="/membro/$userId"
+                          params={{ userId: frame.creator.profileId }}
+                          className="font-semibold text-primary underline underline-offset-2"
+                          onClick={() => onOpenChange(false)}
+                        >
+                          {creatorName}
+                        </Link>
+                      </p>
+                    </div>
+                  );
+                })}
               </fieldset>
               <fieldset className="space-y-2">
                 <legend className="text-sm font-bold">Cores do perfil</legend>
