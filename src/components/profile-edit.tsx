@@ -1,4 +1,5 @@
 import { MemberName } from "@/components/member-name";
+import { Link } from "@tanstack/react-router";
 import { UserAvatar } from "@/components/user-avatar";
 import { AVATAR_FRAMES, avatarFrame, type AvatarFrame } from "@/lib/avatar-frames";
 import { friendlyError } from "@/lib/errors";
@@ -192,14 +193,15 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
   const full = flags.length >= MAX_FLAGS;
 
   const frameChoice = (id: AvatarFrame | null, label: string) => (
-    <button
+    <Button
       key={id ?? "sem-moldura"}
       type="button"
+      variant="outline"
       role="radio"
       aria-checked={avatarFrameId === id}
       onClick={() => setAvatarFrameId(id)}
       className={cn(
-        "flex min-w-0 flex-col items-center gap-2 rounded-md border px-2 py-3 text-xs font-bold",
+        "h-auto min-w-0 flex-col items-center gap-2 whitespace-normal rounded-md border px-2 py-3 text-xs font-bold",
         avatarFrameId === id ? "border-primary bg-accent text-accent-foreground" : "border-border hover:bg-muted",
       )}
     >
@@ -210,7 +212,7 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
         className="size-16 rounded-full text-xl"
       />
       <span>{label}</span>
-    </button>
+    </Button>
   );
 
   return (
@@ -332,10 +334,13 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
               <fieldset className="space-y-2">
                 <legend className="text-sm font-bold">Moldura do avatar</legend>
                 <p className="text-xs text-muted-foreground">Escolha uma moldura para aparecer ao redor da sua foto no perfil.</p>
-                <div role="radiogroup" aria-label="Moldura do avatar" className="grid grid-cols-3 gap-2">
+                <div role="radiogroup" aria-label="Moldura do avatar" className="grid grid-cols-2 gap-2">
                   {frameChoice(null, "Sem moldura")}
                   {AVATAR_FRAMES.map((frame) => frameChoice(frame.id, frame.label))}
                 </div>
+                {AVATAR_FRAMES.map((frame) => <p key={frame.id} className="text-xs text-muted-foreground">
+                  {frame.label} · Criador: <Link to="/membro/$userId" params={{ userId: frame.creator.profileId }} className="font-semibold text-primary underline underline-offset-2" onClick={() => onOpenChange(false)}>{frame.creator.name}</Link>
+                </p>)}
               </fieldset>
               <fieldset className="space-y-2">
                 <legend className="text-sm font-bold">Cores do perfil</legend>

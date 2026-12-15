@@ -288,6 +288,13 @@
       "when": 1797299877241,
       "tag": "0040_profile_avatar_frames",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797372604933,
+      "tag": "0041_replace_avatar_wreaths_first_christmas",
+      "breakpoints": true
     }
   ]
 }

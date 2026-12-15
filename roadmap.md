@@ -1,5 +1,5 @@
 # Roadmap — SmiauP
-- [ ] Suporte: histórico dos atendimentos resolvidos, busca pelo nome para ADM e leitura das conversas anteriores
+- [x] Suporte: histórico dos atendimentos resolvidos, busca pelo nome para ADM e leitura das conversas anteriores
 - [x] Recuperação de senha sem e-mail: pedido público, liberação por ADM, código de uso único e nova senha
 - [x] Verificar recuperação completa e bloqueios de acesso com contas temporárias
 - [x] Corrigir erro ao curtir comentários e verificar curtir/descurtir após recarregar
@@ -220,3 +220,7 @@
 - [x] Escolher e pré-visualizar a moldura em Editar perfil; verificar salvamento e exibição
 - [x] Manter a foto redonda com a moldura e usar avatar redondo maior nos posts e demais listas
 - [x] Verificar moldura e foto redonda no perfil e no feed após recarregar
+
+## Troca das guirlandas
+- [x] Retirar as duas molduras antigas e adicionar Guirlanda 1°Natal com crédito ao perfil da Creft
+- [x] Verificar escolha, foto redonda, salvamento e crédito da nova guirlanda
