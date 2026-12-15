@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { timeAgo, UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
-import { ticketLabel, supportSenderLabel } from "@/lib/support";
+import { ticketLabel, supportSenderLabel, matchesSupportTicket, type SupportView } from "@/lib/support";
 import { removeMember } from "@/lib/admin.functions";
 import { useAdminInbox } from "@/lib/admin-inbox";
 import { dayStart, LOG_GROUPS, logText } from "@/lib/admin-log";
@@ -453,7 +453,8 @@ function Reports() {
 function Tickets() {
   const { data: me } = useMe();
   const qc = useQueryClient();
-  const [pendingOnly, setPendingOnly] = useState(true);
+  const [view, setView] = useState<SupportView>("abertos");
+  const [search, setSearch] = useState("");
   const tickets = useQuery({
     queryKey: ["all-tickets", me?.id, me?.role],
     enabled: !!me,
@@ -492,16 +493,20 @@ function Tickets() {
     onError,
   });
 
+  const visibleTickets = tickets.data?.filter((ticket) => matchesSupportTicket(ticket, view, search));
+
   return (
     <ul className="space-y-2">
-      <li className="flex gap-2 pb-2">
-        <Button size="sm" variant={pendingOnly ? "secondary" : "outline"} aria-pressed={pendingOnly} onClick={() => setPendingOnly(true)}>Em aberto</Button>
-        <Button size="sm" variant={!pendingOnly ? "secondary" : "outline"} aria-pressed={!pendingOnly} onClick={() => setPendingOnly(false)}>Todos</Button>
+      <li className="flex flex-wrap gap-2 pb-2">
+        <Button size="sm" variant={view === "abertos" ? "secondary" : "outline"} aria-pressed={view === "abertos"} onClick={() => setView("abertos")}>Em aberto</Button>
+        <Button size="sm" variant={view === "historico" ? "secondary" : "outline"} aria-pressed={view === "historico"} onClick={() => setView("historico")}>Histórico de atendimentos</Button>
+        <Button size="sm" variant={view === "todos" ? "secondary" : "outline"} aria-pressed={view === "todos"} onClick={() => setView("todos")}>Todos</Button>
+        <input type="search" className="field min-w-0 basis-full" aria-label="Buscar suporte" placeholder={me?.role === "admin" ? "Buscar por nome, título ou descrição…" : "Buscar por título ou descrição…"} value={search} onChange={(event) => setSearch(event.target.value)} />
       </li>
       {tickets.isLoading && <li><Loading /></li>}
       {tickets.isError && <li className="text-sm text-destructive">Não foi possível carregar os pedidos.</li>}
-      {tickets.data?.filter((t) => !pendingOnly || t.status !== "resolvido").length === 0 && <li className="py-8 text-center text-muted-foreground">{pendingOnly ? "Nenhum pedido em aberto." : "Nenhum pedido."}</li>}
-      {tickets.data?.filter((t) => !pendingOnly || t.status !== "resolvido").map((t) => (
+      {visibleTickets?.length === 0 && <li className="py-8 text-center text-muted-foreground">{search.trim() ? "Nenhum pedido encontrado." : view === "historico" ? "Nenhum atendimento resolvido." : view === "abertos" ? "Nenhum pedido em aberto." : "Nenhum pedido."}</li>}
+      {visibleTickets?.map((t) => (
         <TicketRow key={t.id} ticket={t} onSave={(status) => update.mutate({ id: t.id, status })} saving={update.isPending}
           onDelete={() => remove.mutate(t.id)}
         />
@@ -538,7 +543,7 @@ function TicketRow({
     <li className="space-y-2 rounded-sm border border-border bg-card p-3">
       <p className="text-xs text-muted-foreground">
         <span className="font-semibold text-secondary-foreground">{ticketLabel(ticket.kind)}</span> ·{" "}
-        {supportSenderLabel(me?.role ?? "user", ticket.author_name)} · {timeAgo(ticket.created_at)}
+        <strong className="text-foreground">{supportSenderLabel(me?.role ?? "user", ticket.author_name)}</strong> · <time dateTime={ticket.created_at} title={new Date(ticket.created_at).toLocaleString("pt-BR")}>{new Date(ticket.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} · {timeAgo(ticket.created_at)}</time>
       </p>
       <h3 className="font-sans text-base font-semibold">{ticket.title}</h3>
       {ticket.description && <p className="whitespace-pre-wrap break-words text-sm">{ticket.description}</p>}

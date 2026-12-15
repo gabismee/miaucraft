@@ -1,4 +1,5 @@
 # Roadmap — SmiauP
+- [ ] Suporte: histórico dos atendimentos resolvidos, busca pelo nome para ADM e leitura das conversas anteriores
 - [x] Recuperação de senha sem e-mail: pedido público, liberação por ADM, código de uso único e nova senha
 - [x] Verificar recuperação completa e bloqueios de acesso com contas temporárias
 - [x] Corrigir erro ao curtir comentários e verificar curtir/descurtir após recarregar

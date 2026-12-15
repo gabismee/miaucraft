@@ -25,3 +25,14 @@ export function supportSenderLabel(role: string, name: string | null, staff = fa
   const label = role === "admin" && name ? name : staff ? "Equipe" : "Solicitante";
   return `${label}${isOwn ? " (você)" : ""}`;
 }
+
+export type SupportView = "abertos" | "historico" | "todos";
+
+/** Search only identity already returned by the protected support functions. */
+export function matchesSupportTicket(ticket: { status: string; title: string; description: string; author_name: string | null }, view: SupportView, search: string): boolean {
+  if (view === "abertos" && ticket.status === "resolvido") return false;
+  if (view === "historico" && ticket.status !== "resolvido") return false;
+  const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  const wanted = normalize(search.trim());
+  return !wanted || [ticket.title, ticket.description, ticket.author_name ?? ""].some((text) => normalize(text).includes(wanted));
+}
