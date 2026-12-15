@@ -296,7 +296,7 @@ export function StickerDialog({ stickerId, onClose }: { stickerId: string | null
       const { data, error } = await supabase
         .from("stickers")
         .select(
-          "id, image_url, name, saves_count, author_id, author:profiles!stickers_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), sticker_saves(user_id)",
+          "id, image_url, name, saves_count, author_id, author:profiles!stickers_author_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font), sticker_saves(user_id)",
         )
         .eq("id", stickerId!)
         .maybeSingle();
@@ -323,7 +323,7 @@ export function StickerDialog({ stickerId, onClose }: { stickerId: string | null
               onClick={onClose}
               className="flex items-center gap-3 rounded-md p-2 hover:bg-muted"
             >
-              <UserAvatar name={s.author?.display_name ?? "Jogador"} path={s.author?.avatar_url ?? null} className="size-10 rounded-full" />
+              <UserAvatar name={s.author?.display_name ?? "Jogador"} path={s.author?.avatar_url ?? null} frame={s.author?.avatar_frame ?? null} className="size-10 rounded-full" />
               <span className="min-w-0">
                 <span className="block text-xs text-muted-foreground">Criado por</span>
                 <span className="flex items-center gap-1 text-sm font-bold">

@@ -33,7 +33,7 @@ export function useQuizzes() {
       const { data, error } = await supabase
         .from("quizzes")
         .select(
-          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), quiz_questions(id), quiz_plays(count), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
+          "id, title, description, image_url, created_at, author_id, author:profiles!quizzes_author_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font), quiz_questions(id), quiz_plays(count), content_likes(user_id), content_reposts(user_id), content_saves(user_id), content_comments(count)",
         )
         .order("created_at", { ascending: false })
         .limit(200);
@@ -110,7 +110,8 @@ export function QuizCard({ quiz: q }: { quiz: QuizRow }) {
           <UserAvatar
             name={q.author?.display_name ?? "Jogador"}
             path={q.author?.avatar_url ?? null}
-            className="size-5 rounded-full"
+            frame={q.author?.avatar_frame ?? null}
+            className="size-8 rounded-full"
           />
           <MemberName profile={q.author} /> · {count} {count === 1 ? "pergunta" : "perguntas"}
         </p>
@@ -146,7 +147,7 @@ export function QuizBrowser({ search }: { search: string }) {
       const { data, error } = await supabase
         .from("quiz_plays")
         .select(
-          "quiz_id, user_id, score, created_at, profile:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)",
+          "quiz_id, user_id, score, created_at, profile:profiles(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font)",
         )
         .limit(5000);
       if (error) throw error;

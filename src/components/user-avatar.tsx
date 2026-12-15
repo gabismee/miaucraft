@@ -9,7 +9,7 @@ import { avatarFrame } from "@/lib/avatar-frames";
 import type { NameLook } from "@/lib/name-style";
 import { cn } from "@/lib/utils";
 
-export type Author = ({ id: string; display_name: string; avatar_url: string | null } & NameLook) | null;
+export type Author = ({ id: string; display_name: string; avatar_url: string | null; avatar_frame?: string | null } & NameLook) | null;
 
 export function UserAvatar({
   name,
@@ -25,9 +25,9 @@ export function UserAvatar({
   const url = useSignedUrl(path);
   const selectedFrame = avatarFrame(frame);
   return (
-    <Avatar className={cn("size-9 rounded-sm border border-border", selectedFrame && "overflow-visible", className)}>
-      {url ? <AvatarImage src={url} alt={name} className="object-cover" /> : null}
-      <AvatarFallback className="rounded-sm bg-secondary font-display text-secondary-foreground">
+    <Avatar className={cn("size-11 rounded-full border border-border", selectedFrame && "overflow-visible", className)}>
+      {url ? <AvatarImage src={url} alt={name} className="rounded-full object-cover" /> : null}
+      <AvatarFallback className="rounded-full bg-secondary font-display text-secondary-foreground">
         {name.slice(0, 1).toUpperCase()}
       </AvatarFallback>
       {selectedFrame && (
@@ -51,7 +51,7 @@ export function AuthorLine({ author, at }: { author: Author; at: string }) {
   const name = author?.display_name ?? "Jogador";
   return (
     <div className="flex items-center gap-2">
-      <UserAvatar name={name} path={author?.avatar_url ?? null} />
+      <UserAvatar name={name} path={author?.avatar_url ?? null} frame={author?.avatar_frame ?? null} />
       <div className="min-w-0 leading-tight">
         {author ? (
           <span className="flex items-center gap-1">

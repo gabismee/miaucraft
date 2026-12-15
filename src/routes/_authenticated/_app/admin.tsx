@@ -285,7 +285,7 @@ function Members({ myId, pendingOnly, onPendingChange }: { myId: string; pending
       {members.isLoading && <li><Loading /></li>}
       {sorted.map((m) => (
         <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card p-3">
-          <UserAvatar name={m.display_name} path={m.avatar_url} />
+          <UserAvatar name={m.display_name} path={m.avatar_url} frame={m.avatar_frame} />
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold">
               {m.display_name} {m.id === myId && <span className="text-xs text-muted-foreground">(você)</span>}

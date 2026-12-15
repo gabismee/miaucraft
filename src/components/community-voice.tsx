@@ -65,7 +65,7 @@ export function CommunityVoice({ communityId, userId, isMember }: { communityId:
                 const mine = p.id === userId;
                 const silenced = active && !mine && (voice.mutedAll || voice.mutedUsers.has(p.id));
                 return <div key={p.id} className="flex min-w-0 max-w-full items-center gap-1.5 text-xs">
-                  <UserAvatar name={profile.display_name} path={profile.avatar_url} className="size-6" />
+                  <UserAvatar name={profile.display_name} path={profile.avatar_url} frame={profile.avatar_frame ?? null} className="size-6" />
                   <span className={cn("max-w-36 truncate", silenced && "opacity-50")}><MemberName profile={profile} />{mine && " (você)"}</span>
                   {p.micOff ? <MicOff aria-label="Microfone desligado" className="size-3 text-muted-foreground" /> : <Mic aria-label="Microfone ligado" className="size-3 text-primary" />}
                   {!p.connected && <span className="text-muted-foreground">Conectando…</span>}

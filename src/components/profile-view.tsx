@@ -305,7 +305,7 @@ function FollowList({
       const { data, error } = await supabase
         .from("follows")
         .select(
-          "follower:profiles!follows_follower_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), following:profiles!follows_following_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)",
+          "follower:profiles!follows_follower_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font), following:profiles!follows_following_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font)",
         )
         .eq(kind === "followers" ? "following_id" : "follower_id", userId)
         .order("created_at", { ascending: false })
@@ -336,7 +336,7 @@ function FollowList({
                 onClick={onClose}
                 className="flex items-center gap-3 rounded-sm p-2 font-bold hover:bg-muted"
               >
-                <UserAvatar name={p.display_name} path={p.avatar_url} className="rounded-full" />
+                <UserAvatar name={p.display_name} path={p.avatar_url} frame={p.avatar_frame} className="rounded-full" />
                 <MemberName profile={p} className="truncate" />
                 <AdminCrown userId={p.id} />
               </Link>

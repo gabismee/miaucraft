@@ -58,7 +58,7 @@ function Forum() {
       const { data, error } = await supabase
         .from("forum_topics")
         .select(
-          "id, title, body, category, server, created_at, author:profiles!forum_topics_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), forum_replies(count), forum_topic_votes(user_id, value)",
+          "id, title, body, category, server, created_at, author:profiles!forum_topics_author_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font), forum_replies(count), forum_topic_votes(user_id, value)",
         )
         .order("created_at", { ascending: false })
         .limit(200);
@@ -110,7 +110,7 @@ function Forum() {
     <div className="mx-auto grid max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="space-y-3">
         <div className="flex items-center gap-3 rounded-sm border border-border bg-card p-2">
-          {me && <UserAvatar name={me.profile?.display_name ?? "?"} path={me.profile?.avatar_url ?? null} className="rounded-full" />}
+          {me && <UserAvatar name={me.profile?.display_name ?? "?"} path={me.profile?.avatar_url ?? null} frame={me.profile?.avatar_frame ?? null} className="rounded-full" />}
           <button
             type="button"
             onClick={() => setOpen(true)}

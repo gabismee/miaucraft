@@ -170,7 +170,7 @@ export function ContentComments({ kind, id }: { kind: ContentKind; id: string })
     queryFn: async () => {
       const { data, error } = await supabase
         .from("content_comments")
-        .select("id, content, audio_url, audio_seconds, created_at, edited_at, author_id, reply_to, author:profiles!content_comments_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)")
+        .select("id, content, audio_url, audio_seconds, created_at, edited_at, author_id, reply_to, author:profiles!content_comments_author_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font)")
         .eq(column(kind), id)
         .order("created_at")
         .limit(300);

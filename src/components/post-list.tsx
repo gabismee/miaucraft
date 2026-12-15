@@ -43,7 +43,7 @@ import { cn } from "@/lib/utils";
 const fail = (e: unknown) => toast.error(friendlyError(e));
 
 const POST_SELECT =
-  "id, content, image_url, sticker_id, sticker:stickers(id, image_url, name), audio_url, audio_seconds, music_track_id, music_title, music_artist, music_preview_url, music_artwork_url, music_youtube_id, music_spotify_id, music_start, music_length, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), post_comments(count), post_likes(user_id), post_saves(user_id), post_images(id, image_url, position), poll_options(id, label, position, poll_votes(user_id, voter:profiles(display_name)))";
+  "id, content, image_url, sticker_id, sticker:stickers(id, image_url, name), audio_url, audio_seconds, music_track_id, music_title, music_artist, music_preview_url, music_artwork_url, music_youtube_id, music_spotify_id, music_start, music_length, created_at, edited_at, author_id, repost_of, author:profiles!posts_author_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font), post_comments(count), post_likes(user_id), post_saves(user_id), post_images(id, image_url, position), poll_options(id, label, position, poll_votes(user_id, voter:profiles(display_name)))";
 
 type PostRow = {
   id: string;
@@ -539,7 +539,7 @@ function Comments({ postId, count, actions }: { postId: string; count: number; a
       const { data, error } = await supabase
         .from("post_comments")
         .select(
-          "id, content, audio_url, audio_seconds, created_at, edited_at, author_id, reply_to, author:profiles!post_comments_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)",
+          "id, content, audio_url, audio_seconds, created_at, edited_at, author_id, reply_to, author:profiles!post_comments_author_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font)",
         )
         .eq("post_id", postId)
         .order("created_at")

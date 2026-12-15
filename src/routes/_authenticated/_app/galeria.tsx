@@ -41,7 +41,7 @@ function useGallery() {
       const { data, error } = await supabase
         .from("gallery_images")
         .select(
-          "id, image_url, caption, created_at, author_id, author:profiles!gallery_images_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), likes:gallery_likes(user_id), comments:gallery_comments(id)",
+          "id, image_url, caption, created_at, author_id, author:profiles!gallery_images_author_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font), likes:gallery_likes(user_id), comments:gallery_comments(id)",
         )
         .order("created_at", { ascending: false })
         .limit(120);
@@ -198,7 +198,7 @@ function Comments({ imageId }: { imageId: string }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("gallery_comments")
-        .select("id, content, created_at, author_id, author:profiles!gallery_comments_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)")
+        .select("id, content, created_at, author_id, author:profiles!gallery_comments_author_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font)")
         .eq("image_id", imageId)
         .order("created_at")
         .limit(300);
@@ -239,7 +239,7 @@ function Comments({ imageId }: { imageId: string }) {
         {comments.data?.length === 0 && <li className="text-sm text-muted-foreground">Nenhum comentário ainda.</li>}
         {comments.data?.map((c) => (
           <li key={c.id} className="flex gap-2">
-            <UserAvatar name={c.author?.display_name ?? "Jogador"} path={c.author?.avatar_url ?? null} className="size-7 rounded-full" />
+            <UserAvatar name={c.author?.display_name ?? "Jogador"} path={c.author?.avatar_url ?? null} frame={c.author?.avatar_frame ?? null} className="size-7 rounded-full" />
             <div className="min-w-0 flex-1 rounded-sm bg-muted px-3 py-1.5 text-sm">
               <p className="text-xs text-muted-foreground">
                 <MemberName profile={c.author} className="font-bold text-foreground" /> <AdminCrown userId={c.author?.id} /> · {timeAgo(c.created_at)}

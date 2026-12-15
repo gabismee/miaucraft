@@ -217,3 +217,5 @@
 ## Molduras do avatar
 - [x] Adicionar as molduras vermelha e verde, disponíveis para todos os membros
 - [x] Escolher e pré-visualizar a moldura em Editar perfil; verificar salvamento e exibição
+- [x] Manter a foto redonda com a moldura e usar avatar redondo maior nos posts e demais listas
+- [x] Verificar moldura e foto redonda no perfil e no feed após recarregar

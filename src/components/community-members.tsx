@@ -159,7 +159,7 @@ export function CommunityMembers({
                 const sent = !!invited.data?.includes(p.id);
                 return (
                   <li key={p.id} className="flex items-center gap-3 rounded-md p-2">
-                    <UserAvatar name={p.display_name} path={p.avatar_url} className="size-9 rounded-full" />
+                    <UserAvatar name={p.display_name} path={p.avatar_url} frame={p.avatar_frame} className="size-9 rounded-full" />
                     <MemberName profile={p} className="min-w-0 flex-1 truncate text-sm font-bold" />
                     <Button
                       size="sm"
@@ -193,7 +193,7 @@ export function CommunityMembers({
                     className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-muted"
                   >
                     <span className="relative shrink-0">
-                      <UserAvatar name={name} path={m.profile?.avatar_url ?? null} className={cn("size-10 rounded-full", !isOnline && "opacity-60")} />
+                      <UserAvatar name={name} path={m.profile?.avatar_url ?? null} frame={m.profile?.avatar_frame ?? null} className={cn("size-10 rounded-full", !isOnline && "opacity-60")} />
                       <span
                         className={cn(
                           "absolute right-0 bottom-0 size-3 rounded-full border-2 border-background",

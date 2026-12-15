@@ -39,7 +39,7 @@ export function EventsPanel({ filter, showPast }: { filter: ServerFilter; showPa
     queryFn: async () => {
       const { data, error } = await supabase
         .from("events")
-        .select("*, event_attendees(user_id, profile:profiles(id, display_name, avatar_url, name_color, name_color_2, name_font)), event_likes(user_id)")
+        .select("*, event_attendees(user_id, profile:profiles(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font)), event_likes(user_id)")
         .order("starts_at")
         .limit(300);
       if (error) throw error;
@@ -201,7 +201,7 @@ export function EventsPanel({ filter, showPast }: { filter: ServerFilter; showPa
                       params={{ userId: a.user_id }}
                       className="flex items-center gap-1.5 rounded-full border border-border bg-background py-0.5 pr-2.5 pl-0.5 text-xs font-bold hover:border-primary"
                     >
-                      <UserAvatar name={a.profile?.display_name ?? "Jogador"} path={a.profile?.avatar_url ?? null} className="size-6 rounded-full" />
+                      <UserAvatar name={a.profile?.display_name ?? "Jogador"} path={a.profile?.avatar_url ?? null} frame={a.profile?.avatar_frame ?? null} className="size-6 rounded-full" />
                       <MemberName profile={a.profile} />
                     </Link>
                   </li>

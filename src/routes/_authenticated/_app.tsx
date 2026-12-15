@@ -208,7 +208,7 @@ function AppShell() {
                 aria-label="Menu da conta"
                 className="flex items-center gap-2 rounded-full border border-border bg-background py-1 pr-2 pl-1 hover:border-primary"
               >
-                <UserAvatar name={name} path={me.profile?.avatar_url ?? null} className="size-8 rounded-full" />
+                <UserAvatar name={name} path={me.profile?.avatar_url ?? null} frame={me.profile?.avatar_frame ?? null} className="size-8 rounded-full" />
                 <span className="hidden max-w-40 items-center gap-1 truncate text-sm font-bold sm:flex">
                   {name} <RoleBadge role={me.role} />
                 </span>

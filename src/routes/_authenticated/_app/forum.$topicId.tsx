@@ -59,7 +59,7 @@ function Topic() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("forum_topics")
-        .select("*, author:profiles!forum_topics_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), forum_topic_votes(user_id, value)")
+        .select("*, author:profiles!forum_topics_author_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font), forum_topic_votes(user_id, value)")
         .eq("id", topicId)
         .maybeSingle();
       if (error) throw error;
@@ -73,7 +73,7 @@ function Topic() {
       const { data, error } = await supabase
         .from("forum_replies")
         .select(
-          "id, body, created_at, author_id, parent_id, author:profiles!forum_replies_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), forum_reply_votes(user_id, value)",
+          "id, body, created_at, author_id, parent_id, author:profiles!forum_replies_author_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font), forum_reply_votes(user_id, value)",
         )
         .eq("topic_id", topicId)
         .order("created_at")
@@ -175,7 +175,7 @@ function Topic() {
     return (
       <div key={r.id} className="flex gap-2">
         <div className="flex flex-col items-center">
-          <UserAvatar name={name} path={r.author?.avatar_url ?? null} className="size-7 rounded-full text-xs" />
+          <UserAvatar name={name} path={r.author?.avatar_url ?? null} frame={r.author?.avatar_frame ?? null} className="size-7 rounded-full text-xs" />
           <button
             type="button"
             aria-label={closed ? "Mostrar conversa" : "Esconder conversa"}

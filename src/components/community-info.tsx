@@ -237,7 +237,7 @@ export function CommunityInfo({
                   params={{ userId: creator.user_id }}
                   className="flex w-fit items-center gap-2 text-sm font-bold hover:text-primary"
                 >
-                  <UserAvatar name={creator.profile?.display_name ?? "Jogador"} path={creator.profile?.avatar_url ?? null} className="size-7 rounded-full" />
+                  <UserAvatar name={creator.profile?.display_name ?? "Jogador"} path={creator.profile?.avatar_url ?? null} frame={creator.profile?.avatar_frame ?? null} className="size-7 rounded-full" />
                   <MemberName profile={creator.profile} />
                   <AdminCrown userId={creator.user_id} />
                 </Link>
@@ -249,7 +249,7 @@ export function CommunityInfo({
               <div className="flex flex-wrap items-center gap-1.5">
                 {list.slice(0, 10).map((m) => (
                   <Link key={m.user_id} to="/membro/$userId" params={{ userId: m.user_id }} title={m.profile?.display_name ?? "Jogador"}>
-                    <UserAvatar name={m.profile?.display_name ?? "Jogador"} path={m.profile?.avatar_url ?? null} className="size-9 rounded-full" />
+                    <UserAvatar name={m.profile?.display_name ?? "Jogador"} path={m.profile?.avatar_url ?? null} frame={m.profile?.avatar_frame ?? null} className="size-9 rounded-full" />
                   </Link>
                 ))}
                 {list.length > 10 && <span className="text-xs font-bold text-muted-foreground">+{list.length - 10}</span>}

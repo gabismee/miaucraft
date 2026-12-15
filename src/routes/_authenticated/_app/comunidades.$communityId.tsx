@@ -93,7 +93,7 @@ export const Route = createFileRoute("/_authenticated/_app/comunidades/$communit
 });
 
 const MESSAGE_SELECT =
-  "id, content, image_url, audio_url, audio_seconds, sticker_id, sticker:stickers(id, image_url), pinned, deleted, edited_at, created_at, author_id, reply_to, mentions, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font), message_reactions(emoji, user_id), message_favorites(user_id), message_poll_options(id, label, position, message_poll_votes(user_id, voter:profiles(display_name)))";
+  "id, content, image_url, audio_url, audio_seconds, sticker_id, sticker:stickers(id, image_url), pinned, deleted, edited_at, created_at, author_id, reply_to, mentions, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font), message_reactions(emoji, user_id), message_favorites(user_id), message_poll_options(id, label, position, message_poll_votes(user_id, voter:profiles(display_name)))";
 
 type Message = {
   id: string;
@@ -261,7 +261,7 @@ function Chat() {
       const { data, error } = await supabase
         .from("messages")
         .select(
-          "id, content, created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font)",
+          "id, content, created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font)",
         )
         .eq("community_id", communityId)
         .eq("deleted", false)
@@ -280,7 +280,7 @@ function Chat() {
       const { data, error } = await supabase
         .from("message_favorites")
         .select(
-          "created_at, message:messages!inner(id, content, image_url, audio_url, audio_seconds, sticker:stickers(id, image_url), created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, name_color, name_color_2, name_font))",
+          "created_at, message:messages!inner(id, content, image_url, audio_url, audio_seconds, sticker:stickers(id, image_url), created_at, author_id, author:profiles!messages_author_id_fkey(id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font))",
         )
         .eq("message.community_id", communityId)
         .eq("message.deleted", false)
@@ -858,6 +858,7 @@ function Chat() {
                 <UserAvatar
                   name={m.author?.display_name ?? "Jogador"}
                   path={m.author?.avatar_url ?? null}
+                  frame={m.author?.avatar_frame ?? null}
                   className="size-8"
                 />
                 <div className="min-w-0 flex-1">
@@ -902,6 +903,7 @@ function Chat() {
                 <UserAvatar
                   name={m.author?.display_name ?? "Jogador"}
                   path={m.author?.avatar_url ?? null}
+                  frame={m.author?.avatar_frame ?? null}
                   className="size-8"
                 />
                 <div className="min-w-0">
@@ -935,7 +937,7 @@ function Chat() {
                 id={`msg-${m.id}`}
                 className={cn("flex gap-2 rounded-sm p-1 transition-colors", marksMe && !m.deleted && "bg-accent/60")}
               >
-                <UserAvatar name={authorName} path={m.author?.avatar_url ?? null} className="size-8" />
+                <UserAvatar name={authorName} path={m.author?.avatar_url ?? null} frame={m.author?.avatar_frame ?? null} className="size-8" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted-foreground">
                     <span className={mine ? "font-semibold text-primary" : "font-semibold text-foreground"}>
@@ -1224,7 +1226,7 @@ function Chat() {
                     onClick={() => pickMention(p.display_name)}
                     className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm font-bold hover:bg-muted"
                   >
-                    <UserAvatar name={p.display_name} path={p.avatar_url} className="size-6 rounded-full" />
+                    <UserAvatar name={p.display_name} path={p.avatar_url} frame={p.avatar_frame} className="size-6 rounded-full" />
                     <span className="truncate">{p.display_name}</span>
                   </button>
                 </li>
