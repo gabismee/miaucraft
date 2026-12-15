@@ -5,6 +5,7 @@ import { ptBR } from "date-fns/locale";
 import { AdminCrown } from "@/components/role-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useSignedUrl } from "@/lib/media";
+import { avatarFrame } from "@/lib/avatar-frames";
 import type { NameLook } from "@/lib/name-style";
 import { cn } from "@/lib/utils";
 
@@ -13,19 +14,31 @@ export type Author = ({ id: string; display_name: string; avatar_url: string | n
 export function UserAvatar({
   name,
   path,
+  frame,
   className,
 }: {
   name: string;
   path: string | null;
+  frame?: string | null;
   className?: string;
 }) {
   const url = useSignedUrl(path);
+  const selectedFrame = avatarFrame(frame);
   return (
-    <Avatar className={cn("size-9 rounded-sm border border-border", className)}>
+    <Avatar className={cn("size-9 rounded-sm border border-border", selectedFrame && "overflow-visible", className)}>
       {url ? <AvatarImage src={url} alt={name} className="object-cover" /> : null}
       <AvatarFallback className="rounded-sm bg-secondary font-display text-secondary-foreground">
         {name.slice(0, 1).toUpperCase()}
       </AvatarFallback>
+      {selectedFrame && (
+        <img
+          src={selectedFrame.image}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          className="pointer-events-none absolute -inset-[9%] z-10 size-[118%] max-w-none object-contain"
+        />
+      )}
     </Avatar>
   );
 }

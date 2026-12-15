@@ -156,7 +156,11 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
             <UserAvatar
               name={m.display_name}
               path={m.avatar_url}
-              className="-mt-14 size-28 shrink-0 rounded-full border-4 border-card text-4xl ring-2 ring-primary"
+              frame={m.avatar_frame}
+              className={cn(
+                "-mt-14 size-28 shrink-0 rounded-full border-4 border-card text-4xl",
+                !m.avatar_frame && "ring-2 ring-primary",
+              )}
             />
             {m.thought && (
               <p

@@ -1,4 +1,6 @@
 import { MemberName } from "@/components/member-name";
+import { UserAvatar } from "@/components/user-avatar";
+import { AVATAR_FRAMES, avatarFrame, type AvatarFrame } from "@/lib/avatar-frames";
 import { friendlyError } from "@/lib/errors";
 import { NAME_FONTS } from "@/lib/name-style";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -70,6 +72,7 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
   const [nameColor, setNameColor] = useState<string | null>(null);
   const [nameColor2, setNameColor2] = useState<string | null>(null);
   const [nameFont, setNameFont] = useState<string | null>(null);
+  const [avatarFrameId, setAvatarFrameId] = useState<AvatarFrame | null>(null);
   const [flags, setFlags] = useState<string[]>([]);
   const [accent, setAccent] = useState<string | null>(null);
   const [background, setBackground] = useState<string | null>(null);
@@ -86,6 +89,7 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
     setNameColor(profile.name_color);
     setNameColor2(profile.name_color ? profile.name_color_2 : null);
     setNameFont(profile.name_font);
+    setAvatarFrameId(avatarFrame(profile.avatar_frame)?.id ?? null);
     setFlags(profile.flags.filter(isKnownFlag));
     setAccent(profile.accent_color);
     setBackground(profile.background_color);
@@ -187,6 +191,28 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
   const gradient = !!nameColor && !!nameColor2;
   const full = flags.length >= MAX_FLAGS;
 
+  const frameChoice = (id: AvatarFrame | null, label: string) => (
+    <button
+      key={id ?? "sem-moldura"}
+      type="button"
+      role="radio"
+      aria-checked={avatarFrameId === id}
+      onClick={() => setAvatarFrameId(id)}
+      className={cn(
+        "flex min-w-0 flex-col items-center gap-2 rounded-md border px-2 py-3 text-xs font-bold",
+        avatarFrameId === id ? "border-primary bg-accent text-accent-foreground" : "border-border hover:bg-muted",
+      )}
+    >
+      <UserAvatar
+        name={name.trim() || "Você"}
+        path={profile?.avatar_url ?? null}
+        frame={id}
+        className="size-16 rounded-full text-xl"
+      />
+      <span>{label}</span>
+    </button>
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
@@ -232,6 +258,7 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
                 name_color: nameColor,
                 name_color_2: nameColor ? nameColor2 : null,
                 name_font: nameFont,
+                avatar_frame: avatarFrameId,
                 flags,
                 accent_color: accent,
                 background_color: background,
@@ -302,6 +329,14 @@ export function EditProfile({ open, onOpenChange }: { open: boolean; onOpenChang
 
           {tab === "look" && (
             <>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-bold">Moldura do avatar</legend>
+                <p className="text-xs text-muted-foreground">Escolha uma moldura para aparecer ao redor da sua foto no perfil.</p>
+                <div role="radiogroup" aria-label="Moldura do avatar" className="grid grid-cols-3 gap-2">
+                  {frameChoice(null, "Sem moldura")}
+                  {AVATAR_FRAMES.map((frame) => frameChoice(frame.id, frame.label))}
+                </div>
+              </fieldset>
               <fieldset className="space-y-2">
                 <legend className="text-sm font-bold">Cores do perfil</legend>
                 {colorRow("accent", "Cor de destaque", accent, setAccent)}

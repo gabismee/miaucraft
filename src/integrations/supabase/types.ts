@@ -1824,6 +1824,7 @@ export type Database = {
       profiles: {
         Row: {
           accent_color: string | null
+          avatar_frame: string | null
           avatar_url: string | null
           background_color: string | null
           background_image_url: string | null
@@ -1855,6 +1856,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accent_color?: string | null
+          avatar_frame?: string | null
           avatar_url?: string | null
           background_color?: string | null
           background_image_url?: string | null
@@ -1885,6 +1887,7 @@ export type Database = {
         }
         Update: {
           accent_color?: string | null
+          avatar_frame?: string | null
           avatar_url?: string | null
           background_color?: string | null
           background_image_url?: string | null

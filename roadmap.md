@@ -213,3 +213,7 @@
 ## Identidade no suporte
 - [x] Mostrar o nome de quem enviou somente aos ADMs, preservando respostas privadas
 - [x] Verificar a proteção para ADM, moderador, solicitante e outros membros
+
+## Molduras do avatar
+- [x] Adicionar as molduras vermelha e verde, disponíveis para todos os membros
+- [x] Escolher e pré-visualizar a moldura em Editar perfil; verificar salvamento e exibição
