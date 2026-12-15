@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { friendlyError } from "@/lib/errors";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import scenery from "@/assets/servidor.png.asset.json";
 import logo from "@/assets/smiaup-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,7 @@ function AuthPage() {
   const [nick, setNick] = useState("");
   const [minecraft, setMinecraft] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -146,15 +147,30 @@ function AuthPage() {
           )}
           <div className="space-y-2">
             <Label htmlFor="password">{asking ? "Crie uma senha" : "Senha"}</Label>
-            <Input
-              id="password"
-              className="h-12 border-border bg-background/70 px-4 focus-visible:ring-2"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={asking ? "new-password" : "current-password"}
-              required
-            />
+            <div className="relative">
+              <Input
+                id="password"
+                className="h-12 border-border bg-background/70 pl-4 pr-12 focus-visible:ring-2"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={asking ? "new-password" : "current-password"}
+                required
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label={showPassword ? "Esconder senha" : "Mostrar senha"}
+                title={showPassword ? "Esconder senha" : "Mostrar senha"}
+                aria-pressed={showPassword}
+                aria-controls="password"
+                onClick={() => setShowPassword((visible) => !visible)}
+              >
+                {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+              </Button>
+            </div>
           </div>
           {asking && (
             <p className="border-l-2 border-gold/60 pl-3 text-sm leading-relaxed text-muted-foreground">
