@@ -1,4 +1,5 @@
 # Roadmap — SmiauP
+- [x] Adicionar Ano novo mantendo Natal; crédito com foto e perfil da Creft; verificar escolha e salvamento
 - [x] Moldura de Natal: crédito "Guirlanda 1°Natal · Criador: Creft" só quando ela está escolhida, com a foto da Creft
 - [x] Suporte: histórico dos atendimentos resolvidos, busca pelo nome para ADM e leitura das conversas anteriores
 - [x] Recuperação de senha sem e-mail: pedido público, liberação por ADM, código de uso único e nova senha
