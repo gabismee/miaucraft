@@ -1,0 +1,3 @@
+ALTER TABLE public.profiles DROP CONSTRAINT profiles_avatar_frame_check;
+ALTER TABLE public.profiles ADD CONSTRAINT profiles_avatar_frame_check CHECK (avatar_frame IS NULL OR avatar_frame IN ('guirlanda-natal-1', 'celebracao-2027'));
+COMMENT ON COLUMN public.profiles.avatar_frame IS 'Optional avatar frame: guirlanda-natal-1 or celebracao-2027; null = no frame. Retired frame choices remain unavailable.';

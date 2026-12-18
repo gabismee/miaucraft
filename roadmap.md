@@ -1,4 +1,6 @@
 # Roadmap — SmiauP
+- [x] Adicionar a nova moldura de 2027 com crédito à Creft e conferir a prévia
+- [x] Confirmar o nome da nova moldura com Gabriela: Ano novo
 - [x] Retirar Ano novo das opções e dos perfis que a escolheram, mantendo Natal
 - [x] Adicionar Ano novo mantendo Natal; crédito com foto e perfil da Creft; verificar escolha e salvamento
 - [x] Moldura de Natal: crédito "Guirlanda 1°Natal · Criador: Creft" só quando ela está escolhida, com a foto da Creft
