@@ -302,6 +302,13 @@
       "when": 1797553779412,
       "tag": "0042_add_new_year_avatar_frame",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797554249629,
+      "tag": "0043_retire_new_year_avatar_frame",
+      "breakpoints": true
     }
   ]
 }
