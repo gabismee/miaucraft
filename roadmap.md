@@ -229,3 +229,8 @@
 ## Troca das guirlandas
 - [x] Retirar as duas molduras antigas e adicionar Guirlanda 1°Natal com crédito ao perfil da Creft
 - [x] Verificar escolha, foto redonda, salvamento e crédito da nova guirlanda
+
+## Amigo Secreto
+- [x] Participar/sair até 23/12 às 23:59 (Brasília), lista de confirmados na aba de eventos
+- [x] Sorteio único em círculo por botão só de ADM; cada pessoa vê apenas quem tirou
+- [ ] Fazer o sorteio depois do prazo (depende de um ADM clicar no botão)

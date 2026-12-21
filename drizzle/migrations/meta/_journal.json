@@ -316,6 +316,13 @@
       "when": 1797555639036,
       "tag": "0044_add_celebration_2027_avatar_frame",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797885799342,
+      "tag": "0045_secret_santa",
+      "breakpoints": true
     }
   ]
 }

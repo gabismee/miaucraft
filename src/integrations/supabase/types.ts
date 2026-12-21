@@ -2073,6 +2073,83 @@ export type Database = {
           },
         ]
       }
+      secret_santa_draws: {
+        Row: {
+          created_at: string
+          giver_id: string
+          receiver_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          giver_id: string
+          receiver_id: string
+        }
+        Update: {
+          created_at?: string
+          giver_id?: string
+          receiver_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "secret_santa_draws_giver_id_fkey"
+            columns: ["giver_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "secret_santa_draws_receiver_id_fkey"
+            columns: ["receiver_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      secret_santa_participants: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "secret_santa_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      secret_santa_settings: {
+        Row: {
+          closes_at: string
+          drawn_at: string | null
+          id: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          closes_at: string
+          drawn_at?: string | null
+          id?: boolean
+        }
+        Update: {
+          closes_at?: string
+          drawn_at?: string | null
+          id?: boolean
+        }
+        Relationships: []
+      }
       sticker_saves: {
         Row: {
           created_at: string
@@ -2605,6 +2682,10 @@ export type Database = {
           _quiz: string
           _title: string
         }
+        Returns: undefined
+      }
+      secret_santa_draw: {
+        Args: Record<PropertyKey, never>
         Returns: undefined
       }
       set_community_admin: {

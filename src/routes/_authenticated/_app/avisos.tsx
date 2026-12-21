@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AnnouncementsPanel } from "@/components/announcements-panel";
 import { EventsPanel } from "@/components/events-panel";
+import { SecretSanta } from "@/components/secret-santa";
 import { ServerFilterBar } from "@/components/server-tag";
 import type { ServerFilter } from "@/lib/servers";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,7 @@ function News() {
         ))}
       </div>
       <ServerFilterBar value={filter} onChange={setFilter} />
+      {view !== "avisos" && <SecretSanta />}
       {view !== "avisos" && <EventsPanel filter={filter} showPast={view === "eventos"} />}
       {view !== "eventos" && <AnnouncementsPanel filter={filter} />}
     </div>
