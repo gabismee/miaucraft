@@ -1,4 +1,5 @@
 # Roadmap — SmiauP
+- [x] Retirar a moldura Ano novo (rosa, 2027) das opções e dos perfis, mantendo Natal
 - [x] Adicionar a nova moldura de 2027 com crédito à Creft e conferir a prévia
 - [x] Confirmar o nome da nova moldura com Gabriela: Ano novo
 - [x] Retirar Ano novo das opções e dos perfis que a escolheram, mantendo Natal
