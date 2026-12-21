@@ -18,7 +18,7 @@ const PROFILE = "id, display_name, avatar_url, avatar_frame, name_color, name_co
 
 /**
  * Amigo Secreto: members join or leave until the deadline, an ADM draws once, and each
- * person reads only their own result (the database returns no other row, ADMs included).
+ * person reads only their own result. The database returns the other rows to ADMs only.
  */
 export function SecretSanta() {
   const { data: me } = useMe();
@@ -29,9 +29,12 @@ export function SecretSanta() {
     return () => clearInterval(timer);
   }, []);
 
+  const admin = !!me && canPostEvents(me.role);
   const state = useQuery({
-    queryKey: ["secret-santa"],
+    queryKey: ["secret-santa", me?.id],
+    enabled: !!me,
     queryFn: async () => {
+      if (!me) throw new Error("Sem sessão");
       const [settings, participants, mine] = await Promise.all([
         supabase.from("secret_santa_settings").select("closes_at, drawn_at").maybeSingle(),
         supabase
@@ -43,11 +46,29 @@ export function SecretSanta() {
         supabase
           .from("secret_santa_draws")
           .select(`receiver:profiles!secret_santa_draws_receiver_id_fkey(${PROFILE})`)
+          .eq("giver_id", me.id)
           .maybeSingle(),
       ]);
       const error = settings.error ?? participants.error ?? mine.error;
       if (error) throw error;
       return { settings: settings.data, participants: participants.data ?? [], receiver: mine.data?.receiver ?? null };
+    },
+  });
+  const allDraws = useQuery({
+    queryKey: ["secret-santa", "all-draws"],
+    enabled: admin && !!state.data?.settings?.drawn_at,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("secret_santa_draws")
+        .select(
+          `giver_id, giver:profiles!secret_santa_draws_giver_id_fkey(${PROFILE}), receiver:profiles!secret_santa_draws_receiver_id_fkey(${PROFILE})`,
+        )
+        .order("giver_id")
+        .limit(1000);
+      if (error) throw error;
+      return [...data].sort((a, b) =>
+        (a.giver?.display_name ?? "").localeCompare(b.giver?.display_name ?? "", "pt-BR"),
+      );
     },
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["secret-santa"] });
@@ -83,7 +104,7 @@ export function SecretSanta() {
     onError,
   });
 
-  if (state.isLoading) return <Loading />;
+  if (state.isLoading || !me) return <Loading />;
   const data = state.data;
   if (!data?.settings) return null;
 
@@ -91,7 +112,6 @@ export function SecretSanta() {
   const deadline = secretSantaDeadline(data.settings.closes_at);
   const people = data.participants;
   const joined = !!me && people.some((p) => p.user_id === me.id);
-  const admin = !!me && canPostEvents(me.role);
 
   return (
     <section
@@ -161,7 +181,7 @@ export function SecretSanta() {
                 <MemberName profile={data.receiver} className="break-all text-2xl font-bold" />
               </Link>
               <p className="mt-4 text-sm">O amigo secreto será na sala de presentes do servidor.</p>
-              <p className="mt-1 text-xs text-muted-foreground">Só você vê este resultado. Guarde segredo!</p>
+              <p className="mt-1 text-xs text-muted-foreground">Só você e os ADMs veem este resultado. Guarde segredo!</p>
             </div>
           ) : (
             <p className="flex items-start gap-2 text-sm text-muted-foreground">
@@ -188,8 +208,35 @@ export function SecretSanta() {
             <p className="text-xs text-muted-foreground">
               {people.length < 2
                 ? "É preciso ter pelo menos 2 participantes para sortear."
-                : "Só ADMs veem este botão. Nem a administração vê quem cada pessoa tirou."}
+                : "Só ADMs veem este botão. Depois do sorteio, os ADMs veem quem cada pessoa tirou."}
             </p>
+          </div>
+        )}
+
+        {admin && phase === "sorteado" && (
+          <div className="rounded-sm border border-border bg-muted p-3">
+            <h3 className="flex items-center gap-2 text-sm font-bold">
+              <Shuffle className="size-4" aria-hidden="true" /> Resultado completo
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">Só ADMs veem esta lista.</p>
+            {allDraws.isLoading ? (
+              <Loading />
+            ) : allDraws.error ? (
+              <p className="mt-2 text-sm text-destructive">Não foi possível carregar o resultado.</p>
+            ) : (
+              <ul aria-label="Resultado completo do Amigo Secreto" className="mt-2 space-y-1.5">
+                {(allDraws.data ?? []).map((d) => (
+                  <li
+                    key={d.giver_id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-sm border border-border bg-background px-2 py-1.5 text-sm"
+                  >
+                    <MemberName profile={d.giver} className="truncate font-bold" />
+                    <span className="text-xs text-muted-foreground">tirou</span>
+                    <MemberName profile={d.receiver} className="truncate font-bold" />
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 

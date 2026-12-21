@@ -330,6 +330,13 @@
       "when": 1797886117231,
       "tag": "0046_retire_celebration_2027_avatar_frame",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797886432679,
+      "tag": "0047_secret_santa_admins_read_draws",
+      "breakpoints": true
     }
   ]
 }

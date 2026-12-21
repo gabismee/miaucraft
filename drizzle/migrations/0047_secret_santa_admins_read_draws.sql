@@ -1,0 +1,1 @@
+CREATE POLICY secret_santa_draws_admin ON public.secret_santa_draws FOR SELECT TO authenticated USING ((SELECT public.is_admin()));
