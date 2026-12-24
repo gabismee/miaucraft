@@ -7,7 +7,7 @@ import { Loading } from "@/components/loading";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 import { supabase } from "@/integrations/supabase/client";
-import { CHRISTMAS_MEDAL } from "@/lib/medals";
+import { CHRISTMAS_MEDAL, isChristmasMedalAvailable } from "@/lib/medals";
 
 const onError = (e: Error) => toast.error(friendlyError(e));
 
@@ -15,6 +15,7 @@ const onError = (e: Error) => toast.error(friendlyError(e));
 export function MedalAdmin() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
+  const accepting = isChristmasMedalAvailable();
 
   const members = useQuery({
     queryKey: ["medal-admin-members"],
@@ -73,6 +74,9 @@ export function MedalAdmin() {
           <p className="mt-1 text-sm">
             <span className="font-semibold">Para ganhar:</span> {CHRISTMAS_MEDAL.requirement}
           </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {accepting ? `Entregas até ${CHRISTMAS_MEDAL.deadlineLabel}, às 23:59 (horário de Brasília).` : `As entregas terminaram em ${CHRISTMAS_MEDAL.deadlineLabel}.`}
+          </p>
         </div>
       </div>
 
@@ -105,7 +109,7 @@ export function MedalAdmin() {
             <Button
               size="sm"
               variant={m.hasMedal ? "outline" : "secondary"}
-              disabled={toggle.isPending}
+              disabled={toggle.isPending || (!m.hasMedal && !accepting)}
               onClick={() => toggle.mutate({ id: m.id, name: m.display_name, on: m.hasMedal })}
             >
               {m.hasMedal ? "Retirar medalha" : "Entregar medalha"}
