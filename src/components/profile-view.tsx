@@ -240,7 +240,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
             {stat(m.following, "seguindo", () => setListOpen("following"))}
             {stat(m.followers, m.followers === 1 ? "seguidor" : "seguidores", () => setListOpen("followers"))}
           </div>
-          <ProfileMedals userId={userId} />
+          <ProfileMedals userId={userId} memberName={m.display_name} />
         </div>
       </section>
 

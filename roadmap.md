@@ -1,4 +1,5 @@
 # Roadmap — SmiauP
+- [x] Botão Dar medalha no perfil, só para ADMs; entrega simulada conferida no computador e celular
 - [x] Adicionar medalha Valeu Natalina ao perfil, com arte, crédito e detalhes; conferir no computador e celular
 - [x] Entregar a medalha só por ADM, em Administração → Medalhas; testar entrega, retirada e o perfil
 - [x] Retirar a moldura Ano novo (rosa, 2027) das opções e dos perfis, mantendo Natal
