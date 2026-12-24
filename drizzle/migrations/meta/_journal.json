@@ -351,6 +351,13 @@
       "when": 1798079626576,
       "tag": "0049_secret_santa_individual_reveals",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798141331422,
+      "tag": "0050_profile_christmas_medals",
+      "breakpoints": true
     }
   ]
 }

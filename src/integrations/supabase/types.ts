@@ -1007,6 +1007,43 @@ export type Database = {
           },
         ]
       }
+      member_medals: {
+        Row: {
+          awarded_by: string | null
+          created_at: string
+          medal_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          awarded_by?: string | null
+          created_at?: string
+          medal_id: string
+          user_id: string
+        }
+        Update: {
+          awarded_by?: string | null
+          created_at?: string
+          medal_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_medals_awarded_by_fkey"
+            columns: ["awarded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_medals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_favorites: {
         Row: {
           created_at: string

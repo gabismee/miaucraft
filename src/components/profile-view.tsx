@@ -12,6 +12,7 @@ import { PostList } from "@/components/post-list";
 import { EditProfile, songOf } from "@/components/profile-edit";
 import { ProfileFlags } from "@/components/profile-flags";
 import { ProfileMusic } from "@/components/profile-music";
+import { ProfileMedals } from "@/components/profile-medals";
 import { ProfileWall } from "@/components/profile-wall";
 import { useWikiEntries, WikiFeedCard, WikiGrid } from "@/components/wiki";
 import { useProfilePin } from "@/components/profile-pin";
@@ -239,6 +240,7 @@ export function ProfileView({ userId, initialTab = "posts" }: { userId: string; 
             {stat(m.following, "seguindo", () => setListOpen("following"))}
             {stat(m.followers, m.followers === 1 ? "seguidor" : "seguidores", () => setListOpen("followers"))}
           </div>
+          <ProfileMedals userId={userId} />
         </div>
       </section>
 
