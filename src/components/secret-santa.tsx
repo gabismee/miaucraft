@@ -98,7 +98,7 @@ export function SecretSanta() {
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
-      toast.success("Sorteio feito! Cada participante já pode ver quem tirou.");
+      toast.success("Seu amigo secreto foi sorteado!");
       refresh();
     },
     onError,
@@ -128,8 +128,8 @@ export function SecretSanta() {
           </h2>
           <p className="text-sm">
             {phase === "inscricoes" && `Inscrições abertas até ${deadline} (horário de Brasília)`}
-            {phase === "aguardando" && "Inscrições encerradas · aguardando o sorteio"}
-            {phase === "sorteado" && "Sorteio realizado"}
+            {phase === "aguardando" && "Inscrições encerradas · cada participante sorteia o seu"}
+            {phase === "sorteado" && (joined && !data.receiver ? "Sua vez de sortear" : "Sorteio realizado")}
           </p>
         </div>
       </div>
@@ -153,62 +153,57 @@ export function SecretSanta() {
           </div>
         )}
 
-        {phase === "aguardando" && (
+        {phase !== "inscricoes" && !data.receiver && (
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
             <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <span>
-              A lista está travada.{" "}
-              {joined ? "Você está participando — o resultado aparece aqui depois do sorteio." : "Você não entrou nesta edição."}
+              {joined
+                ? "A lista está travada. Clique em “Sortear meu amigo” para descobrir quem você tirou."
+                : "Você não entrou nesta edição. O amigo secreto será na sala de presentes do servidor."}
             </span>
           </p>
         )}
 
-        {phase === "sorteado" &&
-          (data.receiver ? (
-            <div className="rounded-sm border-2 border-dashed border-primary bg-background p-4 text-center">
-              <p className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Você tirou</p>
-              <Link
-                to="/membro/$userId"
-                params={{ userId: data.receiver.id }}
-                className="mt-3 flex flex-col items-center gap-2"
-              >
-                <UserAvatar
-                  name={data.receiver.display_name}
-                  path={data.receiver.avatar_url}
-                  frame={data.receiver.avatar_frame}
-                  className="size-20 text-2xl"
-                />
-                <MemberName profile={data.receiver} className="break-all text-2xl font-bold" />
-              </Link>
-              <p className="mt-4 text-sm">O amigo secreto será na sala de presentes do servidor.</p>
-              <p className="mt-1 text-xs text-muted-foreground">Só você e os ADMs veem este resultado. Guarde segredo!</p>
-            </div>
-          ) : (
-            <p className="flex items-start gap-2 text-sm text-muted-foreground">
-              <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <span>Você não participou desta edição. O amigo secreto será na sala de presentes do servidor.</span>
-            </p>
-          ))}
+        {data.receiver && (
+          <div className="rounded-sm border-2 border-dashed border-primary bg-background p-4 text-center">
+            <p className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Você tirou</p>
+            <Link
+              to="/membro/$userId"
+              params={{ userId: data.receiver.id }}
+              className="mt-3 flex flex-col items-center gap-2"
+            >
+              <UserAvatar
+                name={data.receiver.display_name}
+                path={data.receiver.avatar_url}
+                frame={data.receiver.avatar_frame}
+                className="size-20 text-2xl"
+              />
+              <MemberName profile={data.receiver} className="break-all text-2xl font-bold" />
+            </Link>
+            <p className="mt-4 text-sm">O amigo secreto será na sala de presentes do servidor.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Só você e os ADMs veem este resultado. Guarde segredo!</p>
+          </div>
+        )}
 
-        {canDrawSecretSanta(phase, joined) && (
+        {canDrawSecretSanta(phase, joined, !!data.receiver) && (
           <div className="space-y-2 rounded-sm border border-border bg-muted p-3">
             <Button
               className="w-full sm:w-auto"
               disabled={draw.isPending || people.length < 2}
               onClick={async () => {
                 const ok = await confirmAction(
-                  "Sortear o Amigo Secreto?",
-                  `O sorteio é feito uma única vez com ${people.length} participantes e não pode ser refeito.`,
+                  "Sortear seu amigo secreto?",
+                  "Você vai descobrir quem você tirou. O resultado é único e não pode ser refeito.",
                 );
                 if (ok) draw.mutate();
               }}
             >
-              <Shuffle className="size-4" aria-hidden="true" /> Fazer o sorteio
+              <Shuffle className="size-4" aria-hidden="true" /> Sortear meu amigo
             </Button>
             <p className="text-xs text-muted-foreground">
               {people.length < 2
                 ? "É preciso ter pelo menos 2 participantes para sortear."
-                : "Qualquer participante pode fazer o sorteio, uma única vez, para todo mundo."}
+                : "O resultado aparece só para você. Ninguém tira a si mesmo."}
             </p>
           </div>
         )}

@@ -10,9 +10,9 @@ export function secretSantaPhase(
   return now <= new Date(settings.closes_at).getTime() ? "inscricoes" : "aguardando";
 }
 
-/** Any participant may start the one draw for everyone, once sign-ups have closed. */
-export function canDrawSecretSanta(phase: SecretSantaPhase, joined: boolean): boolean {
-  return phase === "aguardando" && joined;
+/** Each participant reveals their own result after sign-ups close; the hidden circle is shared. */
+export function canDrawSecretSanta(phase: SecretSantaPhase, joined: boolean, hasReceiver: boolean): boolean {
+  return joined && !hasReceiver && phase !== "inscricoes";
 }
 
 /** "23/12 às 23:59", always in Brasília time, whatever the device's clock zone. */

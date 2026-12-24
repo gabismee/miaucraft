@@ -2078,17 +2078,20 @@ export type Database = {
           created_at: string
           giver_id: string
           receiver_id: string
+          revealed_at: string | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           giver_id: string
           receiver_id: string
+          revealed_at?: string | null
         }
         Update: {
           created_at?: string
           giver_id?: string
           receiver_id?: string
+          revealed_at?: string | null
         }
         Relationships: [
           {

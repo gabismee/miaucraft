@@ -14,10 +14,11 @@ describe("amigo secreto", () => {
   it("stays drawn once the draw happened", () => {
     expect(secretSantaPhase({ ...open, drawn_at: "2026-12-24T12:00:00Z" }, Date.parse("2026-12-20T00:00:00Z"))).toBe("sorteado");
   });
-  it("lets every participant draw after the deadline, but not before or twice", () => {
-    expect(canDrawSecretSanta("inscricoes", true)).toBe(false);
-    expect(canDrawSecretSanta("aguardando", false)).toBe(false);
-    expect(canDrawSecretSanta("aguardando", true)).toBe(true);
-    expect(canDrawSecretSanta("sorteado", true)).toBe(false);
+  it("lets each participant draw their own after the deadline, only once", () => {
+    expect(canDrawSecretSanta("inscricoes", true, false)).toBe(false);
+    expect(canDrawSecretSanta("aguardando", false, false)).toBe(false);
+    expect(canDrawSecretSanta("aguardando", true, false)).toBe(true);
+    expect(canDrawSecretSanta("sorteado", true, false)).toBe(true);
+    expect(canDrawSecretSanta("sorteado", true, true)).toBe(false);
   });
 });
