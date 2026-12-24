@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
+import { Route as TesteAmigoSecretoRouteImport } from './routes/teste-amigo-secreto'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/_app'
 import { Route as AuthenticatedAppAdminRouteImport } from './routes/_authenticated/_app/admin'
 import { Route as AuthenticatedAppAvisosRouteImport } from './routes/_authenticated/_app/avisos'
@@ -48,6 +49,11 @@ const AuthRoute = AuthRouteImport.update({
 const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
   id: '/redefinir-senha',
   path: '/redefinir-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TesteAmigoSecretoRoute = TesteAmigoSecretoRouteImport.update({
+  id: '/teste-amigo-secreto',
+  path: '/teste-amigo-secreto',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/teste-amigo-secreto': typeof TesteAmigoSecretoRoute
   '/admin': typeof AuthenticatedAppAdminRoute
   '/avisos': typeof AuthenticatedAppAvisosRoute
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
@@ -169,6 +176,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/teste-amigo-secreto': typeof TesteAmigoSecretoRoute
   '/admin': typeof AuthenticatedAppAdminRoute
   '/avisos': typeof AuthenticatedAppAvisosRoute
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/teste-amigo-secreto': typeof TesteAmigoSecretoRoute
   '/_authenticated/_app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/_app/admin': typeof AuthenticatedAppAdminRoute
   '/_authenticated/_app/avisos': typeof AuthenticatedAppAvisosRoute
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/redefinir-senha'
+    | '/teste-amigo-secreto'
     | '/admin'
     | '/avisos'
     | '/configuracoes'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/redefinir-senha'
+    | '/teste-amigo-secreto'
     | '/admin'
     | '/avisos'
     | '/configuracoes'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/redefinir-senha'
+    | '/teste-amigo-secreto'
     | '/_authenticated/_app'
     | '/_authenticated/_app/admin'
     | '/_authenticated/_app/avisos'
@@ -283,6 +295,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
+  TesteAmigoSecretoRoute: typeof TesteAmigoSecretoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -313,6 +326,13 @@ declare module '@tanstack/react-router' {
       path: '/redefinir-senha'
       fullPath: '/redefinir-senha'
       preLoaderRoute: typeof RedefinirSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teste-amigo-secreto': {
+      id: '/teste-amigo-secreto'
+      path: '/teste-amigo-secreto'
+      fullPath: '/teste-amigo-secreto'
+      preLoaderRoute: typeof TesteAmigoSecretoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/_app': {
@@ -495,6 +515,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
+  TesteAmigoSecretoRoute: TesteAmigoSecretoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

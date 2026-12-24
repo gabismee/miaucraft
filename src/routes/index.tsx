@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarDays,
   ClipboardList,
+  FlaskConical,
   Gamepad2,
   MessagesSquare,
   ShieldCheck,
@@ -107,6 +108,11 @@ function Index() {
             </Button>
             <Button asChild size="lg" variant="outline" className="h-12 border-foreground/25 bg-background/35 backdrop-blur-md">
               <Link to="/auth">Já tenho conta</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="h-12 border-foreground/25 bg-background/35 backdrop-blur-md">
+              <Link to="/teste-amigo-secreto">
+                <FlaskConical /> Prévia do Amigo Secreto
+              </Link>
             </Button>
           </div>
           <p className="mt-5 flex items-center gap-2 text-sm text-foreground/75">
