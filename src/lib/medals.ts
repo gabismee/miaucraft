@@ -9,7 +9,7 @@ export const CHRISTMAS_MEDAL = {
   special: "Especial de natal 2026 Miaucraft",
   deadlineLabel: "31/12/2026",
   deadline: "2027-01-01T03:00:00.000Z",
-  requirement: "Postar uma foto no site vestindo uma skin de natal, junto com um boneco de neve",
+  requirement: "Postar uma foto no site vestindo uma skin de Natal, junto com um boneco de neve. A foto precisa ser tirada no nosso servidor.",
 } as const;
 
 /** New awards close at midnight after 31/12/2026 in Brasília; existing medals stay. */

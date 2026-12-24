@@ -97,6 +97,8 @@ export function ProfileMedals({ userId, memberName }: { userId: string; memberNa
             <span className="text-sm">Criador: <span className="font-semibold text-primary">{CHRISTMAS_MEDAL.creatorName}</span></span>
           </Link>
           <div className="space-y-2 rounded-md border border-border bg-muted p-3">
+            <h3 className="font-semibold">Para ganhar:</h3>
+            <p className="text-sm leading-relaxed">{CHRISTMAS_MEDAL.requirement}</p>
             <p className="text-xs text-muted-foreground">Disponível até {CHRISTMAS_MEDAL.deadlineLabel}, às 23:59 (horário de Brasília).</p>
           </div>
         </DialogContent>
