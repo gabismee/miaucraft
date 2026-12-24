@@ -1,6 +1,6 @@
 # Roadmap — SmiauP
 - [x] Adicionar medalha Valeu Natalina ao perfil, com arte, crédito e detalhes; conferir no computador e celular
-- [ ] Liberar e testar a entrega da medalha (aguarda Gabriela escolher só ADMs ou ADMs e moderadores)
+- [x] Entregar a medalha só por ADM, em Administração → Medalhas; testar entrega, retirada e o perfil
 - [x] Retirar a moldura Ano novo (rosa, 2027) das opções e dos perfis, mantendo Natal
 - [x] Adicionar a nova moldura de 2027 com crédito à Creft e conferir a prévia
 - [x] Confirmar o nome da nova moldura com Gabriela: Ano novo

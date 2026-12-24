@@ -31,4 +31,15 @@ describe("filtro do log por tipo de ação", () => {
   it("criar evento fica em avisos e eventos", () => {
     expect(logGroupOf("event_created")).toBe("avisos");
   });
+  it("entregar medalha fica em medalhas", () => {
+    expect(logGroupOf("medal_awarded")).toBe("medalhas");
+    expect(logGroupOf("medal_removed")).toBe("medalhas");
+  });
+});
+
+describe("medalhas no log", () => {
+  it("diz quem entregou e quem teve a medalha tirada", () => {
+    expect(logText({ action: "medal_awarded", target: "Ana", detail: "valeu-natalina-2026" }).text).toBe("entregou a medalha a Ana");
+    expect(logText({ action: "medal_removed", target: "Ana", detail: "valeu-natalina-2026" }).text).toBe("tirou a medalha de Ana");
+  });
 });

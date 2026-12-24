@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { AttachmentLink } from "@/components/attachment-link";
 import { SupportConversation } from "@/components/support-conversation";
 import { PasswordRecoveryAdmin } from "@/components/password-recovery-admin";
+import { MedalAdmin } from "@/components/medal-admin";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { timeAgo, UserAvatar } from "@/components/user-avatar";
@@ -70,6 +71,7 @@ function Admin() {
         <TabsList className="h-auto flex-wrap">
           {admin && <TabsTrigger value="membros">Membros</TabsTrigger>}
           {admin && <TabsTrigger value="senhas">Recuperação de senha</TabsTrigger>}
+          {admin && <TabsTrigger value="medalhas">Medalhas</TabsTrigger>}
           <TabsTrigger value="denuncias">Denúncias</TabsTrigger>
           <TabsTrigger value="suporte">Suporte</TabsTrigger>
           <TabsTrigger value="log">Log</TabsTrigger>
@@ -83,6 +85,7 @@ function Admin() {
           <Reports />
         </TabsContent>
         {admin && <TabsContent value="senhas"><PasswordRecoveryAdmin /></TabsContent>}
+        {admin && <TabsContent value="medalhas"><MedalAdmin /></TabsContent>}
         <TabsContent value="suporte">
           <Tickets />
         </TabsContent>

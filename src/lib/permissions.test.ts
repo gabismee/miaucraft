@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canChooseCommunityAdmins, canManageCommunity, canPinMessages, sortMembers, wantsChatAlert } from "./communities";
-import { canManageMembers, canModerate, canPostAnnouncements, canPostEvents, canWriteOnWall, topRole } from "./permissions";
+import { canAwardMedals, canManageMembers, canModerate, canPostAnnouncements, canPostEvents, canWriteOnWall, topRole } from "./permissions";
 
 describe("permissões por cargo", () => {
   it("ADM pode banir, aceitar e recusar membros", () => {
@@ -28,6 +28,11 @@ describe("permissões por cargo", () => {
   it("quem não tem cargo é membro comum", () => {
     expect(topRole([])).toBe("user");
     expect(topRole(["moderator", "admin"])).toBe("admin");
+  });
+  it("só ADM entrega ou retira uma medalha do perfil", () => {
+    expect(canAwardMedals("admin")).toBe(true);
+    expect(canAwardMedals("moderator")).toBe(false);
+    expect(canAwardMedals("user")).toBe(false);
   });
 });
 

@@ -2639,6 +2639,10 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["app_role"]; _user: string }
         Returns: undefined
       }
+      award_member_medal: {
+        Args: { _medal: string; _user: string }
+        Returns: undefined
+      }
       can_access_support: { Args: { _ticket: string }; Returns: boolean }
       can_join_voice: { Args: { _community: string }; Returns: boolean }
       can_manage_community: { Args: { _community: string }; Returns: boolean }
@@ -2708,6 +2712,10 @@ export type Database = {
       play_quiz: { Args: { _answers: number[]; _quiz: string }; Returns: Json }
       remove_community_member: {
         Args: { _community: string; _user: string }
+        Returns: undefined
+      }
+      remove_member_medal: {
+        Args: { _medal: string; _user: string }
         Returns: undefined
       }
       request_password_recovery: {

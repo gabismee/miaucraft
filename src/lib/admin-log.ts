@@ -42,6 +42,8 @@ export function logText({ action, target, detail }: LogEntry): { text: string; q
   if (action === "recovery_approved") return { text: `liberou a recuperação de senha de ${who}`, quote: "" };
   if (action === "recovery_rejected") return { text: `recusou a recuperação de senha de ${who}`, quote: "" };
   if (action === "recovery_completed") return { text: `confirmou a recuperação de senha de ${who}`, quote: "" };
+  if (action === "medal_awarded") return { text: `entregou a medalha a ${who}`, quote: "" };
+  if (action === "medal_removed") return { text: `tirou a medalha de ${who}`, quote: "" };
   if (action === "role_admin") return { text: `colocou ${who} como ADM`, quote: "" };
   if (action === "role_moderator") return { text: `colocou ${who} como moderador`, quote: "" };
   if (action === "role_user") return { text: `tirou o cargo de ${who}`, quote: "" };
@@ -62,6 +64,7 @@ export const LOG_GROUPS = [
   { id: "recuperacao", label: "Recuperação de senha", prefixes: ["recovery_"] },
   { id: "membros", label: "Entrada, banimento e remoção", prefixes: ["member_"] },
   { id: "cargos", label: "Cargos", prefixes: ["role_"] },
+  { id: "medalhas", label: "Medalhas", prefixes: ["medal_"] },
   { id: "apagados", label: "Conteúdo apagado", prefixes: ["delete_"] },
   { id: "denuncias", label: "Denúncias", prefixes: ["report_"] },
   { id: "suporte", label: "Suporte", prefixes: ["ticket_"] },

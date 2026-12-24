@@ -20,6 +20,9 @@ export const canManageMembers = (role: Role) => role === "admin";
 export const canPostEvents = (role: Role) => role === "admin";
 export const canPostAnnouncements = (role: Role) => role === "admin";
 
+/** Only ADMs hand a profile medal over or take it back, after checking the photo. */
+export const canAwardMedals = (role: Role) => role === "admin";
+
 /** ADMs and moderators moderate chats, posts, reports and support requests. */
 export const canModerate = (role: Role) => role === "admin" || role === "moderator";
 
