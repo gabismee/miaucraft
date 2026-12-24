@@ -64,7 +64,7 @@ export function ProfileMedals({ userId, memberName }: { userId: string; memberNa
       {admin && !accepting && <p className="text-xs text-muted-foreground">As entregas terminaram em {CHRISTMAS_MEDAL.deadlineLabel}. Quem recebeu mantém a medalha.</p>}
       {medals.isError ? <p className="text-sm text-destructive">Não foi possível carregar as medalhas.</p> : received ? (
         <button type="button" aria-label={CHRISTMAS_MEDAL.name} onClick={() => setOpen(true)} className="flex w-36 flex-col items-center gap-2 bg-transparent text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-          <img src={CHRISTMAS_MEDAL.image} alt="" width={96} height={96} loading="lazy" className="size-24 object-contain" />
+          <img src={CHRISTMAS_MEDAL.image} alt="" width={80} height={80} loading="lazy" className="size-20 object-contain" />
           <span className="text-sm font-semibold leading-snug">{CHRISTMAS_MEDAL.name}</span>
         </button>
       ) : <p className="text-xs text-muted-foreground">{medals.isPending ? "Carregando medalhas…" : "Nenhuma medalha recebida ainda."}</p>}
