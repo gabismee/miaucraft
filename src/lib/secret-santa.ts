@@ -10,6 +10,11 @@ export function secretSantaPhase(
   return now <= new Date(settings.closes_at).getTime() ? "inscricoes" : "aguardando";
 }
 
+/** Any participant may start the one draw for everyone, once sign-ups have closed. */
+export function canDrawSecretSanta(phase: SecretSantaPhase, joined: boolean): boolean {
+  return phase === "aguardando" && joined;
+}
+
 /** "23/12 às 23:59", always in Brasília time, whatever the device's clock zone. */
 export function secretSantaDeadline(closesAt: string): string {
   const parts = new Intl.DateTimeFormat("pt-BR", {

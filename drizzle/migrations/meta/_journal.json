@@ -337,6 +337,13 @@
       "when": 1797886432679,
       "tag": "0047_secret_santa_admins_read_draws",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798079433654,
+      "tag": "0048_secret_santa_participants_can_draw",
+      "breakpoints": true
     }
   ]
 }

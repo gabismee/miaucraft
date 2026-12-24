@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/errors";
 import { useMe } from "@/lib/me";
 import { canPostEvents } from "@/lib/permissions";
-import { secretSantaDeadline, secretSantaPhase } from "@/lib/secret-santa";
+import { canDrawSecretSanta, secretSantaDeadline, secretSantaPhase } from "@/lib/secret-santa";
 
 const PROFILE = "id, display_name, avatar_url, avatar_frame, name_color, name_color_2, name_font";
 
@@ -190,7 +190,7 @@ export function SecretSanta() {
             </p>
           ))}
 
-        {admin && phase === "aguardando" && (
+        {canDrawSecretSanta(phase, joined) && (
           <div className="space-y-2 rounded-sm border border-border bg-muted p-3">
             <Button
               className="w-full sm:w-auto"
@@ -208,7 +208,7 @@ export function SecretSanta() {
             <p className="text-xs text-muted-foreground">
               {people.length < 2
                 ? "É preciso ter pelo menos 2 participantes para sortear."
-                : "Só ADMs veem este botão. Depois do sorteio, os ADMs veem quem cada pessoa tirou."}
+                : "Qualquer participante pode fazer o sorteio, uma única vez, para todo mundo."}
             </p>
           </div>
         )}

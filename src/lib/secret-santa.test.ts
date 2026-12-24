@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { secretSantaDeadline, secretSantaPhase } from "./secret-santa";
+import { canDrawSecretSanta, secretSantaDeadline, secretSantaPhase } from "./secret-santa";
 
 const open = { closes_at: "2026-12-24T02:59:59+00:00", drawn_at: null };
 
@@ -13,5 +13,11 @@ describe("amigo secreto", () => {
   });
   it("stays drawn once the draw happened", () => {
     expect(secretSantaPhase({ ...open, drawn_at: "2026-12-24T12:00:00Z" }, Date.parse("2026-12-20T00:00:00Z"))).toBe("sorteado");
+  });
+  it("lets every participant draw after the deadline, but not before or twice", () => {
+    expect(canDrawSecretSanta("inscricoes", true)).toBe(false);
+    expect(canDrawSecretSanta("aguardando", false)).toBe(false);
+    expect(canDrawSecretSanta("aguardando", true)).toBe(true);
+    expect(canDrawSecretSanta("sorteado", true)).toBe(false);
   });
 });
