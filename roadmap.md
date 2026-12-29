@@ -1,4 +1,5 @@
 # Roadmap — SmiauP
+- [x] Moldura Reveillon: conferir opção, crédito à Creft e salvamento no perfil
 - [x] Botão Dar medalha no perfil, só para ADMs; entrega simulada conferida no computador e celular
 - [x] Adicionar medalha Valeu Natalina ao perfil, com arte, crédito e detalhes; conferir no computador e celular
 - [x] Entregar a medalha só por ADM, em Administração → Medalhas; testar entrega, retirada e o perfil

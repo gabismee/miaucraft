@@ -372,6 +372,13 @@
       "when": 1798147216605,
       "tag": "0052_limit_christmas_medal_deadline",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798585281210,
+      "tag": "0053_add_reveillon_avatar_frame",
+      "breakpoints": true
     }
   ]
 }

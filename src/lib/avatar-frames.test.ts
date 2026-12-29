@@ -2,12 +2,20 @@ import { describe, expect, it } from "vitest";
 import { AVATAR_FRAMES, avatarFrame } from "./avatar-frames";
 
 describe("avatar frames", () => {
-  it("offers only the Christmas wreath", () => {
-    expect(AVATAR_FRAMES.map((frame) => frame.id)).toEqual(["guirlanda-natal-1"]);
+  it("offers the Christmas wreath and the Reveillon frame", () => {
+    expect(AVATAR_FRAMES.map((frame) => frame.id)).toEqual(["guirlanda-natal-1", "reveillon"]);
   });
 
   it("resolves each available frame image", () => {
     expect(avatarFrame("guirlanda-natal-1")?.image).toContain("guirlanda-primeiro-natal.png");
+  });
+
+  it("resolves the Reveillon frame image", () => {
+    expect(avatarFrame("reveillon")?.image).toContain("moldura-reveillon.png");
+  });
+
+  it("attributes the Reveillon frame to Creft's profile", () => {
+    expect(avatarFrame("reveillon")?.creator).toEqual({ name: "Creft", profileId: "be70ad73-e927-4131-986f-dbee083d9b61" });
   });
 
   it("attributes the wreath to Creft's profile", () => {
