@@ -11,7 +11,7 @@ describe("avatar frames", () => {
   });
 
   it("resolves the Reveillon frame image", () => {
-    expect(avatarFrame("reveillon")?.image).toContain("moldura-reveillon.png");
+    expect(avatarFrame("reveillon")?.image).toContain("moldura-reveillon-2027.png");
   });
 
   it("attributes the Reveillon frame to Creft's profile", () => {

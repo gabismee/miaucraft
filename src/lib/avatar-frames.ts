@@ -1,5 +1,5 @@
 import christmasFrame from "@/assets/guirlanda-primeiro-natal.png.asset.json";
-import reveillonFrame from "@/assets/moldura-reveillon.png.asset.json";
+import reveillonFrame from "@/assets/moldura-reveillon-2027.png.asset.json";
 
 /** Frames every member may choose for their own profile avatar. */
 export const AVATAR_FRAMES = [
